@@ -11,6 +11,8 @@ extension DeprecatedStringTextExtensions on String {
   /// ```dart
   /// 'Hello'.text(fontSize: 16, color: Colors.blue);
   /// ```
+  ///
+  /// [color] defaults to opaque black.
   @Deprecated(
     'Deprecated in v1.0. Prefer theme tokens with chained styling, e.g. '
     "'Hello'.bodyLarge(context).fontSize(16).textColor(Colors.blue). "

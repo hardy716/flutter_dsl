@@ -13,7 +13,9 @@ const _allowedLegacyMaterialImports = <String>{
 };
 
 void main() {
-  test('only the theme resolver imports package:flutter/material.dart', () {
+  test(
+      'no lib/ file outside the allowlist imports package:flutter/material.dart',
+      () {
     final offenders = <String>[];
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -29,6 +31,33 @@ void main() {
       }
     }
 
-    expect(offenders, isEmpty);
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'These lib/ files import the deprecated package:flutter/material.dart.\n'
+          'If the file uses no Material symbols, import '
+          'package:flutter/widgets.dart instead.\n'
+          'If it genuinely needs the ambient Material theme, route it through '
+          'lib/src/theme/material_theme_resolver.dart — the one file allowed '
+          'to import a Material library, so dropping legacy support in v2.0 '
+          'stays a single-file edit.',
+    );
+  });
+
+  test('no allowlist entry outlives its need for legacy Material', () {
+    for (final allowed in _allowedLegacyMaterialImports) {
+      final file = File(allowed);
+      if (!file.existsSync()) {
+        // Not yet created; the entry is reserved for it by design.
+        continue;
+      }
+      expect(
+        file.readAsStringSync().contains('package:flutter/material.dart'),
+        isTrue,
+        reason: '$allowed no longer imports legacy Material — drop it from '
+            '_allowedLegacyMaterialImports so the guard covers it again.',
+      );
+    }
   });
 }
