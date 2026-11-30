@@ -12,6 +12,18 @@ const _allowedLegacyMaterialImports = <String>{
   'lib/src/text_extensions.dart',
 };
 
+/// The in-framework design libraries Flutter 3.50 deprecated in favor of
+/// `package:material_ui` / `package:cupertino_ui`.
+///
+/// The analyzer does flag stray imports of these — but only where they are not
+/// suppressed, and the theme resolver suppresses them by necessity. A guard
+/// that reads bytes survives `// ignore:` comments; the analyzer signal does
+/// not.
+const _legacyDesignLibraries = <String>{
+  'package:flutter/material.dart',
+  'package:flutter/cupertino.dart',
+};
+
 /// `package:material_ui` is not deprecated, so the analyzer will never flag a
 /// stray import of it. Confining it to the resolver anyway is what keeps
 /// dropping legacy Material support in v2.0 a single-file edit.
@@ -20,7 +32,7 @@ const _allowedMaterialUiImports = <String>{
 };
 
 void main() {
-  test('no lib/ file outside the allowlist imports package:flutter/material.dart', () {
+  test('no lib/ file outside the allowlist imports a deprecated design library', () {
     final offenders = <String>[];
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -31,7 +43,8 @@ void main() {
       if (_allowedLegacyMaterialImports.contains(path)) {
         continue;
       }
-      if (entity.readAsStringSync().contains('package:flutter/material.dart')) {
+      final content = entity.readAsStringSync();
+      if (_legacyDesignLibraries.any(content.contains)) {
         offenders.add(path);
       }
     }
@@ -40,7 +53,8 @@ void main() {
       offenders,
       isEmpty,
       reason:
-          'These lib/ files import the deprecated package:flutter/material.dart.\n'
+          'These lib/ files import a deprecated in-framework design library '
+          '(package:flutter/material.dart or package:flutter/cupertino.dart).\n'
           'If the file uses no Material symbols, import '
           'package:flutter/widgets.dart instead.\n'
           'If it genuinely needs the ambient Material theme, route it through '
@@ -57,8 +71,9 @@ void main() {
         // Not yet created; the entry is reserved for it by design.
         continue;
       }
+      final content = file.readAsStringSync();
       expect(
-        file.readAsStringSync().contains('package:flutter/material.dart'),
+        _legacyDesignLibraries.any(content.contains),
         isTrue,
         reason:
             '$allowed no longer imports legacy Material — drop it from '
