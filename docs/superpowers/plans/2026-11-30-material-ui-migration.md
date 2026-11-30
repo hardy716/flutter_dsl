@@ -1385,6 +1385,10 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 
+// The sizes 101-112 appear in all three declarations below. `const`
+// construction is why they cannot be generated from one source: the two
+// `TextTheme` types are unrelated and their constructors are named-args-only.
+
 /// A `TextTheme` whose every slot carries a distinct, recognizable font size.
 const _sizes = <String, double>{
   'headlineLarge': 101,
@@ -1432,26 +1436,29 @@ const _legacyTextTheme = legacy.TextTheme(
   labelSmall: TextStyle(fontSize: 112),
 );
 
-/// Every extension on `String`, keyed by the slot name it should read.
+/// Every extension on `String`, keyed by the slot name it should read. Each
+/// closure uses its own key as the receiver, so one assertion covers both the
+/// slot lookup and the string passing through to `Text.data`.
 final _extensions = <String, Text Function(BuildContext)>{
-  'headlineLarge': (c) => 'x'.headlineLarge(c),
-  'headlineMedium': (c) => 'x'.headlineMedium(c),
-  'headlineSmall': (c) => 'x'.headlineSmall(c),
-  'titleLarge': (c) => 'x'.titleLarge(c),
-  'titleMedium': (c) => 'x'.titleMedium(c),
-  'titleSmall': (c) => 'x'.titleSmall(c),
-  'bodyLarge': (c) => 'x'.bodyLarge(c),
-  'bodyMedium': (c) => 'x'.bodyMedium(c),
-  'bodySmall': (c) => 'x'.bodySmall(c),
-  'labelLarge': (c) => 'x'.labelLarge(c),
-  'labelMedium': (c) => 'x'.labelMedium(c),
-  'labelSmall': (c) => 'x'.labelSmall(c),
+  'headlineLarge': (c) => 'headlineLarge'.headlineLarge(c),
+  'headlineMedium': (c) => 'headlineMedium'.headlineMedium(c),
+  'headlineSmall': (c) => 'headlineSmall'.headlineSmall(c),
+  'titleLarge': (c) => 'titleLarge'.titleLarge(c),
+  'titleMedium': (c) => 'titleMedium'.titleMedium(c),
+  'titleSmall': (c) => 'titleSmall'.titleSmall(c),
+  'bodyLarge': (c) => 'bodyLarge'.bodyLarge(c),
+  'bodyMedium': (c) => 'bodyMedium'.bodyMedium(c),
+  'bodySmall': (c) => 'bodySmall'.bodySmall(c),
+  'labelLarge': (c) => 'labelLarge'.labelLarge(c),
+  'labelMedium': (c) => 'labelMedium'.labelMedium(c),
+  'labelSmall': (c) => 'labelSmall'.labelSmall(c),
 };
 
 void main() {
   testWidgets('every extension reads its slot from a material_ui theme',
       (tester) async {
     final seen = <String, double?>{};
+    final seenData = <String, String?>{};
 
     await tester.pumpWidget(
       modern.MaterialApp(
@@ -1459,7 +1466,9 @@ void main() {
         home: Builder(
           builder: (context) {
             _extensions.forEach((name, build) {
-              seen[name] = build(context).style?.fontSize;
+              final text = build(context);
+              seen[name] = text.style?.fontSize;
+              seenData[name] = text.data;
             });
             return const SizedBox();
           },
@@ -1468,11 +1477,13 @@ void main() {
     );
 
     expect(seen, _sizes);
+    expect(seenData, {for (final name in _extensions.keys) name: name});
   });
 
   testWidgets('every extension reads its slot from a legacy Material theme',
       (tester) async {
     final seen = <String, double?>{};
+    final seenData = <String, String?>{};
 
     await tester.pumpWidget(
       // ignore: deprecated_member_use
@@ -1482,7 +1493,9 @@ void main() {
         home: Builder(
           builder: (context) {
             _extensions.forEach((name, build) {
-              seen[name] = build(context).style?.fontSize;
+              final text = build(context);
+              seen[name] = text.style?.fontSize;
+              seenData[name] = text.data;
             });
             return const SizedBox();
           },
@@ -1491,6 +1504,7 @@ void main() {
     );
 
     expect(seen, _sizes);
+    expect(seenData, {for (final name in _extensions.keys) name: name});
   });
 
   testWidgets('carries the receiver string through as the Text data',
@@ -1509,6 +1523,9 @@ void main() {
     );
 
     expect(built?.data, 'Heading');
+    // Pins the resolver's claim that a resolved TextTheme always supplies
+    // every slot, at the layer consumers actually use.
+    expect(built?.style, isNotNull);
   });
 
   testWidgets('composes with the chainable styling overrides', (tester) async {
@@ -1553,80 +1570,83 @@ import 'theme/material_theme_resolver.dart';
 /// overrides in `text_styling_extensions.dart` for compact overrides.
 ///
 /// Works whether the surrounding app themes itself with `package:material_ui`
-/// or with the deprecated in-framework `package:flutter/material.dart`; the
-/// latter is removed in v2.0 and logs a one-time notice in debug builds.
+/// or with the deprecated in-framework `package:flutter/material.dart`.
+/// Support for the latter is removed in v2.0 and logs a one-time notice in
+/// debug builds until then.
 ///
 /// ```dart
-/// 'Heading'.titleLarge(context).fontSize(28).textColor(Colors.primary);
+/// 'Heading'.titleLarge(context)
+///     .fontSize(28)
+///     .textColor(Theme.of(context).colorScheme.primary);
 /// ```
 extension StringTextExtensions on String {
-  /// Uses the theme's [headlineLarge] text style.
+  /// Uses the theme's `headlineLarge` text style.
   Text headlineLarge(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.headlineLarge),
       );
 
-  /// Uses the theme's [headlineMedium] text style.
+  /// Uses the theme's `headlineMedium` text style.
   Text headlineMedium(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.headlineMedium),
       );
 
-  /// Uses the theme's [headlineSmall] text style.
+  /// Uses the theme's `headlineSmall` text style.
   Text headlineSmall(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.headlineSmall),
       );
 
-  /// Uses the theme's [titleLarge] text style.
+  /// Uses the theme's `titleLarge` text style.
   Text titleLarge(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.titleLarge),
       );
 
-  /// Uses the theme's [titleMedium] text style.
+  /// Uses the theme's `titleMedium` text style.
   Text titleMedium(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.titleMedium),
       );
 
-  /// Uses the theme's [titleSmall] text style.
+  /// Uses the theme's `titleSmall` text style.
   Text titleSmall(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.titleSmall),
       );
 
-  /// Uses the theme's [bodyLarge] text style.
+  /// Uses the theme's `bodyLarge` text style.
   Text bodyLarge(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.bodyLarge),
       );
 
-  /// Uses the theme's [bodyMedium] text style.
+  /// Uses the theme's `bodyMedium` text style.
   Text bodyMedium(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.bodyMedium),
       );
 
-  /// Uses the theme's [bodySmall] text style.
+  /// Uses the theme's `bodySmall` text style.
   Text bodySmall(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.bodySmall),
       );
 
-  /// Uses the theme's [labelLarge] text style.
+  /// Uses the theme's `labelLarge` text style.
   Text labelLarge(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.labelLarge),
       );
 
-  /// Uses the theme's [labelMedium] text style.
+  /// Uses the theme's `labelMedium` text style.
   Text labelMedium(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.labelMedium),
       );
 
-  /// Uses the theme's [labelSmall] text style.
+  /// Uses the theme's `labelSmall` text style.
   Text labelSmall(BuildContext context) => Text(
         this,
         style: resolveTextThemeStyle(context, TextThemeSlot.labelSmall),
@@ -1670,7 +1690,7 @@ Expected: `+4: All tests passed!` — including the self-cleaning allowlist test
 
 Run: `flutter test`
 
-Expected: `+117: All tests passed!` (93 baseline + 4 guard + 13 resolver + 3 notice + 4 text extensions)
+Expected: `+118: All tests passed!` (93 baseline + 4 guard + 13 resolver + 4 notice + 4 text extensions)
 
 Run: `flutter analyze`
 
@@ -1912,7 +1932,7 @@ git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floo
 flutter clean && flutter pub get && flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` followed by `+117: All tests passed!`
+Expected: `No issues found!` followed by `+118: All tests passed!`
 
 - [ ] **Step 2: Confirm the deprecation is fully cleared**
 
@@ -2013,7 +2033,7 @@ Do **not** run `flutter pub publish` as part of executing this plan — publishi
 - `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
 - `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
 - `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, the Task 4 `material_ui` allowlist, and both Task 9 greps.
-- Test counts chain consistently: 93 → 95 (Task 1) → 110 (Task 4) → 113 (Task 5) → 117 (Task 6) → 117 (Task 9).
+- Test counts chain consistently: 93 → 95 (Task 1) → 110 (Task 4) → 113 (Task 5) → 118 (Task 6) → 118 (Task 9).
 - Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
 
 **Post-review amendments (applied after Task 1's code quality review)**
