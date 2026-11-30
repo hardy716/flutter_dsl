@@ -1073,8 +1073,10 @@ class _LayoutTab extends StatelessWidget {
               'ResponsiveScope answers for the app window; ConstraintScope '
               'answers for the space a widget was handed. Both publish the '
               'same inherited model, so every helper below re-resolves '
-              'against the nearer one. The two cards here are the same '
-              'widget in a 280dp slot and in the rest of the row.',
+              'against the nearer one. The two cards below are the same '
+              'widget in a 280dp slot and in a 620dp slot — scroll the row '
+              'sideways on a narrow window. Neither depends on how wide the '
+              'window is.',
         ),
         const _DemoCard(
           code:
@@ -1102,15 +1104,27 @@ class _SlotAwareDemo extends StatelessWidget {
   const _SlotAwareDemo();
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // A narrow slot: this card reports `compact` however wide the window is.
-      SizedBox(width: 280, child: ConstraintScope(builder: _card)),
-      const SizedBox(width: 16),
-      // A wide slot: the same card, more room, a different layout.
-      Expanded(child: ConstraintScope(builder: _card)),
-    ],
+  // Both slots are a fixed width, and the row scrolls rather than flexing.
+  // An `Expanded` wide slot would be more idiomatic, but it only reaches
+  // `medium` once it is handed 600dp, which needs a window around 930dp wide
+  // once the 280dp slot, the gap and the list padding are accounted for.
+  // Below that both cards read `compact` and the demo shows nothing — and it
+  // would overflow under about 330dp. Fixed widths make the contrast the
+  // point, at any window size.
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // A narrow slot: this card reports `compact` however wide the
+        // window is.
+        SizedBox(width: 280, child: ConstraintScope(builder: _card)),
+        const SizedBox(width: 16),
+        // A wide slot: the same card, past the 600dp `medium` threshold, so
+        // it lays itself out differently.
+        SizedBox(width: 620, child: ConstraintScope(builder: _card)),
+      ],
+    ),
   );
 
   static Widget _card(BuildContext context) =>
