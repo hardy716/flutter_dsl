@@ -3063,6 +3063,40 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'rebuild_harness.dart';
 
+/// Whether the `ResponsiveModel` the scope publishes is still the *same
+/// object* after [frames] changes along [vary].
+///
+/// A new instance means `ResponsiveScope.build` ran, and not rebuilding it is
+/// the entire difference between `MediaQuery.widthOf(context)` and
+/// `MediaQuery.of(context).size.width`. No rebuild count can observe that:
+/// the scope's child is held fixed, so when the scope rebuilds,
+/// `Element.updateChild` takes the identity fast path and nothing underneath
+/// rebuilds — which is exactly why swapping the scope's read leaves every
+/// count in this file at 0.
+Future<bool> _scopeHeldStill(
+  WidgetTester tester, {
+  required RebuildAxis vary,
+  required double start,
+  int frames = 20,
+}) async {
+  final key = GlobalKey<RebuildHarnessState>();
+  const tree = ResponsiveScope(child: SizedBox());
+
+  await tester.pumpWidget(
+    RebuildHarness(key: key, start: start, vary: vary, child: tree),
+  );
+  final before = tester.widget<ResponsiveModel>(find.byType(ResponsiveModel));
+
+  for (var i = 0; i < frames; i++) {
+    key.currentState!.bump();
+    await tester.pump();
+  }
+  return identical(
+    before,
+    tester.widget<ResponsiveModel>(find.byType(ResponsiveModel)),
+  );
+}
+
 /// The rebuild contract, measured through the public API only.
 ///
 /// Before 2.0 a class consumer rebuilt 20/20 times across a resize that never
@@ -3072,6 +3106,15 @@ import 'rebuild_harness.dart';
 /// The keyboard row is **not** a fix — the old code was already 0 there. It is
 /// pinned anyway so a future change cannot quietly introduce the problem an
 /// earlier draft of this plan mistakenly believed existed.
+///
+/// Note carefully what the keyboard and height *counts* do and do not guard.
+/// They hold a composite property — "a change on that axis does not reach the
+/// consumer" — which two independent mechanisms protect: `ResponsiveScope`
+/// reads `MediaQuery.widthOf`, so it does not rebuild at all; and
+/// `ResponsiveModel.updateShouldNotify` compares values, so even a rebuilt
+/// scope publishing an equal model notifies nobody. Defeating either one alone
+/// leaves these counts at 0. That is why the two `_scopeHeldStill` tests below
+/// exist: they are the only assertions here that can see the scope's own read.
 ///
 /// Every count goes through `rebuild_harness.dart`, which varies one
 /// `MediaQuery` dimension by `setState` and holds the consumer as a single
@@ -3176,6 +3219,26 @@ void main() {
     );
   });
 
+  testWidgets('the scope itself does not rebuild on a keyboard change', (
+    tester,
+  ) async {
+    expect(
+      await _scopeHeldStill(tester, vary: RebuildAxis.keyboardInset, start: 0),
+      isTrue,
+      reason: 'a new ResponsiveModel instance means ResponsiveScope rebuilt',
+    );
+  });
+
+  testWidgets('the scope itself does not rebuild on a height change', (
+    tester,
+  ) async {
+    expect(
+      await _scopeHeldStill(tester, vary: RebuildAxis.height, start: 900),
+      isTrue,
+      reason: 'a new ResponsiveModel instance means ResponsiveScope rebuilt',
+    );
+  });
+
   testWidgets('an unselected widget branch is never constructed', (
     tester,
   ) async {
@@ -3211,11 +3274,11 @@ void main() {
 
 Run: `flutter test test/responsive/rebuild_cost_test.dart`
 
-Expected: `+6: All tests passed!`
+Expected: `+8: All tests passed!`
 
 Run: `flutter test`
 
-Expected: **113 passed** — 107 after Task 13, plus these six.
+Expected: **115 passed** — 107 after Task 13, plus these eight.
 
 - [ ] **Step 4: Confirm each assertion can fail**
 
@@ -3227,16 +3290,29 @@ For each mechanism, break it, confirm the matching test fails, then revert and c
    one rebuild` with 10.
 2. In `lib/src/responsive/responsive_scope.dart`, read
    `MediaQuery.of(context).size.width` instead of `MediaQuery.widthOf(context)`
-   → `the soft keyboard costs nothing` and `a height change costs nothing`
-   must both fail with 20. Note these guard a property the old code already
-   had, not a fix.
-3. In `lib/src/responsive/responsive.dart`, make `widget` invoke every
+   → the two `the scope itself does not rebuild on …` tests must fail, with
+   `false` instead of `true`.
+
+   **The four rebuild counts stay green under this mutation, and that is
+   correct, not a gap.** The scope rebuilding does not reach the consumer,
+   because `updateShouldNotify` compares values and the equal model notifies
+   nobody; and because the scope's child is held fixed, the child is not
+   rebuilt either. The identity tests exist precisely because no count in this
+   file can observe the scope's own read. An earlier version of this task
+   predicted these counts would fail here; they do not.
+3. Both of the above *plus* `updateShouldNotify` returning `true` → now `the
+   soft keyboard costs nothing` and `a height change costs nothing` must both
+   fail with 20. Those two counts hold a property that two independent
+   mechanisms protect, so falsifying them requires removing both. Run this
+   three-part mutation as one step and revert all three files.
+4. In `lib/src/responsive/responsive.dart`, make `widget` invoke every
    supplied builder → `an unselected widget branch is never constructed` must
    fail with 1.
 
-If any mutation leaves the suite green, stop and report. Four assertions in
-this plan turned out to be unfalsifiable, and three counts turned out to be
-measurement artifacts.
+If a mutation leaves its stated targets green, stop and report. Five
+assertions in this plan turned out to be unfalsifiable and four counts turned
+out to be measurement artifacts — mutation 2's original prediction was the
+fifth and last of the former, caught by the implementer.
 
 - [ ] **Step 5: Commit**
 
@@ -3248,6 +3324,12 @@ A resize within one class must cost zero rebuilds, crossing a threshold
 exactly one, and an unselected branch must never be constructed. The
 keyboard and height rows pin properties the old code already had rather
 than fixes.
+
+Two of the eight assert on ResponsiveModel instance identity rather than
+on a rebuild count. Reading MediaQuery.widthOf instead of of().size saves
+the scope's own build and nothing else -- the aspect split already
+protects consumers, and the scope's child is held fixed -- so no rebuild
+count in the file can see that read. Instance identity can.
 
 Counts go through the shared harness, which drives one MediaQuery
 dimension via setState and holds the consumer as a single widget
