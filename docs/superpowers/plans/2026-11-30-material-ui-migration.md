@@ -27,12 +27,17 @@ Every claim below was checked against the real SDK, not inferred. Re-verificatio
 | Detection + resolution works at runtime | 9 scratch tests pass: material_ui app → material_ui style (fontSize 111); legacy app → legacy style (fontSize 222); no `Theme` ancestor → non-null fallback; theme-data change → dependents rebuild; all 12 slots resolve non-null; legacy notice fires exactly once; material_ui path fires none |
 | Legacy and modern fallback typography agree | `ThemeData.fallback().textTheme` `fontSize` / `fontFamily` equal across both packages → the no-theme case keeps today's exact behavior |
 | `dart fix` handles the example app | `dart fix --dry-run --code=migrate_design_widgets` in `example/` → "2 proposed fixes in 2 files" (`lib/main.dart` import + `pubspec.yaml` dependency) |
-| The SDK-floor bump does **not** mass-reformat | `dart format --show=changed` produces an identical 2-file result under `sdk: ">=3.0.0"` and `sdk: ">=3.13.0"` |
 | Guard test fails before / passes after | Run against unswapped repo → FAIL; against swapped copy → PASS |
 
-### Pre-existing condition — do not "fix" as part of this work
+### Correction: the SDK-floor bump **does** reformat the codebase
 
-`test/responsive/responsive_widget_test.dart` is already not `dart format`-clean on `master` (`dart format --output=none --show=changed lib test` → 1 changed, before any edit). Leave it alone; it is unrelated to this migration.
+An earlier draft of this plan claimed the floor bump leaves `dart format` output unchanged. **That was wrong**, and Task 3 corrects it.
+
+`dart format` chooses short style vs. tall style from the package's language version, which it reads from `.dart_tool/package_config.json` — a file that only regenerates on `pub get`. The pre-verification edited `pubspec.yaml` and ran `dart format` *without* re-running `pub get`, so it was still formatting against language version 3.0 and reported no change. After a real `pub get`, `package_config.json` reads `flutter_dsl -> 3.13`; tall style activates at language version 3.7, so raising the floor reformats roughly 10 files in `lib/` plus files in `test/`.
+
+This is handled, not avoided: Task 3 applies `dart format lib test` in a **separate commit** from the semantic pubspec change. Tall style is the canonical format at this language version, so not applying it would make every future contributor's `dart format` run produce a spurious diff, and formatting compliance counts toward a published package's pub.dev score. Task 7 hits the same thing in `example/` when it raises that app's floor.
+
+A side effect worth knowing: `test/responsive/responsive_widget_test.dart` was already not `dart format`-clean before this work began. The Task 3 reformat clears it, so the earlier "leave this file alone" caveat no longer applies anywhere in this plan.
 
 ---
 
@@ -452,20 +457,50 @@ Run: `flutter test`
 
 Expected: `+95: All tests passed!`
 
-Run: `dart format --output=none --show=changed lib`
+- [ ] **Step 4: Commit the semantic change by itself**
 
-Expected: `Formatted 25 files (0 changed)`. The language-version bump does **not** switch the formatter style; this was verified. If this reports changes, stop and report — something unexpected happened.
-
-- [ ] **Step 4: Commit**
+The root `pubspec.lock` is gitignored (`.gitignore` excludes it, which is correct for a Dart library), so do not try to add it. `example/pubspec.lock` **is** tracked and legitimately changed from the new dependency, so include it.
 
 ```bash
-git add pubspec.yaml pubspec.lock
+git add pubspec.yaml example/pubspec.lock
 git commit -m "feat: depend on material_ui and raise the SDK floor to Flutter 3.47
 
 material_ui 1.x requires sdk ^3.13.0 / flutter >=3.47.0, and Dart has no
 optional dependencies, so reading the ambient Material theme on both sides
 of the 3.50 split requires the higher floor. Consumers on older Flutter
 keep resolving to 1.1.0."
+```
+
+- [ ] **Step 5: Apply the tall-style reformat in a separate commit**
+
+See "Correction: the SDK-floor bump **does** reformat the codebase" above for why this is necessary. Keeping it in its own commit is what stops a mechanical whitespace change from burying the semantic diffs in Tasks 4–8.
+
+Run: `dart format lib test`
+
+Then verify, in this order:
+
+Run: `dart format --output=none --show=changed lib test`
+
+Expected: `0 changed`
+
+Run: `flutter test`
+
+Expected: `+95: All tests passed!`
+
+Run: `flutter analyze`
+
+Expected: still exactly **2** `deprecated_member_use` issues, on `lib/src/text_extensions.dart:1` and `example/lib/main.dart:8`, and no new issues of any kind.
+
+`dart format` must never change behavior. If the test count or the analyzer output shifts at all, stop and report — that means something other than formatting happened.
+
+```bash
+git add lib test
+git commit -m "style: reformat lib and test for language version 3.13
+
+Raising the SDK floor past language version 3.7 switches dart format to
+tall style. Applying it in its own commit keeps the reformat out of
+semantic diffs, and keeps future dart format runs from producing spurious
+changes."
 ```
 
 ---
@@ -1356,6 +1391,21 @@ Expected: `No issues found!`
 
 If `dart fix` pinned `material_ui` to an exact or minor-tight constraint, loosen it to `material_ui: ^1.0.0` to match the package, then re-run `flutter pub get`.
 
+- [ ] **Step 4a: Apply the tall-style reformat to the example, in its own commit**
+
+Raising the example's floor past language version 3.7 switches its `dart format` output to tall style, exactly as it did for the package in Task 3 — and `example/lib/main.dart` is ~979 lines, so this is a large mechanical diff. Keep it separate from the migration commit.
+
+```bash
+cd example && dart format lib
+```
+
+Verify: `cd example && dart format --output=none --show=changed lib` → `0 changed`, and `cd example && flutter analyze` → `No issues found!`
+
+```bash
+git add example/lib
+git commit -m "style: reformat the example for language version 3.13"
+```
+
 - [ ] **Step 5: Confirm the whole repo is clean**
 
 Run (from the repo root): `flutter analyze`
@@ -1477,7 +1527,20 @@ dart fix --apply --code=migrate_design_widgets
 Until you do, flutter_dsl prints a one-time debug notice. Support for the in-framework Material library is removed in **v2.0**.
 ```
 
-- [ ] **Step 6: Verify the docs and the package**
+- [ ] **Step 6: Keep the plan directory out of the published archive**
+
+This plan lives in `docs/superpowers/plans/`, and `.pubignore` excludes `doc/` but not `docs/` — so `pub publish --dry-run` warns `Rename the top-level "docs" directory to "doc"` and the archive currently ships the plan. The repo's real documentation assets live in `doc/`; `docs/` is process material that consumers should never download.
+
+Append to `.pubignore`:
+
+```
+# Process material (implementation plans); not part of the package.
+docs/
+```
+
+Verify with `flutter pub publish --dry-run` in the next step: the `docs` warning must be gone.
+
+- [ ] **Step 7: Verify the docs and the package**
 
 Run: `flutter analyze`
 
@@ -1487,10 +1550,12 @@ Run: `flutter pub publish --dry-run`
 
 Expected: `Package has 0 warnings.` Confirm the reported version is `1.2.0`. Address any warning it raises before continuing.
 
-- [ ] **Step 7: Commit**
+Note that `pub publish --dry-run` also warns if any checked-in file is modified in git, so commit first or expect that one benign warning until you do.
+
+- [ ] **Step 8: Commit**
 
 ```bash
-git add pubspec.yaml CHANGELOG.md README.md
+git add pubspec.yaml CHANGELOG.md README.md .pubignore
 git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floor"
 ```
 
@@ -1528,7 +1593,11 @@ Expected exactly one line: `lib/src/theme/material_theme_resolver.dart` — both
 
 Run: `dart format --output=none --show=changed lib test`
 
-Expected: only the pre-existing `test/responsive/responsive_widget_test.dart` may be listed (see "Pre-existing condition" above). No file touched by this plan should appear. Format any that do and re-run the tests.
+Expected: `0 changed`. Task 3 brought the whole tree onto tall style, so there is no longer any permitted exception here — including `test/responsive/responsive_widget_test.dart`, whose pre-existing deviation that reformat cleared.
+
+Run: `cd example && dart format --output=none --show=changed lib`
+
+Expected: `0 changed`, from Task 7's reformat.
 
 - [ ] **Step 5: Review the complete diff**
 
