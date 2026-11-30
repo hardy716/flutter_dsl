@@ -195,7 +195,8 @@ void _warnLegacyMaterialOnce() {
       'deprecated package:flutter/material.dart. Theme-aware text extensions '
       "(e.g. 'Title'.titleLarge(context)) keep working, but support for the "
       'in-framework Material library is removed in flutter_dsl v2.0. '
-      'Migrate with: dart fix --apply --code=migrate_design_widgets',
+      'Migrate with: flutter pub add material_ui && dart fix --apply '
+      '--code=migrate_design_widgets',
     );
     return true;
   }());
