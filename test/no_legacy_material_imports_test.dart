@@ -2,13 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// `package:flutter/material.dart` is deprecated as of Flutter 3.50. Reading
-/// the ambient Material theme is the only thing flutter_dsl still needs it
-/// for, so the import stays confined to the theme resolver — which is also
-/// the single file v2.0 edits to drop legacy support.
-const _allowedLegacyMaterialImports = <String>{
-  'lib/src/theme/material_theme_resolver.dart',
-};
+/// Nothing in `lib/` may import `package:flutter/material.dart` or
+/// `package:flutter/cupertino.dart`. 2.0 reads themes only from
+/// `package:material_ui`, so the allowlist that used to carve out the theme
+/// resolver is empty and stays empty.
+const _allowedLegacyMaterialImports = <String>{};
 
 /// The in-framework design libraries Flutter 3.50 deprecated in favor of
 /// `package:material_ui` / `package:cupertino_ui`.
@@ -87,26 +85,6 @@ void main() {
     );
   });
 
-  test('no allowlist entry outlives its need for legacy Material', () {
-    for (final allowed in _allowedLegacyMaterialImports) {
-      final file = File(allowed);
-      if (!file.existsSync()) {
-        // Defensive: an allowlisted path that does not exist yet is skipped
-        // rather than crashing the guard on readAsStringSync. No current
-        // entry is in this state, but a future one that pre-registers a
-        // not-yet-created path would be.
-        continue;
-      }
-      expect(
-        _hasDirectiveFor(file.readAsStringSync(), _legacyDesignLibraries),
-        isTrue,
-        reason:
-            '$allowed no longer imports legacy Material — drop it from '
-            '_allowedLegacyMaterialImports so the guard covers it again.',
-      );
-    }
-  });
-
   test('no lib/ file outside the allowlist imports package:material_ui', () {
     final offenders = <String>[];
 
@@ -144,7 +122,7 @@ void main() {
       isFalse,
       reason:
           'lib/flutter_dsl.dart exports the theme resolver. That would '
-          'publish TextThemeSlot and MaterialThemeSource as public API and '
+          'publish TextThemeSlot as public API and '
           'make this release a breaking major instead of a minor. The '
           'resolver is an implementation detail; keep src/theme/ private.',
     );
@@ -176,7 +154,7 @@ void main() {
           "lib/flutter_dsl.dart's export list is no longer the whole public "
           'surface. A file could then publish '
           'lib/src/theme/material_theme_resolver.dart without the barrel ever '
-          'mentioning it — exposing TextThemeSlot and MaterialThemeSource as '
+          'mentioning it — exposing TextThemeSlot as '
           'API and turning a minor release into a breaking major, with the '
           'barrel guard above none the wiser. Export only from '
           'lib/flutter_dsl.dart.',

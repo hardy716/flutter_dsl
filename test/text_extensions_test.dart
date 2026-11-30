@@ -1,16 +1,14 @@
 import 'package:flutter/widgets.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 
 /// A `TextTheme` whose every slot carries a distinct, recognizable font size.
 ///
-/// The same 101–112 values are repeated below in [_modernTextTheme] and
-/// [_legacyTextTheme]. They cannot be generated from this map because both
-/// are `const` constructions, which Dart requires to be written out literally
-/// rather than built from a runtime loop.
+/// The same 101–112 values are repeated below in [_modernTextTheme]. They
+/// cannot be generated from this map because that is a `const` construction,
+/// which Dart requires to be written out literally rather than built from a
+/// runtime loop.
 const _sizes = <String, double>{
   'headlineLarge': 101,
   'headlineMedium': 102,
@@ -27,22 +25,6 @@ const _sizes = <String, double>{
 };
 
 const _modernTextTheme = modern.TextTheme(
-  headlineLarge: TextStyle(fontSize: 101),
-  headlineMedium: TextStyle(fontSize: 102),
-  headlineSmall: TextStyle(fontSize: 103),
-  titleLarge: TextStyle(fontSize: 104),
-  titleMedium: TextStyle(fontSize: 105),
-  titleSmall: TextStyle(fontSize: 106),
-  bodyLarge: TextStyle(fontSize: 107),
-  bodyMedium: TextStyle(fontSize: 108),
-  bodySmall: TextStyle(fontSize: 109),
-  labelLarge: TextStyle(fontSize: 110),
-  labelMedium: TextStyle(fontSize: 111),
-  labelSmall: TextStyle(fontSize: 112),
-);
-
-// ignore: deprecated_member_use
-const _legacyTextTheme = legacy.TextTheme(
   headlineLarge: TextStyle(fontSize: 101),
   headlineMedium: TextStyle(fontSize: 102),
   headlineSmall: TextStyle(fontSize: 103),
@@ -85,34 +67,6 @@ void main() {
     await tester.pumpWidget(
       modern.MaterialApp(
         theme: modern.ThemeData(textTheme: _modernTextTheme),
-        home: Builder(
-          builder: (context) {
-            _extensions.forEach((name, build) {
-              final text = build(context);
-              seen[name] = text.style?.fontSize;
-              seenData[name] = text.data;
-            });
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-
-    expect(seen, _sizes);
-    expect(seenData, {for (final name in _extensions.keys) name: name});
-  });
-
-  testWidgets('every extension reads its slot from a legacy Material theme', (
-    tester,
-  ) async {
-    final seen = <String, double?>{};
-    final seenData = <String, String?>{};
-
-    await tester.pumpWidget(
-      // ignore: deprecated_member_use
-      legacy.MaterialApp(
-        // ignore: deprecated_member_use
-        theme: legacy.ThemeData(textTheme: _legacyTextTheme),
         home: Builder(
           builder: (context) {
             _extensions.forEach((name, build) {
