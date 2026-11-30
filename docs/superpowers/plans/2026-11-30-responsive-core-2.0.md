@@ -3449,7 +3449,8 @@ In `example/lib/main.dart`:
 
 Inside `_ResponsiveTab.build`'s `ListView`, the first card ("Resize the
 window") stays as it is — its text already names all five classes. Replace the
-seven cards after it, in order, with the following. Each is a
+**eight** cards after it, in order, with the following — the code below
+supplies eight `_SectionHeader` + demo pairs, mapping one to one onto them. Each is a
 `_SectionHeader` followed by its demo; keep that pairing.
 
 Several of these wrap the demo in a `Builder`. That is deliberate and worth
@@ -3750,15 +3751,27 @@ class _SlotAwareDemo extends StatelessWidget {
   const _SlotAwareDemo();
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // A narrow slot: this card reports `compact` however wide the window is.
-      SizedBox(width: 280, child: ConstraintScope(builder: _card)),
-      const SizedBox(width: 16),
-      // A wide slot: the same card, more room, a different layout.
-      Expanded(child: ConstraintScope(builder: _card)),
-    ],
+  // Both slots are a fixed width, and the row scrolls rather than flexing.
+  // An `Expanded` wide slot would be more idiomatic, but it only reaches
+  // `medium` once it is handed 600dp, which needs a window around 930dp wide
+  // once the 280dp slot, the gap and the list padding are accounted for.
+  // Below that both cards read `compact` and the demo shows nothing — and it
+  // would overflow under about 330dp. Fixed widths make the contrast the
+  // point, at any window size.
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // A narrow slot: this card reports `compact` however wide the
+        // window is.
+        SizedBox(width: 280, child: ConstraintScope(builder: _card)),
+        const SizedBox(width: 16),
+        // A wide slot: the same card, past the 600dp `medium` threshold, so
+        // it lays itself out differently.
+        SizedBox(width: 620, child: ConstraintScope(builder: _card)),
+      ],
+    ),
   );
 
   static Widget _card(BuildContext context) => Column(
@@ -3798,8 +3811,10 @@ Then append to the end of `_LayoutTab.build`'s `ListView` children:
               'ResponsiveScope answers for the app window; ConstraintScope '
               'answers for the space a widget was handed. Both publish the '
               'same inherited model, so every helper below re-resolves '
-              'against the nearer one. The two cards here are the same '
-              'widget in a 280dp slot and in the rest of the row.',
+              'against the nearer one. The two cards below are the same '
+              'widget in a 280dp slot and in a 620dp slot — scroll the row '
+              'sideways on a narrow window. Neither depends on how wide the '
+              'window is.',
         ),
         const _DemoCard(
           code:
@@ -3845,8 +3860,9 @@ From the repo root:
 flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` and the suite unchanged at **123 passed** — this
-task touches no file the root package compiles.
+Expected: `No issues found!` and the suite unchanged at **115 passed** — this
+task touches no file the root package compiles, so the count is whatever Task
+14 left.
 
 - [ ] **Step 6: Commit**
 
@@ -4169,15 +4185,29 @@ SizedBox(
 ```
 ```
 
-- [ ] **Step 10: The last two stale spots**
+- [ ] **Step 10: The last three stale spots**
 
 **(a)** Under `## 🧪 Example`, "A full v1.0 demo lives in …" — drop `v1.0`:
 "A full demo lives in …".
 
-**(b)** Under `## ⚠️ Trade-offs`, the first bullet ends "Breakpoints live on
-the app-level `ResponsiveScope` (one source of truth)." — keep it, but remove
-`@BreakpointOverride` from the same bullet's list of markers if it appears.
-The second bullet names a removed API:
+**(b)** Under `## ✨ What's new in v1.0`, one bullet presents
+`@BreakpointOverride` as a current marker:
+
+```markdown
+- **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent`, `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`.
+```
+
+It sits in a historical "what's new" section, so it stays in the past tense it
+already implies — but it should not read as a live capability. Replace it
+with:
+
+```markdown
+- **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent` and `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`. (`@BreakpointOverride` was removed in 2.0: it advertised per-member breakpoints that nothing in the package ever read.)
+```
+
+**(c)** Under `## ⚠️ Trade-offs`, the first bullet ends "Breakpoints live on
+the app-level `ResponsiveScope` (one source of truth)." — leave it as it is;
+it names no removed API. The second bullet does:
 
 ```markdown
 for hot paths use the `Responsive.value` / `Responsive.when` static helpers — they take a `BuildContext` and add no nodes.
