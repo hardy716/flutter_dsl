@@ -1769,15 +1769,21 @@ Run (from the repo root): `flutter analyze`
 
 Expected: `No issues found!` — all 8 original `deprecated_member_use` issues are gone.
 
-- [ ] **Step 6: Run the example to confirm theming is live**
+- [ ] **Step 6: Prove the example compiles and resolves through `material_ui`**
 
-```bash
-cd example && flutter run -d macos
-```
+An interactive `flutter run` and a visual check is not a verification anyone can reproduce or automate. Do it in two parts instead:
 
-Open the **Text** tab and confirm the theme-driven text styles render at their themed sizes (not flat default typography), and that the console prints **no** `flutter_dsl:` legacy notice. Then quit with `q`.
+**Compile it for real.** The example has `web/`, `macos/`, `android/`, `ios/`, `linux/` and `windows/` platform directories; `cd example && flutter build web` is the most toolchain-light.
 
-This is the end-to-end proof of the migration: a `material_ui` app getting correctly themed text from flutter_dsl. If the device is unavailable, substitute any configured device from `flutter devices`.
+Expected: a successful build. Watch for the line reporting that `MaterialIcons-Regular.otf` was tree-shaken — that independently confirms the icon-font pipeline still works, which matters because `material_ui`'s `Icons` entries name `fontFamily: 'MaterialIcons'` with no `fontPackage` and `material_ui` ships no font of its own. The example's `uses-material-design: true` is what supplies it, so **do not remove that flag** — every `Icons.*` glyph in the showcase would become a tofu box.
+
+If no target can build for an environment reason, say so plainly as a reported limitation. Do **not** claim success on `flutter analyze` alone.
+
+**Prove the theming path.** The resolver emits its one-time `flutter_dsl:` notice *only* on the legacy path, so its absence is the signal. Pump the real widget tree and assert nothing is printed — temporarily add `flutter_test` to the example's `dev_dependencies`, write a throwaway test that pumps `FlutterDslShowcase()` with `debugPrint` captured, assert no `flutter_dsl:` message appears, then delete the test and revert the pubspec and lockfile. Confirm `git status` is clean afterwards.
+
+Also confirm by grep that neither `MaterialUiCompatibilityBridge` nor `CupertinoUiCompatibilityBridge` appears anywhere in `example/`. Their absence is the point: flutter_dsl resolves `material_ui` themes natively, so the officially recommended migration shim is unnecessary.
+
+Finally exercise the example's own floor: `cd example && flutter pub downgrade`, then `flutter analyze` and a build at that resolution, restoring with `flutter pub upgrade`. Expect `material_ui 1.4.0` — and note that `cupertino_ui` lands on **1.0.0** here, not the `1.1.1` the package's own downgrade picks. That is correct and not worth forcing: `cupertino_ui` is only a *transitive* dependency of the example, via `material_ui 1.4.0`'s own `cupertino_ui: ^1.0.0`, whereas the package pins `^1.1.1` as a direct `dev_dependency` purely to test the resolver's legacy-Cupertino path. Adding a direct dependency to the example to make the two numbers match would misrepresent its dependency graph.
 
 - [ ] **Step 7: Commit**
 
