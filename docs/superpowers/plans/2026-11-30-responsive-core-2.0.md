@@ -132,6 +132,8 @@ Phase 0 is prerequisite work on a *different* branch: two real defects found in 
 | `test/responsive/constraint_scope_test.dart` | Slot-based resolution, shadowing, and unbounded constraints. |
 | `test/responsive/responsive_facade_test.dart` | Cascading fallback, laziness, exhaustiveness. |
 | `test/responsive/responsive_visibility_test.dart` | Show/hide/transform by class. |
+| `test/responsive/rebuild_cost_test.dart` | The rebuild contract, measured end to end through the public API. |
+| `test/no_deprecated_apis_test.dart` | Guards that the 0.1.x removals actually happened. |
 
 **Modified**
 
@@ -142,14 +144,20 @@ Phase 0 is prerequisite work on a *different* branch: two real defects found in 
 | `lib/src/annotations/responsive_view.dart` | `breakpoints` parameter removed |
 | `lib/src/theme/material_theme_resolver.dart` | Legacy Material support removed (the promised v2.0 cleanup) |
 | `test/no_legacy_material_imports_test.dart` | Allowlist empties; the legacy guards become `material_ui`-only |
-| `example/lib/main.dart`, `example/pubspec.yaml` | Rewritten against the 2.0 API |
+| `test/theme/material_theme_resolver_test.dart`, `test/text_extensions_test.dart` | Legacy-path tests removed with the legacy path |
+| `test/annotations/annotation_metadata_test.dart` | The `breakpoints` and `@BreakpointOverride` assertions go |
+| `test/responsive/rebuild_harness.dart` | Gains a `viewInsets` axis for the soft-keyboard row |
+| `lib/src/text_extensions.dart` | Doc comment only — it promised legacy theme support that no longer exists |
+| `example/lib/main.dart` | Rewritten against the 2.0 API. `example/pubspec.yaml` needs **no** change: it already pins `material_ui ^1.4.0` with a matching SDK floor, and depends on flutter_dsl by path. |
 | `pubspec.yaml`, `CHANGELOG.md`, `README.md` | `2.0.0`, migration guide |
 
 **Deliberately not replaced:** the old public `ResponsiveData` value class and `ResponsiveScope.dataOf` get no 2.0 successor. Three focused lookups (`windowSizeOf`, `widthOf`, `breakpointsOf`) plus `context.windowSize` / `context.windowWidth` replace one blob accessor, and the aspect split means a caller who wants only the class no longer pays for the width. The example's `dataOf` demo card becomes `context.windowSize` + `context.windowWidth` in Task 15.
 
 **Deleted**
 
-`lib/src/responsive/screen_size.dart`, `lib/src/responsive/breakpoints.dart`, `lib/src/responsive/responsive_helpers.dart`, `lib/src/responsive/responsive_builder.dart`, `lib/src/responsive/responsive_extensions.dart`, `lib/src/annotations/breakpoint_override.dart`, and all four files under `lib/src/deprecated/`, plus their tests.
+`lib/src/responsive/screen_size.dart`, `lib/src/responsive/breakpoints.dart`, `lib/src/responsive/responsive_helpers.dart`, `lib/src/responsive/responsive_builder.dart`, `lib/src/responsive/responsive_extensions.dart`, `lib/src/annotations/breakpoint_override.dart`, and all four files under `lib/src/deprecated/`, plus their tests — and `test/theme/legacy_material_notice_test.dart`, whose six tests all concern a one-time notice that no longer exists.
+
+Note the split across tasks: Task 6 deleted `responsive_helpers.dart`, `responsive_builder.dart` and `responsive_extensions.dart` along with the scope they consumed, because Dart compiles the whole import graph and leaving them would have broken every test importing the barrel. Task 11 took only the orphans that still compiled on their own.
 
 **Why this split:** the current `responsive_scope.dart` mixes four responsibilities — classification, the inherited widget, the aspect logic, and the public lookups. Separating `window_size_breakpoints.dart` (pure functions, trivially testable) from `responsive_model.dart` (the notification contract, the only performance-critical file) from the two publishers means the file that decides rebuild behaviour is ~70 lines and can be held in view whole. `ConstraintScope` must live apart from `ResponsiveScope` precisely because it is a second publisher of the same contract.
 
@@ -3300,11 +3308,23 @@ For each mechanism, break it, confirm the matching test fails, then revert and c
    rebuilt either. The identity tests exist precisely because no count in this
    file can observe the scope's own read. An earlier version of this task
    predicted these counts would fail here; they do not.
-3. Both of the above *plus* `updateShouldNotify` returning `true` → now `the
-   soft keyboard costs nothing` and `a height change costs nothing` must both
-   fail with 20. Those two counts hold a property that two independent
-   mechanisms protect, so falsifying them requires removing both. Run this
-   three-part mutation as one step and revert all three files.
+3. **All three** of these edits at once — "both of the above" means mutations
+   1 and 2 together, not mutation 2 alone:
+
+   1. `responsive_scope.dart`: `MediaQuery.widthOf(context)` →
+      `MediaQuery.of(context).size.width`
+   2. `responsive_model.dart`: `updateShouldNotifyDependent` → `=> true;`
+   3. `responsive_model.dart`: `updateShouldNotify` → `=> true;`
+
+   → now `the soft keyboard costs nothing` and `a height change costs nothing`
+   must both fail with 20 (four failures in all, with the two identity tests).
+
+   Each edit removes one link: (1) makes the scope rebuild at all, (3) makes
+   the value-equal model notify anyway, (2) makes that notification reach a
+   class-only dependent. Remove any one and both counts return to 0 — which is
+   the defense in depth the file's doc comment describes, and the reason these
+   two rows survive mutations 1 and 2 individually. Revert all three edits
+   together.
 4. In `lib/src/responsive/responsive.dart`, make `widget` invoke every
    supplied builder → `an unselected widget branch is never constructed` must
    fail with 1.
@@ -4264,9 +4284,15 @@ flutter pub upgrade
 
 Expected: `material_ui 1.4.0` selected; analyzer and suite green there. Restore with `pub upgrade` — `pub get` will not climb back off a downgrade.
 
-- [ ] **Step 6: Measure the rebuild win end to end**
+- [ ] **Step 6: Report the rebuild win end to end**
 
-Using `test/responsive/rebuild_harness.dart`, write a throwaway test that counts rebuilds of a `context.windowSize` consumer across a 20-frame resize within one class, print the number, then delete the test. Report it against the pre-2.0 baseline of **20/20** — measured with the same harness, so the comparison is valid. Do not re-report a keyboard figure: the old code was already at 0 there.
+Do **not** write a throwaway test for this — `test/responsive/rebuild_cost_test.dart` already pins exactly this number, and a second copy of the same measurement is one more thing to keep honest.
+
+Run: `flutter test test/responsive/rebuild_cost_test.dart`
+
+All eight must pass. Report `a resize within one class costs nothing` as **0/20** against the pre-2.0 baseline of **20/20** — both measured with the same harness, so the comparison is valid.
+
+Two figures deliberately **not** to report as wins: the keyboard row and the height row. The old code was already at 0 on both; they are pinned, not fixed, and an earlier draft of this plan put the keyboard figure in the CHANGELOG as a 4-to-0 improvement before the measurement turned out to be an artifact.
 
 - [ ] **Step 7: Review the diff**
 
