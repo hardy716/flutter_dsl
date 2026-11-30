@@ -50,7 +50,11 @@ NEW windowSizeOf,       4 height-only frames       ->  0   <- nothing to improve
 
 Why the old code was already fine on height: `ResponsiveScope` rebuilding with an unchanged size and width makes its `updateShouldNotify` return `false`, and its `child` is passed by reference, so the subtree is never force-rebuilt.
 
-**Consequences, all applied below:** every rebuild count in this plan is measured through the shared `test/responsive/rebuild_harness.dart` helper, which carries this explanation and a mandatory sanity row; `MediaQuery.widthOf` is still adopted in Task 6, but described as saving the scope's own build rather than its dependents' rebuilds; and Task 16 makes **no** keyboard claim in the CHANGELOG or README. Shipping that claim would have been a false statement in a published release — the fourth in this project, and the one that would have been hardest to catch, because it was backed by a number.
+The same mistake then recurred one level up, inside the helper built to prevent it: `countRebuilds` took a `wrap` callback and invoked it inside `build`, so the *wrapper* was reconstructed every frame and force-rebuilt by reconciliation even though the consumer beneath it was held fixed. That made a wrapper's own build count unobservable — it read 4 whether it depended on the width or the whole size. **Everything whose builds are being counted must be constructed once, outside any `build` method.** With that fixed: height×4 gives `sizeOf` 4 builds and `widthOf` 0; width×4 still gives `widthOf` 4, so it has not simply been frozen.
+
+The lesson generalises past this plan: a rebuild-count assertion is only meaningful if the widget being counted is the same instance across frames, and the cheapest way to know you have that is a sanity row that must read 0.
+
+**Consequences, all applied below:** every rebuild count in this plan is measured through the shared `test/responsive/rebuild_harness.dart` helper, which carries both explanations and a mandatory sanity row; `MediaQuery.widthOf` is still adopted in Task 6, but described as saving the scope's own build rather than its dependents' rebuilds; and Task 16 makes **no** keyboard claim in the CHANGELOG or README. Shipping that claim would have been a false statement in a published release — the fourth in this project, and the one that would have been hardest to catch, because it was backed by a number.
 
 **What the official guidance says**, which this plan follows (quotes from docs.flutter.dev):
 
