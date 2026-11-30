@@ -3262,50 +3262,384 @@ perfect. The harness gains a viewInsets axis for the keyboard row."
 
 **Files:**
 - Modify: `example/lib/main.dart`
-- Modify: `example/pubspec.yaml`
 
 The example is the package's most-read documentation. It must demonstrate the 2.0 API, including the two things the old one could not show: a `medium`-versus-`expanded` difference, and a component adapting to its own slot.
 
+`example/pubspec.yaml` needs **no** change — it already depends on `material_ui: ^1.4.0` with a matching SDK floor, and the `path: ..` dependency on flutter_dsl picks up 2.0 automatically.
+
+This is not a mechanical substitution. The Responsive tab is a showcase whose
+cards each pair a live widget with the **source code as a string literal**, so
+every replacement is two edits, and four of the eight cards demonstrate APIs
+that have no successor at all:
+
+- `ResponsiveBuilder` → becomes a `Responsive.widget` card.
+- `Responsive.when` + `isMobile` / `isTablet` / `isDesktop` → becomes a
+  `context.windowSize` + `atLeast` / `atMost` card. There is deliberately no
+  replacement for the three flags.
+- `.responsive({mobile, tablet, desktop})` → becomes a `Responsive.value<Color>`
+  card. The old chain could only wrap a widget; the picker works for any value.
+- `ResponsiveScope.dataOf(context)` → becomes a
+  `context.windowSize` / `context.windowWidth` card. `dataOf` has no successor
+  by design: it returned a value class bundling class, width and breakpoints,
+  and depending on all three is exactly the over-subscription 2.0 removes.
+
+Verified before dispatch: every other extension the example uses — `.box`,
+`.paddingAll`, `.backgroundColor`, `.rounded`, `.textColor`, `.constrained`,
+`.column`, `Spacing`, `DesignTokensScope` — survives 2.0 untouched.
+
 - [ ] **Step 1: See the damage**
 
-Run: `cd example && flutter pub get && flutter analyze`
-
-Expected: many errors — `ScreenSize`, `Responsive.value(mobile:)`, `ResponsiveBuilder`, `hideOnMobile` and the `@BreakpointOverride` marker are all gone. Record the count; it is the checklist.
-
-- [ ] **Step 2: Port the Responsive tab to the five classes**
-
-In `example/lib/main.dart`, the screen-size chip must show all five classes. Replace the `switch` that maps `ScreenSize` to a colour and icon with:
-
-```dart
-    final (Color color, IconData icon, String label) = switch (context.windowSize) {
-      WindowSize.compact => (Colors.green, Icons.smartphone, 'compact'),
-      WindowSize.medium => (Colors.cyan, Icons.tablet_mac, 'medium'),
-      WindowSize.expanded => (Colors.blue, Icons.tablet, 'expanded'),
-      WindowSize.large => (Colors.indigo, Icons.laptop, 'large'),
-      WindowSize.extraLarge => (Colors.purple, Icons.desktop_windows, 'extraLarge'),
-    };
+```bash
+cd example && flutter pub get && flutter analyze
 ```
 
-- [ ] **Step 3: Replace every removed call**
+Expected: a list of errors, all in `lib/main.dart`. Record the count — it is
+the checklist. It was 29 after Task 11 and rises as later removals land.
 
-Apply these substitutions throughout `example/lib/main.dart`:
+- [ ] **Step 2: Rename the class in the three places that hold it**
 
-| Removed | Replacement |
-|---|---|
-| `ScreenSize` | `WindowSize` |
-| `ScreenSize.compact` … `ScreenSize.extraLarge` | `WindowSize.compact` … `WindowSize.extraLarge` |
-| `ResponsiveScope.of(context)` | `context.windowSize` |
-| `Responsive.value(context, mobile: a, tablet: b, desktop: c)` | `Responsive.value(context, compact: a, medium: b, expanded: c)` |
-| `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), expanded: () => B())` |
-| `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
-| `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)`. **Not** `hiddenFrom(WindowSize.compact)`: `hiddenFrom` hides at that class *and wider*, and `compact` is the narrowest, so that form hides the widget at every size. |
-| `widget.onDesktop((w) => ...)` | `widget.onAtLeast(WindowSize.large, (w) => ...)` |
-| `@BreakpointOverride([...])` | delete the annotation |
-| `super(breakpoints: ...)` / `@ResponsiveView(breakpoints: ...)` | `super()` / `@ResponsiveView()` |
+In `example/lib/main.dart`:
+
+1. `ShowcasePage.buildResponsive` — change the parameter type:
+
+   ```dart
+   Widget buildResponsive(BuildContext context, WindowSize size) {
+   ```
+
+2. The doc comment above `ShowcasePage` names `[ScreenSize]`. Change it to
+   `[WindowSize]`.
+
+3. Rename `_ScreenSizeChip` to `_WindowSizeChip` (declaration, constructor,
+   and the single use site in `AppBar.actions`), and change its field and
+   `switch` to `WindowSize`:
+
+   ```dart
+   class _WindowSizeChip extends StatelessWidget {
+     final WindowSize size;
+     const _WindowSizeChip({required this.size});
+
+     @override
+     Widget build(BuildContext context) {
+       final (color, icon) = switch (size) {
+         WindowSize.compact => (Colors.green, Icons.smartphone),
+         WindowSize.medium => (Colors.cyan, Icons.tablet_mac),
+         WindowSize.expanded => (Colors.blue, Icons.tablet),
+         WindowSize.large => (Colors.indigo, Icons.laptop),
+         WindowSize.extraLarge => (Colors.purple, Icons.desktop_windows),
+       };
+       return Chip(
+         avatar: Icon(icon, color: color, size: 18),
+         label: Text(
+           size.name,
+           style: TextStyle(fontWeight: FontWeight.w700, color: color),
+         ),
+         backgroundColor: color.withValues(alpha: 0.12),
+         side: BorderSide(color: color.withValues(alpha: 0.4)),
+       );
+     }
+   }
+   ```
+
+   The chip body is otherwise unchanged: it already branches on all five
+   classes and already labels itself from `size.name`.
+
+- [ ] **Step 3: Rebuild the Responsive tab's cards**
+
+Inside `_ResponsiveTab.build`'s `ListView`, the first card ("Resize the
+window") stays as it is — its text already names all five classes. Replace the
+seven cards after it, in order, with the following. Each is a
+`_SectionHeader` followed by its demo; keep that pairing.
+
+Several of these wrap the demo in a `Builder`. That is deliberate and worth
+the two lines: the enclosing `ListView` does not read the window class, so a
+`Builder` keeps the class dependency — and therefore the rebuild on a
+threshold crossing — confined to the one card that uses it.
+
+```dart
+        const _SectionHeader(
+          title: 'design tokens + .box + Responsive.value',
+          description:
+              'A single .box() driven by DesignTokensScope and '
+              'Responsive.value — resize to watch the token-based padding '
+              'change as you cross a class boundary.',
+        ),
+        Builder(
+          builder: (context) {
+            final t = DesignTokensScope.of(context);
+            final pad = Responsive.value<double>(
+              context,
+              compact: t.space.sm,
+              medium: t.space.lg,
+              expanded: t.space.xl,
+            );
+            return _DemoCard(
+              code:
+                  'final t = DesignTokensScope.of(context);\n'
+                  'content.box(\n'
+                  '  padding: EdgeInsets.all(Responsive.value<double>(context,\n'
+                  '    compact: t.space.sm, medium: t.space.lg,\n'
+                  '    expanded: t.space.xl)),\n'
+                  '  color: surface, radius: t.radius.lg)',
+              child: 'token-driven padding = $pad (resize me)'
+                  .bodyMedium(context)
+                  .box(
+                    padding: EdgeInsets.all(pad),
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    radius: t.radius.lg,
+                  ),
+            );
+          },
+        ),
+        const _SectionHeader(
+          title: 'Responsive.widget',
+          description:
+              'A builder per class, cascading down to the nearest class you '
+              'supplied. Takes builders, not widgets, so only the selected '
+              'branch is ever constructed.',
+        ),
+        Builder(
+          builder: (context) => _DemoCard(
+            code:
+                'Responsive.widget(\n'
+                '  context,\n'
+                '  compact:  () => CompactLayout(),\n'
+                '  medium:   () => MediumLayout(),\n'
+                '  expanded: () => ExpandedLayout(),\n'
+                ')',
+            child: Responsive.widget(
+              context,
+              compact: () => const _LabeledBox(
+                label: 'compact layout',
+                color: Colors.green,
+              ),
+              medium: () => const _LabeledBox(
+                label: 'medium layout',
+                color: Colors.cyan,
+              ),
+              expanded: () => const _LabeledBox(
+                label: 'expanded layout',
+                color: Colors.blue,
+              ),
+              large: () => const _LabeledBox(
+                label: 'large layout',
+                color: Colors.indigo,
+              ),
+              extraLarge: () => const _LabeledBox(
+                label: 'extraLarge layout',
+                color: Colors.purple,
+              ),
+            ),
+          ),
+        ),
+        const _SectionHeader(
+          title: 'Responsive.value<T>',
+          description:
+              'Picks any value — here a padding — per class. Eager, because a '
+              'thunk around a double would allocate a closure to save nothing.',
+        ),
+        Builder(
+          builder: (ctx) {
+            final padding = Responsive.value<double>(
+              ctx,
+              compact: 8,
+              medium: 16,
+              expanded: 32,
+            );
+            return _DemoCard(
+              code:
+                  'Responsive.value<double>(context,\n'
+                  '  compact: 8, medium: 16, expanded: 32,\n'
+                  ')',
+              child: 'padding = ${padding.toInt()}px'
+                  .bodyMedium(ctx)
+                  .paddingAll(padding)
+                  .backgroundColor(Theme.of(ctx).colorScheme.primaryContainer)
+                  .rounded(8),
+            );
+          },
+        ),
+        const _SectionHeader(
+          title: 'context.windowSize + atLeast / atMost',
+          description:
+              'The class itself, and ranges over it. There is deliberately no '
+              'isMobile / isTablet / isDesktop: official guidance is that '
+              'device type and window size are not strongly connected, and '
+              'three device names cannot express medium versus expanded.',
+        ),
+        Builder(
+          builder: (context) {
+            final size = context.windowSize;
+            return _DemoCard(
+              code:
+                  'final size = context.windowSize;\n'
+                  'size.atLeast(WindowSize.expanded)\n'
+                  'size.atMost(WindowSize.medium)',
+              child:
+                  [
+                    'windowSize = ${size.name}'.bodyMedium(context),
+                    'atLeast(expanded) = ${size.atLeast(WindowSize.expanded)}'
+                        .bodyMedium(context),
+                    'atMost(medium) = ${size.atMost(WindowSize.medium)}'
+                        .bodyMedium(context),
+                    const Spacing(h: 8),
+                    Responsive.widget(
+                      context,
+                      compact: () => const Icon(
+                        Icons.smartphone,
+                        size: 48,
+                        color: Colors.green,
+                      ),
+                      medium: () => const Icon(
+                        Icons.tablet_mac,
+                        size: 48,
+                        color: Colors.cyan,
+                      ),
+                      expanded: () => const Icon(
+                        Icons.tablet,
+                        size: 48,
+                        color: Colors.blue,
+                      ),
+                      large: () => const Icon(
+                        Icons.laptop,
+                        size: 48,
+                        color: Colors.indigo,
+                      ),
+                      extraLarge: () => const Icon(
+                        Icons.desktop_windows,
+                        size: 48,
+                        color: Colors.purple,
+                      ),
+                    ),
+                  ].column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                  ),
+            );
+          },
+        ),
+        const _SectionHeader(
+          title: '.onAtLeast',
+          description:
+              'A chainable transform applied only at a class and wider. No '
+              'BuildContext argument: the extension inserts its own Builder.',
+        ),
+        _DemoCard(
+          code:
+              'widget\n'
+              '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+              '  .onAtLeast(WindowSize.large,\n'
+              '      (w) => w.constrained(maxWidth: 320))',
+          child: 'I transform per class'
+              .bodyMedium(context)
+              .paddingAll(8)
+              .backgroundColor(Theme.of(context).colorScheme.secondaryContainer)
+              .rounded(8)
+              .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))
+              .onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 320)),
+        ),
+        const _SectionHeader(
+          title: '.visibleFrom / .hiddenFrom / .visibleUpTo',
+          description:
+              'Ranges over the classes, replacing the hideOnMobile family. '
+              'Each inserts one Builder that depends on the class only, so a '
+              'resize inside a class costs nothing.',
+        ),
+        _DemoCard(
+          code:
+              'widget.visibleFrom(WindowSize.expanded)\n'
+              'widget.hiddenFrom(WindowSize.large)\n'
+              'widget.visibleUpTo(WindowSize.medium)',
+          child:
+              [
+                'Always visible'.bodyMedium(context),
+                'Visible from expanded'
+                    .bodyMedium(context)
+                    .textColor(Colors.blue)
+                    .visibleFrom(WindowSize.expanded),
+                'Hidden from large'
+                    .bodyMedium(context)
+                    .textColor(Colors.purple)
+                    .hiddenFrom(WindowSize.large),
+                'Visible up to medium'
+                    .bodyMedium(context)
+                    .textColor(Colors.green)
+                    .visibleUpTo(WindowSize.medium),
+              ].column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+              ),
+        ),
+        const _SectionHeader(
+          title: 'Responsive.value<Color>',
+          description:
+              'The same picker, for a value that is not a widget. This '
+              'replaces the old .responsive({mobile, tablet, desktop}) chain, '
+              'which named devices and could only wrap.',
+        ),
+        Builder(
+          builder: (context) => _DemoCard(
+            code:
+                'widget.backgroundColor(\n'
+                '  Responsive.value<Color>(context,\n'
+                '    compact: green, medium: cyan, expanded: blue,\n'
+                '    large: indigo, extraLarge: purple),\n'
+                ')',
+            child: 'background follows the window class'
+                .bodyMedium(context)
+                .paddingAll(12)
+                .backgroundColor(
+                  Responsive.value<Color>(
+                    context,
+                    compact: Colors.green.shade100,
+                    medium: Colors.cyan.shade100,
+                    expanded: Colors.blue.shade100,
+                    large: Colors.indigo.shade100,
+                    extraLarge: Colors.purple.shade100,
+                  ),
+                )
+                .rounded(8),
+          ),
+        ),
+        const _SectionHeader(
+          title: 'context.windowSize / context.windowWidth',
+          description:
+              'Direct readouts. windowSize depends on the class, so it does '
+              'not rebuild until a threshold is crossed. windowWidth depends '
+              'on the width and rebuilds on every pixel — reach for it only '
+              'when you genuinely need the number.',
+        ),
+        Builder(
+          builder: (ctx) => _DemoCard(
+            code:
+                'final size = context.windowSize;\n'
+                'final width = context.windowWidth;',
+            child:
+                [
+                  'windowSize: ${ctx.windowSize.name}'.bodyMedium(ctx),
+                  'windowWidth: ${ctx.windowWidth.toInt()}px'.bodyMedium(ctx),
+                ].column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                ),
+          ),
+        ),
+```
+
+Note what this card does **not** show. The old one printed
+`data.breakpoints` from `ResponsiveScope.dataOf`. There is no extension for
+that, on purpose: a widget that depends on the class, the width *and* the
+breakpoint list depends on everything, which is the over-subscription this
+release removes. The thresholds are a configuration value the app already
+knows.
+
+The last card in the tab, "Marker annotations", keeps its structure. Only its
+prose changes: `ScreenSize` → `WindowSize` in the description and in the body
+text.
 
 - [ ] **Step 4: Add a `ConstraintScope` demonstration to the Layout tab**
 
-This is the capability the old example could not show at all. Add this widget to `example/lib/main.dart` and render it in the Layout tab:
+This is the capability the old example could not show at all. Add this widget
+to `example/lib/main.dart`, next to the other private showcase widgets:
 
 ```dart
 /// Two identical cards in differently-sized slots, proving each adapts to the
@@ -3337,7 +3671,11 @@ class _SlotAwareDemo extends StatelessWidget {
           children: [Text('stacked'), Text('because the slot is narrow')],
         ),
         medium: () => const Row(
-          children: [Text('side by side'), SizedBox(width: 8), Text('wider slot')],
+          children: [
+            Text('side by side'),
+            SizedBox(width: 8),
+            Text('wider slot'),
+          ],
         ),
       ),
     ],
@@ -3349,19 +3687,64 @@ class _SlotAwareDemo extends StatelessWidget {
 }
 ```
 
+Then append to the end of `_LayoutTab.build`'s `ListView` children:
+
+```dart
+        const _SectionHeader(
+          title: 'ConstraintScope — a component adapting to its own slot',
+          description:
+              'ResponsiveScope answers for the app window; ConstraintScope '
+              'answers for the space a widget was handed. Both publish the '
+              'same inherited model, so every helper below re-resolves '
+              'against the nearer one. The two cards here are the same '
+              'widget in a 280dp slot and in the rest of the row.',
+        ),
+        const _DemoCard(
+          code:
+              'SizedBox(\n'
+              '  width: 280,\n'
+              '  child: ConstraintScope(\n'
+              '    // compact in here, however wide the window is\n'
+              '    builder: (context) => Responsive.widget(\n'
+              '      context,\n'
+              '      compact: () => const Stacked(),\n'
+              '      medium: () => const SideBySide(),\n'
+              '    ),\n'
+              '  ),\n'
+              ')',
+          child: _SlotAwareDemo(),
+        ),
+```
+
 - [ ] **Step 5: Verify**
 
-Run: `cd example && flutter pub get && flutter analyze`
+```bash
+cd example && flutter pub get && flutter analyze
+```
 
 Expected: `No issues found!`
 
-Run: `cd example && flutter build web`
+```bash
+cd example && dart format --output=none --show=changed lib
+```
 
-Expected: a successful build. Report the outcome; if no target can build for an environment reason, say so plainly rather than claiming success.
+Expected: `0 changed`
 
-Run (repo root): `flutter analyze`
+```bash
+cd example && flutter build web
+```
 
-Expected: `No issues found!`
+Expected: a successful build. Report the outcome; if no target can build for
+an environment reason, say so plainly rather than claiming success.
+
+From the repo root:
+
+```bash
+flutter analyze && flutter test
+```
+
+Expected: `No issues found!` and the suite unchanged at **123 passed** — this
+task touches no file the root package compiles.
 
 - [ ] **Step 6: Commit**
 
@@ -3369,9 +3752,17 @@ Expected: `No issues found!`
 git add example
 git commit -m "chore(example): port the showcase to the 2.0 responsive API
 
-Shows all five window classes rather than three buckets, and adds a
-ConstraintScope demo of two identical cards in differently-sized slots --
-the slot-based case the old example had no way to express."
+Shows all five window classes through the helpers rather than three device
+buckets, and adds a ConstraintScope demo of one widget in a 280dp slot
+beside the same widget in the rest of the row -- the slot-based case the
+old example had no way to express.
+
+Four cards had no successor to substitute into: ResponsiveBuilder,
+Responsive.when with the isMobile family, the .responsive wrap chain, and
+ResponsiveScope.dataOf. They become Responsive.widget, context.windowSize
+with atLeast/atMost, Responsive.value<Color>, and the two context
+readouts. dataOf is not replaced: bundling class, width and breakpoints
+into one read is the over-subscription this release removes."
 ```
 
 ---
