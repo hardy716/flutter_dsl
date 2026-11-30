@@ -5,7 +5,7 @@
 // produced it. Resize the window to see responsive features react; toggle the
 // switches on the Conditional tab to exercise transform-based helpers.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 
 void main() {
