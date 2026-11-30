@@ -1163,21 +1163,33 @@ Create `test/theme/legacy_material_notice_test.dart`:
 ```dart
 import 'package:flutter/widgets.dart';
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' as legacy_cupertino;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 
-/// Captures everything the resolver prints during a test.
-List<String> _captureDebugPrint() {
-  final logs = <String>[];
+/// Captures flutter_dsl's own notices, forwarding everything else onward.
+///
+/// Filtering keeps an unrelated framework diagnostic from failing these
+/// tests, and forwarding keeps framework output visible when one does fail.
+List<String> _captureNotices() {
+  final notices = <String>[];
   final original = debugPrint;
-  debugPrint = (String? message, {int? wrapWidth}) => logs.add(message ?? '');
+  debugPrint = (String? message, {int? wrapWidth}) {
+    if (message != null && message.startsWith('flutter_dsl:')) {
+      notices.add(message);
+    }
+    original(message, wrapWidth: wrapWidth);
+  };
   addTearDown(() => debugPrint = original);
-  return logs;
+  return notices;
 }
 
 void main() {
+  // Required: the notice flag is library-level state shared by every test in
+  // this file, so each test must re-arm it.
   setUp(resetLegacyMaterialWarningForTesting);
 
   testWidgets('warns exactly once on the legacy path', (tester) async {
@@ -1203,8 +1215,26 @@ void main() {
     expect(logs.single, contains('migrate_design_widgets'));
   });
 
-  testWidgets('stays quiet on the material_ui path', (tester) async {
+  testWidgets('warns on a legacy CupertinoApp too', (tester) async {
     final logs = _captureDebugPrint();
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy_cupertino.CupertinoApp(
+        home: Builder(
+          builder: (context) {
+            resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(logs, hasLength(1));
+  });
+
+  testWidgets('stays quiet on the material_ui path', (tester) async {
+    final notices = _captureNotices();
 
     await tester.pumpWidget(
       modern.MaterialApp(
@@ -1217,10 +1247,33 @@ void main() {
       ),
     );
 
-    expect(logs, isEmpty);
+    expect(notices, isEmpty);
+
+    // Guard against passing for the wrong reason: a one-shot that was already
+    // consumed also yields an empty log. Pumping a legacy app proves the
+    // notice was still armed, so the silence above was the modern path's.
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        home: Builder(
+          builder: (context) {
+            resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(notices, hasLength(1));
   });
 }
 ```
+
+Use `_captureNotices()` and a local named `notices` in the other two tests as well.
+
+The third test's trailing arm-check is not ceremony. Without it, deleting the `setUp` reset would make tests 1 and 2 fail loudly — fine — while test 3 started **passing for the wrong reason**, since a consumed one-shot also produces an empty log. A test that can pass for the wrong reason is worse than no test.
+
+The legacy-`CupertinoApp` test earns its place: that path reaches `legacyFramework` through the weak-marker fallback rather than a `Theme` match, so it is a plausible place for the notice to be missed — and those consumers are on exactly the path that disappears in v2.0.
 
 - [ ] **Step 2: Run it to make sure it fails**
 
@@ -1262,8 +1315,10 @@ void _warnLegacyMaterialOnce() {
   if (_warnedLegacyMaterial) {
     return;
   }
-  // The flag is set inside the assert so this is wholly absent from release
-  // builds — a diagnostic for the developer, never a cost for their users.
+  // The assert strips both the print and the flag write, so in a release
+  // build this function cannot do anything but return — the diagnostic is
+  // wholly absent. (The call and the field load remain; only the diagnostic
+  // goes. Claiming the whole thing vanishes would be overstating it.)
   assert(() {
     _warnedLegacyMaterial = true;
     debugPrint(
@@ -1284,13 +1339,13 @@ void _warnLegacyMaterialOnce() {
 
 Run: `flutter test test/theme/legacy_material_notice_test.dart`
 
-Expected: `+2: All tests passed!`
+Expected: `+3: All tests passed!`
 
 - [ ] **Step 5: Confirm the resolver tests still pass and the analyzer is clean**
 
 Run: `flutter test test/theme/`
 
-Expected: `+7: All tests passed!`
+Expected: `+16: All tests passed!` (13 resolver + 3 notice)
 
 Run: `flutter analyze lib/src/theme/material_theme_resolver.dart test/theme/`
 
@@ -1615,7 +1670,7 @@ Expected: `+4: All tests passed!` — including the self-cleaning allowlist test
 
 Run: `flutter test`
 
-Expected: `+116: All tests passed!` (93 baseline + 4 guard + 13 resolver + 2 notice + 4 text extensions)
+Expected: `+117: All tests passed!` (93 baseline + 4 guard + 13 resolver + 3 notice + 4 text extensions)
 
 Run: `flutter analyze`
 
@@ -1857,7 +1912,7 @@ git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floo
 flutter clean && flutter pub get && flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` followed by `+116: All tests passed!`
+Expected: `No issues found!` followed by `+117: All tests passed!`
 
 - [ ] **Step 2: Confirm the deprecation is fully cleared**
 
@@ -1911,7 +1966,17 @@ Run: `git diff master --stat`
 
 Expected: changes confined to the files listed in **File Structure**, plus the two mechanical reformat commits (Tasks 3 and 7) and `.git-blame-ignore-revs`. Nothing else.
 
-- [ ] **Step 8: Decide how to integrate**
+- [ ] **Step 8: Confirm the release gate**
+
+Task 5's deprecation notice is reachable only through `lib/src/text_extensions.dart`, which Task 6 rewires. Until that lands, the notice is dead code and its own message ("Theme-aware text extensions keep working") describes wiring that does not exist — so **1.2.0 must not be published unless Task 6 is complete**.
+
+Verify the wiring is live, not just present:
+
+Run: `grep -rn "resolveTextThemeStyle" lib/`
+
+Expected: the definition in `lib/src/theme/material_theme_resolver.dart` **and** twelve call sites in `lib/src/text_extensions.dart`. If `text_extensions.dart` does not appear, stop — the release is not shippable.
+
+- [ ] **Step 9: Decide how to integrate**
 
 REQUIRED SUB-SKILL: Use superpowers:finishing-a-development-branch.
 
@@ -1948,7 +2013,7 @@ Do **not** run `flutter pub publish` as part of executing this plan — publishi
 - `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
 - `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
 - `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, the Task 4 `material_ui` allowlist, and both Task 9 greps.
-- Test counts chain consistently: 93 → 95 (Task 1) → 110 (Task 4) → 112 (Task 5) → 116 (Task 6) → 116 (Task 9).
+- Test counts chain consistently: 93 → 95 (Task 1) → 110 (Task 4) → 113 (Task 5) → 117 (Task 6) → 117 (Task 9).
 - Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
 
 **Post-review amendments (applied after Task 1's code quality review)**
