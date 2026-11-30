@@ -1,0 +1,1482 @@
+# material_ui Migration Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Make flutter_dsl work correctly on Flutter 3.50's standalone `package:material_ui` **without breaking consumers still on the deprecated `package:flutter/material.dart`**, shipping as a non-breaking `1.2.0`.
+
+**Architecture:** Five of the six `lib/` files that import `package:flutter/material.dart` use zero Material symbols — they move to `package:flutter/widgets.dart`, which is not deprecated. The one genuine Material dependency (`Theme.of(context).textTheme` in `lib/src/text_extensions.dart`) is isolated behind a new single-responsibility resolver that imports **both** Material implementations under prefixes, detects which one supplies the ambient theme via `findAncestorWidgetOfExactType<Theme>()`, and reads the style through that package's `Theme.of`. Consumers on either side of the split get correct theming; the legacy path emits a one-time debug-mode notice announcing removal in v2.0.
+
+**Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.0.0` (resolves 1.11.1), `flutter_test`, `flutter_lints 6.0`.
+
+---
+
+## Background: what was verified before writing this plan
+
+Every claim below was checked against the real SDK, not inferred. Re-verification is not required during execution.
+
+| Claim | How it was verified |
+|---|---|
+| Local toolchain is current | `flutter --version` → 3.50.1 stable, Dart 3.14.0 |
+| Baseline is green | `flutter test` → 93/93 pass; `flutter analyze` → 8 issues, **all** `deprecated_member_use` on the `material.dart` import line |
+| Only 1 of 6 `lib/` files truly needs Material | `grep` for Material-only symbols: only `text_extensions.dart` (`Theme.of().textTheme`) and `deprecated/string_text_extensions.dart` (`Colors.black`, a replaceable default value) |
+| The `widgets.dart` swap is safe | Applied to a scratch copy of `lib/` + `test/`: `flutter analyze` clean except the one remaining file, `flutter test` → 93/93 pass |
+| `TextStyle` / `Text` / `Widget` are shared types | `material_ui/material_ui.dart` contains `export 'package:flutter/widgets.dart';`; a function returning `TextStyle?` from *both* packages' `TextTheme` compiles with **no issues** |
+| Dual import compiles | A file importing `package:flutter/material.dart as legacy` **and** `package:material_ui/material_ui.dart as modern` → `flutter analyze` → "No issues found" |
+| `material_ui` itself uses this pattern | `material_ui-1.11.1/lib/src/migration_utility.dart:5` → `import 'package:flutter/material.dart' as legacy;` |
+| Neither `Theme` has `maybeOf` | `grep` both `theme.dart` files: only `static ThemeData of(BuildContext)`, which falls back to `ThemeData.fallback()` |
+| Detection + resolution works at runtime | 9 scratch tests pass: material_ui app → material_ui style (fontSize 111); legacy app → legacy style (fontSize 222); no `Theme` ancestor → non-null fallback; theme-data change → dependents rebuild; all 12 slots resolve non-null; legacy notice fires exactly once; material_ui path fires none |
+| Legacy and modern fallback typography agree | `ThemeData.fallback().textTheme` `fontSize` / `fontFamily` equal across both packages → the no-theme case keeps today's exact behavior |
+| `dart fix` handles the example app | `dart fix --dry-run --code=migrate_design_widgets` in `example/` → "2 proposed fixes in 2 files" (`lib/main.dart` import + `pubspec.yaml` dependency) |
+| The SDK-floor bump does **not** mass-reformat | `dart format --show=changed` produces an identical 2-file result under `sdk: ">=3.0.0"` and `sdk: ">=3.13.0"` |
+| Guard test fails before / passes after | Run against unswapped repo → FAIL; against swapped copy → PASS |
+
+### Pre-existing condition — do not "fix" as part of this work
+
+`test/responsive/responsive_widget_test.dart` is already not `dart format`-clean on `master` (`dart format --output=none --show=changed lib test` → 1 changed, before any edit). Leave it alone; it is unrelated to this migration.
+
+---
+
+## Decision record
+
+**Chosen: runtime dual support, shipped as a minor `1.2.0`.**
+
+The usual plugin pattern — migrate, keep the old path working, warn that it goes away next major — *is* achievable here, with one unavoidable cost.
+
+- flutter_dsl's **public API exposes zero Material types.** Every signature uses `String`, `BuildContext`, `Widget`, `Text`, `TextStyle`, `Color` — all shared between the two packages (`material_ui` re-exports `package:flutter/widgets.dart`). The official guide's "treat this as a major version bump" advice exists because of Material types *in public API signatures*; that trigger does not apply to this package.
+- Therefore the migration changes **no API and no behavior** for existing consumers, and a minor bump is correct.
+- **Unavoidable cost:** importing `material_ui` makes it a hard dependency, and its own constraints are `flutter: ">=3.47.0"` / `sdk: ^3.13.0`. Dart has no optional or conditional package dependencies, so the floor must rise from `flutter: ">=3.10.0"` / `sdk: ">=3.0.0"`. This is a *soft* break: pub keeps resolving Flutter 3.10–3.46 users to `1.1.0` rather than erroring.
+
+**Why not the alternatives:**
+
+- *Leave `text_extensions.dart` on legacy Material and tell migrated users to wrap their app in `MaterialUiCompatibilityBridge`.* Keeps the SDK floor, but any consumer who migrates and does **not** add the bridge gets a silent visual regression: legacy `Theme.of()` finds no ancestor, returns `ThemeData.fallback()`, and every `'Title'.titleLarge(context)` quietly renders with default typography instead of the app theme. No crash, no warning. Pushing that failure mode onto users is worse than raising the floor.
+- *Single breaking `2.0.0` that drops legacy support now.* Cleaner code, but strands every unmigrated consumer and spends the major bump before it is needed.
+- *Detect the theme without importing `material_ui`* (match the private `_InheritedTheme` runtime type name, then `dependOnInheritedElement` + dynamic member access). Would preserve the `3.10` floor and support both, but: both packages name that class `_InheritedTheme` so the match is ambiguous, there is no static type safety, and it breaks on any internal rename. Not acceptable in a published package.
+
+**Deferred to `2.0.0`** (already promised in `CHANGELOG.md` / `README.md`): delete the legacy branch from the resolver, drop the `package:flutter/material.dart` import, and remove the v1.0-deprecated APIs under `lib/src/deprecated/`.
+
+---
+
+## File Structure
+
+**Created**
+
+| Path | Responsibility |
+|---|---|
+| `lib/src/theme/material_theme_resolver.dart` | The **only** file in the package allowed to import a Material library. Detects which Material implementation provides the ambient theme and resolves one `TextTheme` slot to a `TextStyle?`. Owns the one-time legacy deprecation notice. |
+| `test/theme/material_theme_resolver_test.dart` | Resolver behavior: modern path, legacy path, no-theme fallback, rebuild-on-theme-change, all 12 slots. |
+| `test/theme/legacy_material_notice_test.dart` | The one-time debug notice: fires once on the legacy path, never on the modern path. |
+| `test/text_extensions_test.dart` | `String` → themed `Text` extensions. Currently **untested**; this migration rewires them, so they get coverage first. |
+| `test/no_legacy_material_imports_test.dart` | Regression guard: no `lib/` file outside the allowlist may mention `package:flutter/material.dart`. |
+
+**Modified**
+
+| Path | Change |
+|---|---|
+| `lib/src/iterable_widget_extensions.dart` | import → `widgets.dart` |
+| `lib/src/widget_extensions.dart` | import → `widgets.dart`; drop the now-unresolvable `[Material]` doc link |
+| `lib/src/styling/text_styling_extensions.dart` | import → `widgets.dart` |
+| `lib/src/deprecated/widget_margin_extensions.dart` | import → `widgets.dart` |
+| `lib/src/deprecated/string_text_extensions.dart` | import → `widgets.dart`; `Colors.black` → `Color(0xFF000000)` |
+| `lib/src/text_extensions.dart` | import → `widgets.dart`; read styles through the resolver |
+| `test/styling/text_styling_extensions_test.dart` | import → `widgets.dart`; `Colors.*` → `Color` literals |
+| `pubspec.yaml` | `+ material_ui: ^1.0.0`; raise `environment`; `version: 1.2.0` |
+| `example/pubspec.yaml` | `+ material_ui: ^1.0.0`; raise `environment` |
+| `example/lib/main.dart` | import → `package:material_ui/material_ui.dart` |
+| `CHANGELOG.md`, `README.md` | Document the migration and the new floor |
+| `analysis_options.yaml`, `example/analysis_options.yaml`, `example/pubspec.lock` | Already modified in the working tree by Flutter 3.50 tooling (Task 0) |
+
+The resolver lives in a new `lib/src/theme/` directory rather than inside `text_extensions.dart` for one concrete reason: it is the quarantine boundary that the guard test in `test/no_legacy_material_imports_test.dart` enforces, and it is the single file v2.0 edits to drop legacy support.
+
+---
+
+## Task 0: Commit the Flutter 3.50 tooling changes already in the working tree
+
+Running `flutter pub get` / `flutter analyze` on Flutter 3.50 auto-added `analyzer.exclude` blocks and refreshed a lockfile. These are legitimate and belong in their own commit so they do not muddy the migration diff.
+
+**Files:**
+- Modify: `analysis_options.yaml`
+- Modify: `example/analysis_options.yaml`
+- Modify: `example/pubspec.lock`
+
+- [ ] **Step 1: Confirm these are the only pending changes**
+
+Run: `git status --short`
+
+Expected exactly:
+```
+ M analysis_options.yaml
+ M example/analysis_options.yaml
+ M example/pubspec.lock
+```
+
+If any other file is listed, stop and report it — this plan assumes a clean `master` otherwise.
+
+- [ ] **Step 2: Review the diff**
+
+Run: `git diff analysis_options.yaml example/analysis_options.yaml`
+
+Expected: an added `analyzer: exclude:` block in each (`build/**` in the root; `build/**` plus the platform directories in the example). Nothing else.
+
+- [ ] **Step 3: Create the working branch**
+
+```bash
+git checkout -b feat/material-ui-migration
+```
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add analysis_options.yaml example/analysis_options.yaml example/pubspec.lock
+git commit -m "chore: adopt Flutter 3.50 analysis_options excludes and refresh example lockfile"
+```
+
+---
+
+## Task 1: Quarantine the legacy Material import behind a guard test
+
+**Files:**
+- Create: `test/no_legacy_material_imports_test.dart`
+- Modify: `lib/src/iterable_widget_extensions.dart:1`
+- Modify: `lib/src/widget_extensions.dart:1`
+- Modify: `lib/src/styling/text_styling_extensions.dart:1`
+- Modify: `lib/src/deprecated/widget_margin_extensions.dart:1`
+- Modify: `lib/src/deprecated/string_text_extensions.dart:1`
+
+The allowlist starts with two entries. `lib/src/text_extensions.dart` is removed from it in Task 6, once it no longer needs Material. `lib/src/theme/material_theme_resolver.dart` does not exist yet; allowlisting a not-yet-created path is intentional and harmless.
+
+- [ ] **Step 1: Write the failing test**
+
+Create `test/no_legacy_material_imports_test.dart`:
+
+```dart
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// `package:flutter/material.dart` is deprecated as of Flutter 3.50. Reading
+/// the ambient Material theme is the only thing flutter_dsl still needs it
+/// for, so the import stays confined to the theme resolver — which is also
+/// the single file v2.0 edits to drop legacy support.
+const _allowedLegacyMaterialImports = <String>{
+  'lib/src/theme/material_theme_resolver.dart',
+  // Removed in Task 6, once this file reads styles through the resolver.
+  'lib/src/text_extensions.dart',
+};
+
+void main() {
+  test('only the theme resolver imports package:flutter/material.dart', () {
+    final offenders = <String>[];
+
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) {
+        continue;
+      }
+      final path = entity.path.replaceAll(r'\', '/');
+      if (_allowedLegacyMaterialImports.contains(path)) {
+        continue;
+      }
+      if (entity.readAsStringSync().contains('package:flutter/material.dart')) {
+        offenders.add(path);
+      }
+    }
+
+    expect(offenders, isEmpty);
+  });
+}
+```
+
+- [ ] **Step 2: Run it to make sure it fails**
+
+Run: `flutter test test/no_legacy_material_imports_test.dart`
+
+Expected: FAIL. The failure lists five offenders:
+```
+lib/src/iterable_widget_extensions.dart
+lib/src/widget_extensions.dart
+lib/src/styling/text_styling_extensions.dart
+lib/src/deprecated/widget_margin_extensions.dart
+lib/src/deprecated/string_text_extensions.dart
+```
+
+- [ ] **Step 3: Swap the import in the four files that need no other change**
+
+In each of these four files, replace line 1:
+
+```dart
+import 'package:flutter/material.dart';
+```
+
+with:
+
+```dart
+import 'package:flutter/widgets.dart';
+```
+
+- `lib/src/iterable_widget_extensions.dart`
+- `lib/src/widget_extensions.dart`
+- `lib/src/styling/text_styling_extensions.dart`
+- `lib/src/deprecated/widget_margin_extensions.dart`
+
+All symbols these files use (`Widget`, `Row`, `Column`, `MainAxisAlignment`, `CrossAxisAlignment`, `MainAxisSize`, `Padding`, `EdgeInsets`, `Center`, `Align`, `Alignment`, `Expanded`, `Flexible`, `FlexFit`, `ClipRRect`, `BorderRadius`, `ColoredBox`, `Color`, `GestureDetector`, `HitTestBehavior`, `VoidCallback`, `Container`, `Text`, `TextStyle`, `FontWeight`, `FontStyle`, `TextDecoration`) come from `widgets.dart`.
+
+- [ ] **Step 4: Drop the doc link that no longer resolves**
+
+In `lib/src/widget_extensions.dart`, the `backgroundColor` doc comment references `[Material]`, which is no longer in scope. Replace:
+
+```dart
+  /// Paints a solid background color behind the widget using a [ColoredBox].
+  ///
+  /// For richer surfaces (gradients, borders, shadows) compose a
+  /// [DecoratedBox] or [Material] directly.
+```
+
+with:
+
+```dart
+  /// Paints a solid background color behind the widget using a [ColoredBox].
+  ///
+  /// For richer surfaces (gradients, borders, shadows) use `.box(...)` or
+  /// compose a [DecoratedBox] directly.
+```
+
+- [ ] **Step 5: Swap the fifth file and replace its one Material value**
+
+In `lib/src/deprecated/string_text_extensions.dart`, replace line 1 as above, then replace the default parameter value:
+
+```dart
+    Color color = Colors.black,
+```
+
+with:
+
+```dart
+    Color color = const Color(0xFF000000),
+```
+
+`Colors.black` is defined as `Color(0xFF000000)`, so this is value-identical. `Color` itself comes from `dart:ui` via `widgets.dart`.
+
+- [ ] **Step 6: Run the guard test to verify it passes**
+
+Run: `flutter test test/no_legacy_material_imports_test.dart`
+
+Expected: `+1: All tests passed!`
+
+- [ ] **Step 7: Run the full suite and the analyzer**
+
+Run: `flutter test`
+
+Expected: `+94: All tests passed!` (93 pre-existing + the new guard test)
+
+Run: `flutter analyze`
+
+Expected: exactly **3** `deprecated_member_use` issues remain, on `lib/src/text_extensions.dart:1`, `test/styling/text_styling_extensions_test.dart:1`, and `example/lib/main.dart:8`. Down from 8.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add test/no_legacy_material_imports_test.dart lib/src/iterable_widget_extensions.dart lib/src/widget_extensions.dart lib/src/styling/text_styling_extensions.dart lib/src/deprecated/widget_margin_extensions.dart lib/src/deprecated/string_text_extensions.dart
+git commit -m "refactor: import package:flutter/widgets.dart where Material is unused
+
+Five lib files imported the deprecated package:flutter/material.dart
+without using a single Material symbol. A guard test keeps the legacy
+import confined to the files that genuinely need it."
+```
+
+---
+
+## Task 2: De-Material the styling test
+
+**Files:**
+- Modify: `test/styling/text_styling_extensions_test.dart`
+
+This test uses `Colors.red` / `Colors.blue` / `Colors.green` purely as arbitrary color values to assert that `.fontSize()` / `.textColor()` preserve and merge style fields. Plain `Color` literals express that just as well and drop the Material import. Defining them as named constants keeps the test readable and avoids repeating hex codes.
+
+- [ ] **Step 1: Replace lines 1–3 (the imports) and add color constants**
+
+Replace:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter_dsl/flutter_dsl.dart';
+import 'package:flutter_test/flutter_test.dart';
+```
+
+with:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:flutter_dsl/flutter_dsl.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// Arbitrary opaque colors; these assertions only care that the value survives
+// the style merge, not which color it is.
+const _red = Color(0xFFFF0000);
+const _blue = Color(0xFF0000FF);
+const _green = Color(0xFF00FF00);
+```
+
+- [ ] **Step 2: Replace the five color references in the test bodies**
+
+- Line 9: `style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),` → `style: TextStyle(fontWeight: FontWeight.bold, color: _red),`
+- Line 14: `expect(t.style?.color, Colors.red);` → `expect(t.style?.color, _red);`
+- Line 19: `const Text('x', style: TextStyle(fontSize: 14)).textColor(Colors.blue);` → `const Text('x', style: TextStyle(fontSize: 14)).textColor(_blue);`
+- Line 20: `expect(t.style?.color, Colors.blue);` → `expect(t.style?.color, _blue);`
+- Line 25: `final t = const Text('x').fontSize(20).textColor(Colors.green);` → `final t = const Text('x').fontSize(20).textColor(_green);`
+- Line 27: `expect(t.style?.color, Colors.green);` → `expect(t.style?.color, _green);`
+- Line 41: `style: TextStyle(fontSize: 14, color: Colors.red),` → `style: TextStyle(fontSize: 14, color: _red),`
+- Line 46: `expect(t.style?.color, Colors.red);` → `expect(t.style?.color, _red);`
+
+Leave every other line untouched. No `const` keyword needs adding or removing: `_red` / `_blue` / `_green` are already constants, so they drop straight into both the `const Text(...)` literals and the `expect(...)` calls.
+
+- [ ] **Step 3: Run the test file**
+
+Run: `flutter test test/styling/text_styling_extensions_test.dart`
+
+Expected: `+10: All tests passed!`
+
+- [ ] **Step 4: Verify the analyzer and formatter are clean for this file**
+
+Run: `flutter analyze test/styling/text_styling_extensions_test.dart`
+
+Expected: `No issues found!`
+
+Run: `dart format --output=none --show=changed test/styling/text_styling_extensions_test.dart`
+
+Expected: `Formatted 1 file (0 changed)`. If it reports 1 changed, run `dart format test/styling/text_styling_extensions_test.dart` and re-run the test.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add test/styling/text_styling_extensions_test.dart
+git commit -m "test: drop the Material import from text styling tests
+
+These assertions only need arbitrary opaque colors, not Material's
+palette."
+```
+
+---
+
+## Task 3: Add material_ui and raise the SDK floor
+
+**Files:**
+- Modify: `pubspec.yaml`
+
+`material_ui` is unused until Task 4; that is deliberate, so the dependency and the floor change land as one reviewable decision. An unused dependency is not an analyzer or `pub` error.
+
+- [ ] **Step 1: Update `environment` and `dependencies`**
+
+Replace:
+
+```yaml
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.10.0
+```
+
+with:
+
+```yaml
+# Floors are set by material_ui 1.x (sdk ^3.13.0, flutter >=3.47.0), which
+# flutter_dsl needs in order to read the ambient Material theme on both sides
+# of the Flutter 3.50 material_ui split. Consumers on older Flutter keep
+# resolving to flutter_dsl 1.1.0.
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.0.0
+  meta: ^1.10.0
+```
+
+- [ ] **Step 2: Resolve dependencies**
+
+Run: `flutter pub get`
+
+Expected: success, with `material_ui 1.11.1` added (along with its transitive `cupertino_ui`, `flutter_localizations`, `intl`, `listen`). No version-solving failure.
+
+- [ ] **Step 3: Verify the floor bump changed nothing else**
+
+Run: `flutter analyze`
+
+Expected: still exactly **2** `deprecated_member_use` issues (`lib/src/text_extensions.dart:1`, `example/lib/main.dart:8`) — the test file was fixed in Task 2. No new issues.
+
+Run: `flutter test`
+
+Expected: `+94: All tests passed!`
+
+Run: `dart format --output=none --show=changed lib`
+
+Expected: `Formatted 25 files (0 changed)`. The language-version bump does **not** switch the formatter style; this was verified. If this reports changes, stop and report — something unexpected happened.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add pubspec.yaml pubspec.lock
+git commit -m "feat: depend on material_ui and raise the SDK floor to Flutter 3.47
+
+material_ui 1.x requires sdk ^3.13.0 / flutter >=3.47.0, and Dart has no
+optional dependencies, so reading the ambient Material theme on both sides
+of the 3.50 split requires the higher floor. Consumers on older Flutter
+keep resolving to 1.1.0."
+```
+
+---
+
+## Task 4: Build the dual-source theme resolver
+
+**Files:**
+- Create: `lib/src/theme/material_theme_resolver.dart`
+- Test: `test/theme/material_theme_resolver_test.dart`
+
+The resolver detects the ambient Material implementation with `findAncestorWidgetOfExactType<Theme>()` — `Theme` is a public `StatelessWidget` in both packages, and `MaterialApp` builds one into the tree. Detection is only a *probe*; the style itself is read through `Theme.of(context)`, which registers the inherited-widget dependency so callers rebuild when theme data changes. (A probe alone would not rebuild; `Theme.of` is what makes it correct, and Task 4's rebuild test pins that.)
+
+The one-time legacy notice is added in Task 5 — this task's resolver does not call it yet.
+
+- [ ] **Step 1: Write the failing test**
+
+Create `test/theme/material_theme_resolver_test.dart`:
+
+```dart
+import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy;
+import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+
+/// Pumps [builder] under a `package:material_ui` app whose `titleLarge` is
+/// marked with a recognizable font size.
+Widget _modernApp(WidgetBuilder builder) => modern.MaterialApp(
+      theme: modern.ThemeData(
+        textTheme: const modern.TextTheme(
+          titleLarge: TextStyle(fontSize: 111),
+        ),
+      ),
+      home: Builder(builder: builder),
+    );
+
+/// Same, under the deprecated in-framework Material app.
+Widget _legacyApp(WidgetBuilder builder) =>
+    // ignore: deprecated_member_use
+    legacy.MaterialApp(
+      // ignore: deprecated_member_use
+      theme: legacy.ThemeData(
+        // ignore: deprecated_member_use
+        textTheme: const legacy.TextTheme(
+          titleLarge: TextStyle(fontSize: 222),
+        ),
+      ),
+      home: Builder(builder: builder),
+    );
+
+Widget _themedApp(double titleSize) => modern.MaterialApp(
+      theme: modern.ThemeData(
+        textTheme: modern.TextTheme(titleLarge: TextStyle(fontSize: titleSize)),
+      ),
+      home: Builder(
+        builder: (context) => Text(
+          '${resolveTextThemeStyle(context, TextThemeSlot.titleLarge)?.fontSize}',
+          textDirection: TextDirection.ltr,
+        ),
+      ),
+    );
+
+void main() {
+  testWidgets('resolves through material_ui when it supplies the theme',
+      (tester) async {
+    MaterialThemeSource? source;
+    TextStyle? style;
+
+    await tester.pumpWidget(
+      _modernApp((context) {
+        source = detectMaterialThemeSource(context);
+        style = resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+        return const SizedBox();
+      }),
+    );
+
+    expect(source, MaterialThemeSource.materialUi);
+    expect(style?.fontSize, 111);
+  });
+
+  testWidgets('resolves through the legacy library when it supplies the theme',
+      (tester) async {
+    MaterialThemeSource? source;
+    TextStyle? style;
+
+    await tester.pumpWidget(
+      _legacyApp((context) {
+        source = detectMaterialThemeSource(context);
+        style = resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+        return const SizedBox();
+      }),
+    );
+
+    expect(source, MaterialThemeSource.legacyFramework);
+    expect(style?.fontSize, 222);
+  });
+
+  testWidgets('falls back to default typography without a Theme ancestor',
+      (tester) async {
+    MaterialThemeSource? source;
+    TextStyle? style;
+
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) {
+          source = detectMaterialThemeSource(context);
+          style = resolveTextThemeStyle(context, TextThemeSlot.bodyLarge);
+          return const SizedBox();
+        },
+      ),
+    );
+
+    expect(source, MaterialThemeSource.none);
+    // Matches the pre-migration behavior, where Theme.of returned
+    // ThemeData.fallback() rather than null.
+    expect(style, isNotNull);
+  });
+
+  testWidgets('every slot resolves to a style', (tester) async {
+    final resolved = <TextThemeSlot, TextStyle?>{};
+
+    await tester.pumpWidget(
+      _modernApp((context) {
+        for (final slot in TextThemeSlot.values) {
+          resolved[slot] = resolveTextThemeStyle(context, slot);
+        }
+        return const SizedBox();
+      }),
+    );
+
+    expect(resolved.keys, hasLength(TextThemeSlot.values.length));
+    expect(resolved.values.whereType<TextStyle>(), hasLength(12));
+  });
+
+  testWidgets('a theme data change rebuilds dependents', (tester) async {
+    await tester.pumpWidget(_themedApp(10));
+    expect(find.text('10.0'), findsOneWidget);
+
+    await tester.pumpWidget(_themedApp(40));
+    await tester.pumpAndSettle();
+    expect(find.text('40.0'), findsOneWidget);
+  });
+}
+```
+
+- [ ] **Step 2: Run it to make sure it fails**
+
+Run: `flutter test test/theme/material_theme_resolver_test.dart`
+
+Expected: FAIL at compile time — `Error: Couldn't resolve the package 'flutter_dsl/src/theme/material_theme_resolver.dart'` (the file does not exist yet).
+
+- [ ] **Step 3: Write the implementation**
+
+Create `lib/src/theme/material_theme_resolver.dart`:
+
+```dart
+import 'package:flutter/widgets.dart';
+
+// Reading the ambient Material theme is the one thing flutter_dsl cannot do
+// from `widgets.dart` alone. Flutter 3.50 deprecated the in-framework Material
+// library in favor of `package:material_ui`, and Dart treats the two packages'
+// types as distinct — so a package that imports only one of them silently
+// stops theming apps that use the other. Importing both under a prefix keeps
+// consumers on either side working. `material_ui` itself uses this same
+// pattern in its `MaterialUiCompatibilityBridge`.
+//
+// The legacy branch is removed in flutter_dsl v2.0.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy;
+import 'package:material_ui/material_ui.dart' as modern;
+
+/// A slot in Material's `TextTheme`.
+///
+/// Lets callers name a text style without naming a package-specific type:
+/// `TextTheme` from `package:material_ui` and from
+/// `package:flutter/material.dart` are unrelated types, but the `TextStyle`
+/// each one yields is shared.
+enum TextThemeSlot {
+  headlineLarge,
+  headlineMedium,
+  headlineSmall,
+  titleLarge,
+  titleMedium,
+  titleSmall,
+  bodyLarge,
+  bodyMedium,
+  bodySmall,
+  labelLarge,
+  labelMedium,
+  labelSmall,
+}
+
+/// Which Material implementation supplies the ambient theme.
+enum MaterialThemeSource {
+  /// `package:material_ui` — the supported path.
+  materialUi,
+
+  /// The deprecated in-framework `package:flutter/material.dart`. Still
+  /// honored; support is removed in flutter_dsl v2.0.
+  legacyFramework,
+
+  /// No `Theme` ancestor at all. `ThemeData.fallback()` typography is used,
+  /// which is what the in-framework `Theme.of` already did.
+  none,
+}
+
+/// Reports which Material implementation provides the theme above [context].
+///
+/// This is a probe only — it deliberately does not create a dependency, since
+/// which *package* supplies the theme cannot change over a tree's lifetime.
+/// [resolveTextThemeStyle] reads the actual style through `Theme.of`, which
+/// does create the dependency that drives rebuilds.
+MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
+  if (context.findAncestorWidgetOfExactType<modern.Theme>() != null) {
+    return MaterialThemeSource.materialUi;
+  }
+  // ignore: deprecated_member_use
+  if (context.findAncestorWidgetOfExactType<legacy.Theme>() != null) {
+    return MaterialThemeSource.legacyFramework;
+  }
+  return MaterialThemeSource.none;
+}
+
+/// Resolves [slot] against whichever Material implementation is in the tree.
+///
+/// Returns `null` only if the resolved `TextTheme` leaves the slot unset.
+TextStyle? resolveTextThemeStyle(BuildContext context, TextThemeSlot slot) {
+  switch (detectMaterialThemeSource(context)) {
+    case MaterialThemeSource.legacyFramework:
+      // ignore: deprecated_member_use
+      return _fromLegacy(legacy.Theme.of(context).textTheme, slot);
+    case MaterialThemeSource.materialUi || MaterialThemeSource.none:
+      return _fromModern(modern.Theme.of(context).textTheme, slot);
+  }
+}
+
+TextStyle? _fromModern(modern.TextTheme theme, TextThemeSlot slot) =>
+    switch (slot) {
+      TextThemeSlot.headlineLarge => theme.headlineLarge,
+      TextThemeSlot.headlineMedium => theme.headlineMedium,
+      TextThemeSlot.headlineSmall => theme.headlineSmall,
+      TextThemeSlot.titleLarge => theme.titleLarge,
+      TextThemeSlot.titleMedium => theme.titleMedium,
+      TextThemeSlot.titleSmall => theme.titleSmall,
+      TextThemeSlot.bodyLarge => theme.bodyLarge,
+      TextThemeSlot.bodyMedium => theme.bodyMedium,
+      TextThemeSlot.bodySmall => theme.bodySmall,
+      TextThemeSlot.labelLarge => theme.labelLarge,
+      TextThemeSlot.labelMedium => theme.labelMedium,
+      TextThemeSlot.labelSmall => theme.labelSmall,
+    };
+
+// ignore: deprecated_member_use
+TextStyle? _fromLegacy(legacy.TextTheme theme, TextThemeSlot slot) =>
+    switch (slot) {
+      TextThemeSlot.headlineLarge => theme.headlineLarge,
+      TextThemeSlot.headlineMedium => theme.headlineMedium,
+      TextThemeSlot.headlineSmall => theme.headlineSmall,
+      TextThemeSlot.titleLarge => theme.titleLarge,
+      TextThemeSlot.titleMedium => theme.titleMedium,
+      TextThemeSlot.titleSmall => theme.titleSmall,
+      TextThemeSlot.bodyLarge => theme.bodyLarge,
+      TextThemeSlot.bodyMedium => theme.bodyMedium,
+      TextThemeSlot.bodySmall => theme.bodySmall,
+      TextThemeSlot.labelLarge => theme.labelLarge,
+      TextThemeSlot.labelMedium => theme.labelMedium,
+      TextThemeSlot.labelSmall => theme.labelSmall,
+    };
+```
+
+Do **not** add `import 'package:flutter/foundation.dart';` or `import 'package:meta/meta.dart';` — `widgets.dart` already provides everything this file and Task 5 need, and adding them trips `unnecessary_import`.
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `flutter test test/theme/material_theme_resolver_test.dart`
+
+Expected: `+5: All tests passed!`
+
+- [ ] **Step 5: Verify the analyzer stays clean**
+
+Run: `flutter analyze lib/src/theme/material_theme_resolver.dart test/theme/material_theme_resolver_test.dart`
+
+Expected: `No issues found!` — the `// ignore: deprecated_member_use` comments cover every legacy reference.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add lib/src/theme/material_theme_resolver.dart test/theme/material_theme_resolver_test.dart
+git commit -m "feat: resolve Material text themes from either material_ui or the SDK
+
+Flutter 3.50 split Material into package:material_ui, and Dart treats the
+two packages' Theme types as unrelated. Importing both under a prefix and
+probing for whichever Theme is in the tree keeps consumers on either side
+correctly themed instead of silently falling back to default typography."
+```
+
+---
+
+## Task 5: Warn once when the ambient theme comes from the deprecated library
+
+**Files:**
+- Modify: `lib/src/theme/material_theme_resolver.dart`
+- Test: `test/theme/legacy_material_notice_test.dart`
+
+A compile-time `@Deprecated` cannot express "your *app* still supplies its theme through the old library" — that is a runtime condition. The debug-mode equivalent is a one-time `debugPrint`, which is how a consumer finds out their setup is on the path that disappears in v2.0. It is a no-op in release builds, because the flag is only ever set inside an `assert`.
+
+- [ ] **Step 1: Write the failing test**
+
+Create `test/theme/legacy_material_notice_test.dart`:
+
+```dart
+import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy;
+import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+
+/// Captures everything the resolver prints during a test.
+List<String> _captureDebugPrint() {
+  final logs = <String>[];
+  final original = debugPrint;
+  debugPrint = (String? message, {int? wrapWidth}) => logs.add(message ?? '');
+  addTearDown(() => debugPrint = original);
+  return logs;
+}
+
+void main() {
+  setUp(resetLegacyMaterialWarningForTesting);
+
+  testWidgets('warns exactly once on the legacy path', (tester) async {
+    final logs = _captureDebugPrint();
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        home: Builder(
+          builder: (context) {
+            // Two reads in one build: the notice must still appear once.
+            resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+            resolveTextThemeStyle(context, TextThemeSlot.bodyLarge);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(logs, hasLength(1));
+    expect(logs.single, contains('package:flutter/material.dart'));
+    expect(logs.single, contains('v2.0'));
+    expect(logs.single, contains('migrate_design_widgets'));
+  });
+
+  testWidgets('stays quiet on the material_ui path', (tester) async {
+    final logs = _captureDebugPrint();
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        home: Builder(
+          builder: (context) {
+            resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(logs, isEmpty);
+  });
+}
+```
+
+- [ ] **Step 2: Run it to make sure it fails**
+
+Run: `flutter test test/theme/legacy_material_notice_test.dart`
+
+Expected: FAIL at compile time — `Error: Undefined name 'resetLegacyMaterialWarningForTesting'`.
+
+- [ ] **Step 3: Add the notice to the resolver**
+
+In `lib/src/theme/material_theme_resolver.dart`, add the call inside the legacy branch of `resolveTextThemeStyle`. Replace:
+
+```dart
+    case MaterialThemeSource.legacyFramework:
+      // ignore: deprecated_member_use
+      return _fromLegacy(legacy.Theme.of(context).textTheme, slot);
+```
+
+with:
+
+```dart
+    case MaterialThemeSource.legacyFramework:
+      _warnLegacyMaterialOnce();
+      // ignore: deprecated_member_use
+      return _fromLegacy(legacy.Theme.of(context).textTheme, slot);
+```
+
+Then append to the end of the file:
+
+```dart
+bool _warnedLegacyMaterial = false;
+
+/// Re-arms the one-time legacy-Material notice so each test observes it.
+@visibleForTesting
+void resetLegacyMaterialWarningForTesting() => _warnedLegacyMaterial = false;
+
+/// Tells the developer, once per run and only in debug builds, that their app
+/// is on the Material path that flutter_dsl drops in v2.0.
+void _warnLegacyMaterialOnce() {
+  if (_warnedLegacyMaterial) {
+    return;
+  }
+  // The flag is set inside the assert so this is wholly absent from release
+  // builds — a diagnostic for the developer, never a cost for their users.
+  assert(() {
+    _warnedLegacyMaterial = true;
+    debugPrint(
+      'flutter_dsl: this app supplies its Material theme through the '
+      'deprecated package:flutter/material.dart. Theme-aware text extensions '
+      "(e.g. 'Title'.titleLarge(context)) keep working, but support for the "
+      'in-framework Material library is removed in flutter_dsl v2.0. '
+      'Migrate with: dart fix --apply --code=migrate_design_widgets',
+    );
+    return true;
+  }());
+}
+```
+
+`@visibleForTesting` and `debugPrint` both come from the existing `package:flutter/widgets.dart` import — do not add `package:meta/meta.dart`.
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `flutter test test/theme/legacy_material_notice_test.dart`
+
+Expected: `+2: All tests passed!`
+
+- [ ] **Step 5: Confirm the resolver tests still pass and the analyzer is clean**
+
+Run: `flutter test test/theme/`
+
+Expected: `+7: All tests passed!`
+
+Run: `flutter analyze lib/src/theme/material_theme_resolver.dart test/theme/`
+
+Expected: `No issues found!`
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add lib/src/theme/material_theme_resolver.dart test/theme/legacy_material_notice_test.dart
+git commit -m "feat: warn once in debug when the theme comes from legacy Material
+
+An @Deprecated annotation cannot describe a runtime condition in the
+consumer's own app, so the legacy path prints a one-time debug notice
+naming the dart fix command and the v2.0 removal."
+```
+
+---
+
+## Task 6: Read text styles through the resolver
+
+**Files:**
+- Modify: `lib/src/text_extensions.dart`
+- Modify: `test/no_legacy_material_imports_test.dart`
+- Test: `test/text_extensions_test.dart`
+
+`lib/src/text_extensions.dart` has no test coverage today, and this task changes how it resolves every style — so the tests come first. They assert behavior through the **public** barrel (`package:flutter_dsl/flutter_dsl.dart`), which is what consumers actually use.
+
+- [ ] **Step 1: Write the failing test**
+
+Create `test/text_extensions_test.dart`:
+
+```dart
+import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy;
+import 'package:flutter_dsl/flutter_dsl.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+
+/// A `TextTheme` whose every slot carries a distinct, recognizable font size.
+const _sizes = <String, double>{
+  'headlineLarge': 101,
+  'headlineMedium': 102,
+  'headlineSmall': 103,
+  'titleLarge': 104,
+  'titleMedium': 105,
+  'titleSmall': 106,
+  'bodyLarge': 107,
+  'bodyMedium': 108,
+  'bodySmall': 109,
+  'labelLarge': 110,
+  'labelMedium': 111,
+  'labelSmall': 112,
+};
+
+const _modernTextTheme = modern.TextTheme(
+  headlineLarge: TextStyle(fontSize: 101),
+  headlineMedium: TextStyle(fontSize: 102),
+  headlineSmall: TextStyle(fontSize: 103),
+  titleLarge: TextStyle(fontSize: 104),
+  titleMedium: TextStyle(fontSize: 105),
+  titleSmall: TextStyle(fontSize: 106),
+  bodyLarge: TextStyle(fontSize: 107),
+  bodyMedium: TextStyle(fontSize: 108),
+  bodySmall: TextStyle(fontSize: 109),
+  labelLarge: TextStyle(fontSize: 110),
+  labelMedium: TextStyle(fontSize: 111),
+  labelSmall: TextStyle(fontSize: 112),
+);
+
+// ignore: deprecated_member_use
+const _legacyTextTheme = legacy.TextTheme(
+  headlineLarge: TextStyle(fontSize: 101),
+  headlineMedium: TextStyle(fontSize: 102),
+  headlineSmall: TextStyle(fontSize: 103),
+  titleLarge: TextStyle(fontSize: 104),
+  titleMedium: TextStyle(fontSize: 105),
+  titleSmall: TextStyle(fontSize: 106),
+  bodyLarge: TextStyle(fontSize: 107),
+  bodyMedium: TextStyle(fontSize: 108),
+  bodySmall: TextStyle(fontSize: 109),
+  labelLarge: TextStyle(fontSize: 110),
+  labelMedium: TextStyle(fontSize: 111),
+  labelSmall: TextStyle(fontSize: 112),
+);
+
+/// Every extension on `String`, keyed by the slot name it should read.
+final _extensions = <String, Text Function(BuildContext)>{
+  'headlineLarge': (c) => 'x'.headlineLarge(c),
+  'headlineMedium': (c) => 'x'.headlineMedium(c),
+  'headlineSmall': (c) => 'x'.headlineSmall(c),
+  'titleLarge': (c) => 'x'.titleLarge(c),
+  'titleMedium': (c) => 'x'.titleMedium(c),
+  'titleSmall': (c) => 'x'.titleSmall(c),
+  'bodyLarge': (c) => 'x'.bodyLarge(c),
+  'bodyMedium': (c) => 'x'.bodyMedium(c),
+  'bodySmall': (c) => 'x'.bodySmall(c),
+  'labelLarge': (c) => 'x'.labelLarge(c),
+  'labelMedium': (c) => 'x'.labelMedium(c),
+  'labelSmall': (c) => 'x'.labelSmall(c),
+};
+
+void main() {
+  testWidgets('every extension reads its slot from a material_ui theme',
+      (tester) async {
+    final seen = <String, double?>{};
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modern.ThemeData(textTheme: _modernTextTheme),
+        home: Builder(
+          builder: (context) {
+            _extensions.forEach((name, build) {
+              seen[name] = build(context).style?.fontSize;
+            });
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(seen, _sizes);
+  });
+
+  testWidgets('every extension reads its slot from a legacy Material theme',
+      (tester) async {
+    final seen = <String, double?>{};
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        // ignore: deprecated_member_use
+        theme: legacy.ThemeData(textTheme: _legacyTextTheme),
+        home: Builder(
+          builder: (context) {
+            _extensions.forEach((name, build) {
+              seen[name] = build(context).style?.fontSize;
+            });
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(seen, _sizes);
+  });
+
+  testWidgets('carries the receiver string through as the Text data',
+      (tester) async {
+    Text? built;
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        home: Builder(
+          builder: (context) {
+            built = 'Heading'.titleLarge(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(built?.data, 'Heading');
+  });
+
+  testWidgets('composes with the chainable styling overrides', (tester) async {
+    Text? built;
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modern.ThemeData(textTheme: _modernTextTheme),
+        home: Builder(
+          builder: (context) {
+            built = 'Heading'.titleLarge(context).fontSize(28).italic();
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    // The override wins over the theme's 104, and the merge keeps both deltas.
+    expect(built?.style?.fontSize, 28);
+    expect(built?.style?.fontStyle, FontStyle.italic);
+  });
+}
+```
+
+- [ ] **Step 2: Run it to make sure it fails**
+
+Run: `flutter test test/text_extensions_test.dart`
+
+Expected: FAIL. The material_ui test fails because `text_extensions.dart` still reads the legacy theme: every entry in `seen` is the `ThemeData.fallback()` size rather than `101`–`112`, so the map does not equal `_sizes`. (The legacy test passes already — that is the behavior being preserved.)
+
+- [ ] **Step 3: Rewrite the implementation to use the resolver**
+
+Replace the entire contents of `lib/src/text_extensions.dart` with:
+
+```dart
+import 'package:flutter/widgets.dart';
+
+import 'theme/material_theme_resolver.dart';
+
+/// Theme-aware `Text` constructors on [String], pulling styles from the
+/// nearest Material theme's `textTheme`. Pair with the chainable per-property
+/// overrides in `text_styling_extensions.dart` for compact overrides.
+///
+/// Works whether the surrounding app themes itself with `package:material_ui`
+/// or with the deprecated in-framework `package:flutter/material.dart`; the
+/// latter is removed in v2.0 and logs a one-time notice in debug builds.
+///
+/// ```dart
+/// 'Heading'.titleLarge(context).fontSize(28).textColor(Colors.primary);
+/// ```
+extension StringTextExtensions on String {
+  /// Uses the theme's [headlineLarge] text style.
+  Text headlineLarge(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.headlineLarge),
+      );
+
+  /// Uses the theme's [headlineMedium] text style.
+  Text headlineMedium(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.headlineMedium),
+      );
+
+  /// Uses the theme's [headlineSmall] text style.
+  Text headlineSmall(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.headlineSmall),
+      );
+
+  /// Uses the theme's [titleLarge] text style.
+  Text titleLarge(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.titleLarge),
+      );
+
+  /// Uses the theme's [titleMedium] text style.
+  Text titleMedium(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.titleMedium),
+      );
+
+  /// Uses the theme's [titleSmall] text style.
+  Text titleSmall(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.titleSmall),
+      );
+
+  /// Uses the theme's [bodyLarge] text style.
+  Text bodyLarge(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.bodyLarge),
+      );
+
+  /// Uses the theme's [bodyMedium] text style.
+  Text bodyMedium(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.bodyMedium),
+      );
+
+  /// Uses the theme's [bodySmall] text style.
+  Text bodySmall(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.bodySmall),
+      );
+
+  /// Uses the theme's [labelLarge] text style.
+  Text labelLarge(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.labelLarge),
+      );
+
+  /// Uses the theme's [labelMedium] text style.
+  Text labelMedium(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.labelMedium),
+      );
+
+  /// Uses the theme's [labelSmall] text style.
+  Text labelSmall(BuildContext context) => Text(
+        this,
+        style: resolveTextThemeStyle(context, TextThemeSlot.labelSmall),
+      );
+}
+```
+
+The public signatures are byte-for-byte what they were: twelve `Text <slot>(BuildContext)` methods on `String`. Only the style lookup changed.
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `flutter test test/text_extensions_test.dart`
+
+Expected: `+4: All tests passed!`
+
+- [ ] **Step 5: Tighten the guard test**
+
+In `test/no_legacy_material_imports_test.dart`, remove the now-unnecessary allowlist entry. Replace:
+
+```dart
+const _allowedLegacyMaterialImports = <String>{
+  'lib/src/theme/material_theme_resolver.dart',
+  // Removed in Task 6, once this file reads styles through the resolver.
+  'lib/src/text_extensions.dart',
+};
+```
+
+with:
+
+```dart
+const _allowedLegacyMaterialImports = <String>{
+  'lib/src/theme/material_theme_resolver.dart',
+};
+```
+
+- [ ] **Step 6: Run the guard test and the whole suite**
+
+Run: `flutter test test/no_legacy_material_imports_test.dart`
+
+Expected: `+1: All tests passed!`
+
+Run: `flutter test`
+
+Expected: `+105: All tests passed!` (93 baseline + 1 guard + 5 resolver + 2 notice + 4 text extensions)
+
+Run: `flutter analyze`
+
+Expected: exactly **1** issue left — `deprecated_member_use` on `example/lib/main.dart:8`. The entire `lib/` and `test/` tree is clean.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add lib/src/text_extensions.dart test/text_extensions_test.dart test/no_legacy_material_imports_test.dart
+git commit -m "feat: theme text extensions work under material_ui and legacy Material
+
+The String text extensions had no coverage; they are now tested against
+both Material implementations and read styles through the resolver, so
+apps on package:material_ui get their real theme instead of fallback
+typography."
+```
+
+---
+
+## Task 7: Migrate the example app
+
+**Files:**
+- Modify: `example/lib/main.dart:8`
+- Modify: `example/pubspec.yaml`
+
+The example is `publish_to: 'none'`, so its floor can move freely. With the resolver in place it needs **no** `MaterialUiCompatibilityBridge` — flutter_dsl now reads a `material_ui` theme natively, which is exactly what this task demonstrates.
+
+- [ ] **Step 1: Preview the automated fix**
+
+```bash
+cd example && dart fix --dry-run --code=migrate_design_widgets
+```
+
+Expected: `2 proposed fixes in 2 files` — one `migrate_design_widgets` in `lib/main.dart`, one `missing_dependency` in `pubspec.yaml`.
+
+- [ ] **Step 2: Apply it**
+
+```bash
+cd example && dart fix --apply --code=migrate_design_widgets && dart fix --apply --code=missing_dependency
+```
+
+Expected: both report applied fixes. `example/lib/main.dart:8` becomes `import 'package:material_ui/material_ui.dart';` and `example/pubspec.yaml` gains a `material_ui` dependency.
+
+- [ ] **Step 3: Raise the example's environment floor**
+
+In `example/pubspec.yaml`, replace:
+
+```yaml
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+```
+
+with:
+
+```yaml
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+```
+
+- [ ] **Step 4: Resolve and analyze**
+
+```bash
+cd example && flutter pub get && flutter analyze
+```
+
+Expected: `No issues found!`
+
+If `dart fix` pinned `material_ui` to an exact or minor-tight constraint, loosen it to `material_ui: ^1.0.0` to match the package, then re-run `flutter pub get`.
+
+- [ ] **Step 5: Confirm the whole repo is clean**
+
+Run (from the repo root): `flutter analyze`
+
+Expected: `No issues found!` — all 8 original `deprecated_member_use` issues are gone.
+
+- [ ] **Step 6: Run the example to confirm theming is live**
+
+```bash
+cd example && flutter run -d macos
+```
+
+Open the **Text** tab and confirm the theme-driven text styles render at their themed sizes (not flat default typography), and that the console prints **no** `flutter_dsl:` legacy notice. Then quit with `q`.
+
+This is the end-to-end proof of the migration: a `material_ui` app getting correctly themed text from flutter_dsl. If the device is unavailable, substitute any configured device from `flutter devices`.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add example/lib/main.dart example/pubspec.yaml example/pubspec.lock
+git commit -m "chore(example): migrate the showcase to package:material_ui
+
+Doubles as the end-to-end check that flutter_dsl themes text correctly
+under material_ui without MaterialUiCompatibilityBridge."
+```
+
+---
+
+## Task 8: Document the migration and bump the version
+
+**Files:**
+- Modify: `pubspec.yaml` (`version`)
+- Modify: `CHANGELOG.md`
+- Modify: `README.md`
+
+- [ ] **Step 1: Bump the version**
+
+In `pubspec.yaml`, replace `version: 1.1.0` with `version: 1.2.0`.
+
+- [ ] **Step 2: Add the changelog entry**
+
+Insert at the very top of `CHANGELOG.md`, above `## [1.1.0]`:
+
+```markdown
+## [1.2.0]
+
+### Changed
+
+- **Flutter 3.50 `material_ui` support.** Flutter 3.50 deprecated the in-framework `package:flutter/material.dart` in favor of the standalone [`package:material_ui`](https://pub.dev/packages/material_ui), and Dart treats the two packages' `Theme` types as unrelated. The theme-aware text extensions (`'Hi'.bodyLarge(context)` and friends) now resolve styles from **whichever** Material implementation your app uses, so migrated and unmigrated apps both get their real theme instead of silently falling back to default typography. No API changed; no call site needs editing.
+- Every file that imported `package:flutter/material.dart` without using a Material symbol now imports `package:flutter/widgets.dart`. The legacy import is confined to a single file (`lib/src/theme/material_theme_resolver.dart`) and enforced by a test.
+
+### Deprecated
+
+- Reading the ambient theme from the in-framework `package:flutter/material.dart` still works, but prints a one-time debug-build notice and is **removed in v2.0**. Migrate with `dart fix --apply --code=migrate_design_widgets`. Release builds are unaffected.
+
+### Breaking (tooling only)
+
+- Minimum **Flutter 3.47** / **Dart 3.13**, raised from Flutter 3.10 / Dart 3.0. This is `material_ui` 1.x's own floor, and Dart has no optional dependencies, so supporting both Material implementations requires it. Projects on older Flutter keep resolving to `1.1.0`; no public API was removed or changed.
+```
+
+- [ ] **Step 3: Update the README installation block**
+
+In `README.md`, replace the `## 📦 Installation` body:
+
+```yaml
+dependencies:
+  flutter_dsl: ^1.1.0
+```
+
+with:
+
+```yaml
+dependencies:
+  flutter_dsl: ^1.2.0
+```
+
+```dart
+import 'package:flutter_dsl/flutter_dsl.dart';
+```
+
+**Requires Flutter 3.47+ / Dart 3.13+.** On older Flutter, use `flutter_dsl: ^1.1.0`.
+
+- [ ] **Step 4: Add a "What's new in v1.2" section**
+
+In `README.md`, insert immediately above `## ✨ What's new in v1.1`:
+
+```markdown
+## ✨ What's new in v1.2
+
+- **Flutter 3.50 / `material_ui` ready.** Flutter 3.50 deprecated `package:flutter/material.dart` in favor of the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. The theme-aware text extensions now read your theme from **either** implementation, so `'Hi'.bodyLarge(context)` keeps picking up your real `textTheme` whether or not you have run `dart fix --apply --code=migrate_design_widgets`. You do **not** need `MaterialUiCompatibilityBridge` for flutter_dsl.
+- Apps still themed by the in-framework Material library get a one-time debug notice; that path is removed in v2.0.
+- Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.x's own floor. Older projects stay on `^1.1.0`.
+
+---
+```
+
+- [ ] **Step 5: Note the legacy path in the Migration Guide**
+
+In `README.md`, at the end of the `## 🔁 Migration Guide` section, replace:
+
+```markdown
+Deprecated 0.1.x APIs are still functional and marked with `@Deprecated`. They will be removed in **v2.0**.
+```
+
+with:
+
+```markdown
+Deprecated 0.1.x APIs are still functional and marked with `@Deprecated`. They will be removed in **v2.0**.
+
+### Flutter 3.50: `material.dart` → `material_ui`
+
+flutter_dsl 1.2.0 supports both, so nothing is urgent. When you are ready:
+
+```bash
+flutter pub add material_ui
+dart fix --apply --code=migrate_design_widgets
+```
+
+Until you do, flutter_dsl prints a one-time debug notice. Support for the in-framework Material library is removed in **v2.0**.
+```
+
+- [ ] **Step 6: Verify the docs and the package**
+
+Run: `flutter analyze`
+
+Expected: `No issues found!`
+
+Run: `flutter pub publish --dry-run`
+
+Expected: `Package has 0 warnings.` Confirm the reported version is `1.2.0`. Address any warning it raises before continuing.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add pubspec.yaml CHANGELOG.md README.md
+git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floor"
+```
+
+---
+
+## Task 9: Final verification
+
+**Files:** none modified.
+
+- [ ] **Step 1: Full clean run**
+
+```bash
+flutter clean && flutter pub get && flutter analyze && flutter test
+```
+
+Expected: `No issues found!` followed by `+105: All tests passed!`
+
+- [ ] **Step 2: Confirm the deprecation is fully cleared**
+
+Run: `flutter analyze 2>&1 | grep -c deprecated_member_use || echo "0 deprecated_member_use"`
+
+Expected: `0 deprecated_member_use`
+
+- [ ] **Step 3: Confirm the legacy import is quarantined**
+
+Run: `grep -rln "package:flutter/material.dart" lib/`
+
+Expected exactly one line: `lib/src/theme/material_theme_resolver.dart`
+
+- [ ] **Step 4: Confirm formatting**
+
+Run: `dart format --output=none --show=changed lib test`
+
+Expected: only the pre-existing `test/responsive/responsive_widget_test.dart` may be listed (see "Pre-existing condition" above). No file touched by this plan should appear. Format any that do and re-run the tests.
+
+- [ ] **Step 5: Review the complete diff**
+
+Run: `git diff master --stat`
+
+Expected: changes confined to the files listed in **File Structure**. Nothing unexpected.
+
+- [ ] **Step 6: Decide how to integrate**
+
+REQUIRED SUB-SKILL: Use superpowers:finishing-a-development-branch.
+
+Do **not** run `flutter pub publish` as part of executing this plan — publishing is the user's call.
+
+---
+
+## Self-Review
+
+**Spec coverage** — every finding from the investigation maps to a task:
+
+| Finding | Task |
+|---|---|
+| Working tree dirtied by Flutter 3.50 tooling | 0 |
+| 5 `lib/` files import Material without needing it | 1 |
+| `Colors.black` is the only Material value in the public surface | 1 (Step 5) |
+| `[Material]` doc link breaks once Material is dropped | 1 (Step 4) |
+| Test file imports Material only for `Colors.*` | 2 |
+| `material_ui` requires Flutter 3.47 / Dart 3.13 | 3 |
+| Two packages' `Theme` types are not interoperable | 4 |
+| Theme data changes must still trigger rebuilds | 4 (Step 1, final test) |
+| No-`Theme` fallback must keep today's behavior | 4 (Step 1, third test) |
+| "Warn that it goes away next major" | 5 |
+| `text_extensions.dart` is the one genuine Material dependency | 6 |
+| `text_extensions.dart` has no test coverage | 6 (Step 1) |
+| Example app needs migrating; `dart fix` handles it | 7 |
+| SDK floor is a user-visible constraint | 8 (README + CHANGELOG) |
+| Pre-existing format deviation must not be mistaken for a regression | Background + 9 (Step 4) |
+
+**Placeholder scan** — no `TBD` / `TODO` / "similar to Task N" / "add error handling". Every code step carries complete code; every command carries expected output. The one judgment call left to the engineer (loosening a `dart fix`-generated version constraint, Task 7 Step 4) states the exact target value.
+
+**Type consistency** — names are used identically across tasks:
+- `TextThemeSlot` with 12 values, `MaterialThemeSource` with `materialUi` / `legacyFramework` / `none` — defined in Task 4, used in Tasks 4, 5, 6.
+- `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
+- `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
+- `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, and the Task 9 grep.
+- Test counts chain consistently: 93 → 94 (Task 1) → 105 (Task 6) → 105 (Task 9).
+- Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
