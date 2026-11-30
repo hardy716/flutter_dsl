@@ -2,21 +2,13 @@
 /// design-system-friendly DX toolkit for Flutter.
 library;
 
-// Legacy 0.1.x extensions (kept methods only — deprecated portions live in
-// `src/deprecated/` and are re-exported below).
+// Extensions carried forward from 0.1.x. The deprecated members that used to
+// sit beside these were removed in 2.0.
 export 'src/conditional_extensions.dart';
 export 'src/spacing_extensions.dart';
 export 'src/text_extensions.dart';
 export 'src/widget_extensions.dart';
 export 'src/iterable_widget_extensions.dart';
-
-// Deprecated 0.1.x APIs (gathered under `src/deprecated/`; removal scheduled
-// for v2.0). Re-exported so existing 0.1.x consumer code keeps working with
-// deprecation warnings instead of compile errors.
-export 'src/deprecated/widget_margin_extensions.dart';
-export 'src/deprecated/string_text_extensions.dart';
-export 'src/deprecated/spacing_extensions.dart';
-export 'src/deprecated/conditional_extensions.dart';
 
 // Marker annotations.
 export 'src/annotations/responsive_view.dart';
