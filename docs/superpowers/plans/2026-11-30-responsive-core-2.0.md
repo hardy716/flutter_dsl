@@ -145,7 +145,7 @@ A `CupertinoApp` consumer may never import `material.dart` at all, so the messag
 Append to `test/theme/legacy_material_notice_test.dart`, inside `main()`:
 
 ```dart
-  testWidgets('the notice names both deprecated libraries, not just Material',
+  testWidgets('the notice names the library and package the app actually uses',
       (tester) async {
     final notices = _captureNotices();
 
@@ -161,13 +161,12 @@ Append to `test/theme/legacy_material_notice_test.dart`, inside `main()`:
       ),
     );
 
-    expect(notices, hasLength(1));
     final notice = notices.single;
-    // A CupertinoApp consumer may never import material.dart, so the notice
-    // must not tell them their theme comes through it, and must not send them
-    // to the wrong replacement package.
     expect(notice, contains('package:flutter/cupertino.dart'));
-    expect(notice, contains('cupertino_ui'));
+    expect(notice, contains('flutter pub add cupertino_ui'));
+    // A CupertinoApp consumer may never import material.dart, so the notice
+    // must not name it at all on this path.
+    expect(notice, isNot(contains('package:flutter/material.dart')));
   });
 ```
 
@@ -181,32 +180,51 @@ Expected: FAIL — the message contains neither `package:flutter/cupertino.dart`
 
 In `lib/src/theme/material_theme_resolver.dart`, replace the `debugPrint(...)` argument inside `_warnLegacyMaterialOnce`:
 
+The notice must **name the specific library and package the app uses**, and must make **no deprecation claim at all**. Keep the detected sub-path rather than collapsing it:
+
 ```dart
+/// Which of the two routes reached [MaterialThemeSource.legacyFramework].
+enum _LegacyPath { materialTheme, cupertinoTheme }
+```
+
+Have the walk return it (`({MaterialThemeSource source, _LegacyPath? legacyPath}) _detect(...)`), keep `detectMaterialThemeSource` as a one-line wrapper over `_detect(context).source` so its signature and tests are untouched, and have `resolveTextThemeStyle` call `_detect` once and pass the path to the warner:
+
+```dart
+    final (String library, String replacement) = switch (path) {
+      _LegacyPath.materialTheme => ('package:flutter/material.dart', 'material_ui'),
+      _LegacyPath.cupertinoTheme => ('package:flutter/cupertino.dart', 'cupertino_ui'),
+    };
     debugPrint(
-      'flutter_dsl: this app resolves its Material theme through a '
-      'deprecated in-framework design library '
-      '(package:flutter/material.dart or package:flutter/cupertino.dart). '
+      'flutter_dsl: this app resolves its Material theme through $library. '
       "Theme-aware text extensions (e.g. 'Title'.titleLarge(context)) keep "
       'working, but flutter_dsl v2.0 reads themes only from '
-      'package:material_ui. Migrate with: flutter pub add material_ui '
-      '(or cupertino_ui, whichever your app uses), then — on Flutter 3.50+ — '
+      'package:material_ui. Migrate with: flutter pub add $replacement, '
+      'then — on Flutter 3.50+ — '
       'dart fix --apply --code=migrate_design_widgets',
     );
 ```
 
-Every clause is now true on both paths and on every SDK the pubspec supports.
+**Do not call either library deprecated.** Verified in the Flutter SDK's own history: the `@Deprecated` annotation on `library material;` arrived in commit `b959896321d` (2026-10-02) and `git tag --contains` lists only `3.50.0` and `3.50.1` — tag `3.47.0` has zero occurrences. This package's floor is `flutter: ">=3.47.0"`, so an unqualified "deprecated" is **false for 3.47 through 3.49**. An earlier draft of this plan prescribed exactly that wording and asserted it was true on every supported SDK; that assertion was wrong, and it was the third false claim this one string had carried. Add a guard test requiring any deprecation claim to name the version it became true:
+
+```dart
+    if (notice.toLowerCase().contains('deprecat')) {
+      expect(notice, contains('3.50'),
+          reason: 'a deprecation claim in this notice must name the version '
+              'it became true, because the package supports 3.47 onwards');
+    }
+```
 
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `flutter test test/theme/legacy_material_notice_test.dart`
 
-Expected: `+5: All tests passed!`
+Expected: `+6: All tests passed!` — the Cupertino-path test, plus the floor guard.
 
 - [ ] **Step 5: Confirm the whole suite and analyzer**
 
 Run: `flutter test`
 
-Expected: `+120: All tests passed!` (119 + the new one)
+Expected: `+121: All tests passed!` (119 + the Cupertino-path test + the floor guard)
 
 Run: `flutter analyze`
 
