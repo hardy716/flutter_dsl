@@ -164,7 +164,8 @@ const _allowedLegacyMaterialImports = <String>{
 };
 
 void main() {
-  test('only the theme resolver imports package:flutter/material.dart', () {
+  test('no lib/ file outside the allowlist imports package:flutter/material.dart',
+      () {
     final offenders = <String>[];
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -180,10 +181,39 @@ void main() {
       }
     }
 
-    expect(offenders, isEmpty);
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'These lib/ files import the deprecated package:flutter/material.dart.\n'
+          'If the file uses no Material symbols, import '
+          'package:flutter/widgets.dart instead.\n'
+          'If it genuinely needs the ambient Material theme, route it through '
+          'lib/src/theme/material_theme_resolver.dart — the one file allowed '
+          'to import a Material library, so dropping legacy support in v2.0 '
+          'stays a single-file edit.',
+    );
+  });
+
+  test('no allowlist entry outlives its need for legacy Material', () {
+    for (final allowed in _allowedLegacyMaterialImports) {
+      final file = File(allowed);
+      if (!file.existsSync()) {
+        // Not yet created; the entry is reserved for it by design.
+        continue;
+      }
+      expect(
+        file.readAsStringSync().contains('package:flutter/material.dart'),
+        isTrue,
+        reason: '$allowed no longer imports legacy Material — drop it from '
+            '_allowedLegacyMaterialImports so the guard covers it again.',
+      );
+    }
   });
 }
 ```
+
+The second test is the forcing function for Task 6: it passes today, and fails the moment `text_extensions.dart` stops importing Material while its allowlist entry remains. Without it, a forgotten allowlist edit would leave the suite green and the quarantine permanently one file wider.
 
 - [ ] **Step 2: Run it to make sure it fails**
 
@@ -253,19 +283,27 @@ with:
     Color color = const Color(0xFF000000),
 ```
 
-`Colors.black` is defined as `Color(0xFF000000)`, so this is value-identical. `Color` itself comes from `dart:ui` via `widgets.dart`.
+`Colors.black` is defined as `static const Color black = Color(0xFF000000);`, so this is value-identical — and because both sides are `const`, canonicalization makes them `identical`, not merely `==`.
+
+dartdoc renders default values as written in source, so pub.dev will now show the hex literal where it showed `Colors.black`. Compensate by documenting the default: in the same file, add one line to the `text(...)` member's doc comment, immediately after its `/// 'Hello'.text(fontSize: 16, color: Colors.blue);` code-fence block and before the `@Deprecated(` annotation:
+
+```dart
+  /// [color] defaults to opaque black.
+```
+
+Do **not** extract a private top-level `const _black` instead — dartdoc would render an unresolvable `_black`, which is worse than the hex literal.
 
 - [ ] **Step 6: Run the guard test to verify it passes**
 
 Run: `flutter test test/no_legacy_material_imports_test.dart`
 
-Expected: `+1: All tests passed!`
+Expected: `+2: All tests passed!`
 
 - [ ] **Step 7: Run the full suite and the analyzer**
 
 Run: `flutter test`
 
-Expected: `+94: All tests passed!` (93 pre-existing + the new guard test)
+Expected: `+95: All tests passed!` (93 pre-existing + the two guard tests)
 
 Run: `flutter analyze`
 
@@ -410,7 +448,7 @@ Expected: still exactly **2** `deprecated_member_use` issues (`lib/src/text_exte
 
 Run: `flutter test`
 
-Expected: `+94: All tests passed!`
+Expected: `+95: All tests passed!`
 
 Run: `dart format --output=none --show=changed lib`
 
@@ -712,10 +750,61 @@ Run: `flutter analyze lib/src/theme/material_theme_resolver.dart test/theme/mate
 
 Expected: `No issues found!` — the `// ignore: deprecated_member_use` comments cover every legacy reference.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: Extend the guard to confine `material_ui` too**
+
+This task introduces the package's first `package:material_ui` import. Unlike the legacy library, `material_ui` is **not** deprecated — so `flutter analyze` will never object if a later file imports it directly, and the invariant this plan depends on ("v2.0 is a single-file edit") would erode with no signal at all. The guard must cover both libraries, not just the deprecated one.
+
+In `test/no_legacy_material_imports_test.dart`, add a second allowlist constant below the existing one:
+
+```dart
+/// `package:material_ui` is not deprecated, so the analyzer will never flag a
+/// stray import of it. Confining it to the resolver anyway is what keeps
+/// dropping legacy Material support in v2.0 a single-file edit.
+const _allowedMaterialUiImports = <String>{
+  'lib/src/theme/material_theme_resolver.dart',
+};
+```
+
+Then add a third test, after the two that already exist:
+
+```dart
+  test('no lib/ file outside the allowlist imports package:material_ui', () {
+    final offenders = <String>[];
+
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) {
+        continue;
+      }
+      final path = entity.path.replaceAll(r'\', '/');
+      if (_allowedMaterialUiImports.contains(path)) {
+        continue;
+      }
+      if (entity.readAsStringSync().contains('package:material_ui/')) {
+        offenders.add(path);
+      }
+    }
+
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'These lib/ files import package:material_ui directly. Route '
+          'ambient-theme reads through '
+          'lib/src/theme/material_theme_resolver.dart instead, so the Material '
+          'dependency stays confined to one file.',
+    );
+  });
+```
+
+Run: `flutter test test/no_legacy_material_imports_test.dart`
+
+Expected: `+3: All tests passed!` — the resolver is allowlisted, and no other `lib/` file imports `material_ui`.
+
+Confirm it bites: temporarily add `import 'package:material_ui/material_ui.dart';` to `lib/src/widget_extensions.dart`, re-run, confirm the new test FAILS naming that file, then remove the line and confirm `git diff lib/src/widget_extensions.dart` is empty.
+
+- [ ] **Step 7: Commit**
 
 ```bash
-git add lib/src/theme/material_theme_resolver.dart test/theme/material_theme_resolver_test.dart
+git add lib/src/theme/material_theme_resolver.dart test/theme/material_theme_resolver_test.dart test/no_legacy_material_imports_test.dart
 git commit -m "feat: resolve Material text themes from either material_ui or the SDK
 
 Flutter 3.50 split Material into package:material_ui, and Dart treats the
@@ -1189,11 +1278,11 @@ const _allowedLegacyMaterialImports = <String>{
 
 Run: `flutter test test/no_legacy_material_imports_test.dart`
 
-Expected: `+1: All tests passed!`
+Expected: `+3: All tests passed!` — including the self-cleaning allowlist test, which only passes because Step 5 removed the stale entry.
 
 Run: `flutter test`
 
-Expected: `+105: All tests passed!` (93 baseline + 1 guard + 5 resolver + 2 notice + 4 text extensions)
+Expected: `+107: All tests passed!` (93 baseline + 3 guard + 5 resolver + 2 notice + 4 text extensions)
 
 Run: `flutter analyze`
 
@@ -1415,7 +1504,7 @@ git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floo
 flutter clean && flutter pub get && flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` followed by `+105: All tests passed!`
+Expected: `No issues found!` followed by `+107: All tests passed!`
 
 - [ ] **Step 2: Confirm the deprecation is fully cleared**
 
@@ -1428,6 +1517,10 @@ Expected: `0 deprecated_member_use`
 Run: `grep -rln "package:flutter/material.dart" lib/`
 
 Expected exactly one line: `lib/src/theme/material_theme_resolver.dart`
+
+Run: `grep -rln "package:material_ui/" lib/`
+
+Expected exactly one line: `lib/src/theme/material_theme_resolver.dart` — both Material libraries are confined to the same single file, which is what makes the v2.0 cleanup a one-file edit.
 
 - [ ] **Step 4: Confirm formatting**
 
@@ -1477,6 +1570,17 @@ Do **not** run `flutter pub publish` as part of executing this plan — publishi
 - `TextThemeSlot` with 12 values, `MaterialThemeSource` with `materialUi` / `legacyFramework` / `none` — defined in Task 4, used in Tasks 4, 5, 6.
 - `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
 - `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
-- `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, and the Task 9 grep.
-- Test counts chain consistently: 93 → 94 (Task 1) → 105 (Task 6) → 105 (Task 9).
+- `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, the Task 4 `material_ui` allowlist, and both Task 9 greps.
+- Test counts chain consistently: 93 → 95 (Task 1) → 101 (Task 4) → 103 (Task 5) → 107 (Task 6) → 107 (Task 9).
 - Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
+
+**Post-review amendments (applied after Task 1's code quality review)**
+
+The Task 1 quality review surfaced two hardening gaps that are now folded in rather than deferred:
+
+1. The guard test's `expect` had no `reason:`, so tripping it told a future developer which file but not what rule they broke or what to do. Both guard assertions now carry explanatory reasons, and a second test fails if an allowlist entry outlives the file's need for legacy Material — making a forgotten Task 6 allowlist edit impossible to miss.
+2. The guard covered only `package:flutter/material.dart`. Since `package:material_ui` is **not** deprecated, the analyzer would never flag a stray import of it, so the "v2.0 is a one-file edit" property could have eroded silently. Task 4 Step 6 now confines `material_ui` with the same mechanism, and Task 9 greps for both.
+
+Two further review suggestions were considered and **rejected**: re-linking `.box(...)` as a dartdoc reference (extension-method link resolution is dartdoc-version-sensitive; a broken link is worse than backticks) and replacing the remaining `Colors.*` references in doc samples and `@Deprecated` messages (those are consumer-facing samples, and consumers do have `Colors` in scope).
+
+**Known gap, out of scope:** this repo has no CI. Every verification in this plan is a local run by whoever executes it, so the new guard tests only guard when someone remembers to run them. A minimal workflow running `flutter analyze && flutter test` would be worth more to a published package than any single item here — recommended as a follow-up, not part of this plan.
