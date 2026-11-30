@@ -27,6 +27,7 @@ Every claim below was checked against the real SDK, not inferred. Re-verificatio
 | Detection + resolution works at runtime | 9 scratch tests pass: material_ui app → material_ui style (fontSize 111); legacy app → legacy style (fontSize 222); no `Theme` ancestor → non-null fallback; theme-data change → dependents rebuild; all 12 slots resolve non-null; legacy notice fires exactly once; material_ui path fires none |
 | Legacy and modern fallback typography agree | `ThemeData.fallback().textTheme` `fontSize` / `fontFamily` equal across both packages → the no-theme case keeps today's exact behavior |
 | `dart fix` handles the example app | `dart fix --dry-run --code=migrate_design_widgets` in `example/` → "2 proposed fixes in 2 files" (`lib/main.dart` import + `pubspec.yaml` dependency) |
+| `material_ui`'s floor moved at 1.4.0, so `^1.4.0` is the right constraint | pub.dev API, every published version's `environment`: `0.0.2`–`1.3.x` → `sdk ^3.12.0` / `flutter >=3.44.0`; `1.4.0`–`1.11.1` → `sdk ^3.13.0` / `flutter >=3.47.0`. Its 1.4.0 changelog: "Updates minimum supported SDK version to Flutter 3.47/Dart 3.13." |
 | Guard test fails before / passes after | Run against unswapped repo → FAIL; against swapped copy → PASS |
 
 ### Correction: the SDK-floor bump **does** reformat the codebase
@@ -49,13 +50,16 @@ The usual plugin pattern — migrate, keep the old path working, warn that it go
 
 - flutter_dsl's **public API exposes zero Material types.** Every signature uses `String`, `BuildContext`, `Widget`, `Text`, `TextStyle`, `Color` — all shared between the two packages (`material_ui` re-exports `package:flutter/widgets.dart`). The official guide's "treat this as a major version bump" advice exists because of Material types *in public API signatures*; that trigger does not apply to this package.
 - Therefore the migration changes **no API and no behavior** for existing consumers, and a minor bump is correct.
-- **Unavoidable cost:** importing `material_ui` makes it a hard dependency, and its own constraints are `flutter: ">=3.47.0"` / `sdk: ^3.13.0`. Dart has no optional or conditional package dependencies, so the floor must rise from `flutter: ">=3.10.0"` / `sdk: ">=3.0.0"`. This is a *soft* break: pub keeps resolving Flutter 3.10–3.46 users to `1.1.0` rather than erroring.
+- **Unavoidable cost:** importing `material_ui` makes it a hard dependency, and from 1.4.0 onward its own constraints are `flutter: ">=3.47.0"` / `sdk: ^3.13.0` (1.0.0–1.3.x declared the lower `flutter: ">=3.44.0"` / `sdk: ^3.12.0`). Dart has no optional or conditional package dependencies, so the floor must rise from `flutter: ">=3.10.0"` / `sdk: ">=3.0.0"`. This is a *soft* break: pub keeps resolving Flutter 3.10–3.46 users to `1.1.0` rather than erroring.
+- **One upgrade path fails loudly, not softly.** `material_ui` pulls `intl ^0.20`, and the Flutter 3.50 SDK's `flutter_localizations` pins `intl ^0.20.3`. An app that depends directly on `intl ^0.19` — a common pin, since 0.19 → 0.20 broke date/number formatting APIs — gets a hard version-solving failure when offered `flutter_dsl 1.2.0`. Task 8 discloses this in both the CHANGELOG and the README; it is the one consequence a consumer cannot discover by just upgrading.
 
 **Why not the alternatives:**
 
 - *Leave `text_extensions.dart` on legacy Material and tell migrated users to wrap their app in `MaterialUiCompatibilityBridge`.* Keeps the SDK floor, but any consumer who migrates and does **not** add the bridge gets a silent visual regression: legacy `Theme.of()` finds no ancestor, returns `ThemeData.fallback()`, and every `'Title'.titleLarge(context)` quietly renders with default typography instead of the app theme. No crash, no warning. Pushing that failure mode onto users is worse than raising the floor.
 - *Single breaking `2.0.0` that drops legacy support now.* Cleaner code, but strands every unmigrated consumer and spends the major bump before it is needed.
-- *Detect the theme without importing `material_ui`* (match the private `_InheritedTheme` runtime type name, then `dependOnInheritedElement` + dynamic member access). Would preserve the `3.10` floor and support both, but: both packages name that class `_InheritedTheme` so the match is ambiguous, there is no static type safety, and it breaks on any internal rename. Not acceptable in a published package.
+- *Detect the theme without importing `material_ui`* (match the private `_InheritedTheme` runtime type name, then `dependOnInheritedElement` + dynamic member access). Would preserve the `3.10` floor and support both, but: both packages name that class `_InheritedTheme` so the match is ambiguous, there is no static type safety, and it breaks on any internal rename. Not acceptable **for resolving styles**, where a false match renders wrong text. Worth noting the distinction, though: the same probe used *only* to emit a debug warning would be defensible, because a false negative there costs a log line rather than a mis-render.
+- *A secondary library entrypoint* (`package:flutter_dsl/material_ui.dart`) that consumers opt into. This cannot work at all: Dart declares dependencies per **package**, not per library, so the moment any file under `lib/` imports `material_ui`, every consumer pays the dependency and the floor regardless of which entrypoint they import.
+- *Invert the dependency: a registration hook plus a companion package.* The core would declare a `TextStyle? Function(BuildContext, TextThemeSlot)?` hook with a legacy (or `DefaultTextStyle`) default, and a separate `flutter_dsl_material_ui` package would depend on `material_ui` and register the modern resolver from the consumer's `main()`. This is the only option that preserves the `3.10` floor **and** the lean dependency graph **and** supports both implementations — it is a genuinely better answer on those three axes, and it is recorded here so a future maintainer facing a dependency-weight complaint does not have to re-derive it. It was declined because its costs cut against this package's whole premise: it requires a setup call (the package's north star is zero-config, codegen-free DX), it means two packages versioned in lockstep, and it introduces a forget-to-register failure mode. Revisit it if dependency weight ever becomes the dominant complaint.
 
 **Deferred to `2.0.0`** (already promised in `CHANGELOG.md` / `README.md`): delete the legacy branch from the resolver, drop the `package:flutter/material.dart` import, and remove the v1.0-deprecated APIs under `lib/src/deprecated/`.
 
@@ -84,8 +88,10 @@ The usual plugin pattern — migrate, keep the old path working, warn that it go
 | `lib/src/deprecated/string_text_extensions.dart` | import → `widgets.dart`; `Colors.black` → `Color(0xFF000000)` |
 | `lib/src/text_extensions.dart` | import → `widgets.dart`; read styles through the resolver |
 | `test/styling/text_styling_extensions_test.dart` | import → `widgets.dart`; `Colors.*` → `Color` literals |
-| `pubspec.yaml` | `+ material_ui: ^1.0.0`; raise `environment`; `version: 1.2.0` |
-| `example/pubspec.yaml` | `+ material_ui: ^1.0.0`; raise `environment` |
+| `pubspec.yaml` | `+ material_ui: ^1.4.0`; raise `environment`; `version: 1.2.0` |
+| `example/pubspec.yaml` | raise `environment` (Task 3); `+ material_ui: ^1.4.0` (Task 7) |
+| `.pubignore` | exclude the `docs/` plan directory from the published archive (Task 8) |
+| `.git-blame-ignore-revs` | **created** — records the two mechanical reformat commits (Tasks 3 and 7) |
 | `example/lib/main.dart` | import → `package:material_ui/material_ui.dart` |
 | `CHANGELOG.md`, `README.md` | Document the migration and the new floor |
 | `analysis_options.yaml`, `example/analysis_options.yaml`, `example/pubspec.lock` | Already modified in the working tree by Flutter 3.50 tooling (Task 0) |
@@ -426,10 +432,12 @@ dependencies:
 with:
 
 ```yaml
-# Floors are set by material_ui 1.x (sdk ^3.13.0, flutter >=3.47.0), which
-# flutter_dsl needs in order to read the ambient Material theme on both sides
-# of the Flutter 3.50 material_ui split. Consumers on older Flutter keep
-# resolving to flutter_dsl 1.1.0.
+# Floors match material_ui 1.4.0, the release that raised its own minimum to
+# Dart 3.13 / Flutter 3.47. flutter_dsl needs material_ui to read the ambient
+# Material theme on both sides of the Flutter 3.50 material_ui split, and Dart
+# has no optional dependencies — so the floor cannot be opt-in. Consumers on
+# older Flutter keep resolving to the newest flutter_dsl release that still
+# supports their SDK.
 environment:
   sdk: ">=3.13.0 <4.0.0"
   flutter: ">=3.47.0"
@@ -437,9 +445,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.0.0
+  material_ui: ^1.4.0 # Used only by lib/src/theme/material_theme_resolver.dart.
   meta: ^1.10.0
 ```
+
+**The constraint must be `^1.4.0`, not `^1.0.0`.** Verified against the pub.dev API — `material_ui`'s declared environment by version:
+
+```
+0.0.2 … 1.3.x   sdk: ^3.12.0,  flutter: >=3.44.0
+1.4.0 … 1.11.1  sdk: ^3.13.0,  flutter: >=3.47.0
+```
+
+`^1.0.0` would admit four versions whose own floors are *lower* than this package's, making the comment false and admitting a range nothing has compiled against. Tightening costs nothing: no consumer satisfying `flutter: ">=3.47.0"` would ever want 1.0.0–1.3.0.
+
+Also raise the example's floors in this same task, so `example/pubspec.lock` (which `pub get` updates here) never disagrees with `example/pubspec.yaml`. In `example/pubspec.yaml` replace `sdk: ">=3.0.0 <4.0.0"` / `flutter: ">=3.10.0"` with `sdk: ">=3.13.0 <4.0.0"` / `flutter: ">=3.47.0"`. Do not touch `example/lib/main.dart` or add `material_ui` to the example's dependencies — Task 7 owns that.
 
 - [ ] **Step 2: Resolve dependencies**
 
@@ -462,7 +481,7 @@ Expected: `+95: All tests passed!`
 The root `pubspec.lock` is gitignored (`.gitignore` excludes it, which is correct for a Dart library), so do not try to add it. `example/pubspec.lock` **is** tracked and legitimately changed from the new dependency, so include it.
 
 ```bash
-git add pubspec.yaml example/pubspec.lock
+git add pubspec.yaml example/pubspec.yaml example/pubspec.lock
 git commit -m "feat: depend on material_ui and raise the SDK floor to Flutter 3.47
 
 material_ui 1.x requires sdk ^3.13.0 / flutter >=3.47.0, and Dart has no
@@ -501,6 +520,46 @@ Raising the SDK floor past language version 3.7 switches dart format to
 tall style. Applying it in its own commit keeps the reformat out of
 semantic diffs, and keeps future dart format runs from producing spurious
 changes."
+```
+
+- [ ] **Step 6: Prove the declared floor actually works**
+
+A dependency floor nobody compiles against is a claim, not a constraint — and this is exactly the check whose absence let `^1.0.0` slip through in the first place.
+
+Run: `flutter pub downgrade`
+
+Expected: it selects `material_ui 1.4.0` (the floor). Then run `flutter analyze` and `flutter test` against that resolution.
+
+Expected: analyzer still at the same 2 known issues; `+95: All tests passed!`
+
+Restore afterwards with `flutter pub upgrade`, **not** `flutter pub get` — `pub get` only resolves what the constraints require and will happily leave the lockfile pinned at the downgraded version. (Harmless here either way, since the root `pubspec.lock` is gitignored.)
+
+If anything fails at 1.4.0, the floor is too low — raise it and repeat rather than loosening anything else.
+
+Repeat this check at the end of Task 6, once the resolver code actually exercises `material_ui`'s API: the floor only means something against the code that uses it.
+
+- [ ] **Step 7: Keep the reformat out of `git blame`**
+
+The reformat rewrote 21 files mechanically; without this, it sits on top of every line's blame for the rest of the repo's life. The repo has no such file yet.
+
+Create `.git-blame-ignore-revs` at the repo root, using the full 40-character SHA from `git rev-parse <the reformat commit>`:
+
+```
+# Revisions that are pure mechanical reformats. Not worth seeing in blame.
+#
+# Enable locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub honors this file automatically in its blame view.
+
+# style: reformat lib and test for language version 3.13
+<full 40-char sha>
+```
+
+Do not run `git config` — leave that opt-in to the repo owner.
+
+```bash
+git add .git-blame-ignore-revs
+git commit -m "chore: ignore the tall-style reformat in git blame"
 ```
 
 ---
@@ -1363,23 +1422,11 @@ cd example && dart fix --apply --code=migrate_design_widgets && dart fix --apply
 
 Expected: both report applied fixes. `example/lib/main.dart:8` becomes `import 'package:material_ui/material_ui.dart';` and `example/pubspec.yaml` gains a `material_ui` dependency.
 
-- [ ] **Step 3: Raise the example's environment floor**
+- [ ] **Step 3: Confirm the example's environment floor is already raised**
 
-In `example/pubspec.yaml`, replace:
+Task 3 bumped `example/pubspec.yaml` to `sdk: ">=3.13.0 <4.0.0"` / `flutter: ">=3.47.0"` so that its lockfile and manifest would not disagree. Verify it reads that way; if it still says `>=3.0.0` / `>=3.10.0`, apply the bump here.
 
-```yaml
-environment:
-  sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.10.0"
-```
-
-with:
-
-```yaml
-environment:
-  sdk: ">=3.13.0 <4.0.0"
-  flutter: ">=3.47.0"
-```
+Also loosen whatever constraint `dart fix` wrote for `material_ui` to `^1.4.0`, matching the package (see Task 3 for why `^1.0.0` is wrong), then re-run `flutter pub get`.
 
 - [ ] **Step 4: Resolve and analyze**
 
@@ -1388,8 +1435,6 @@ cd example && flutter pub get && flutter analyze
 ```
 
 Expected: `No issues found!`
-
-If `dart fix` pinned `material_ui` to an exact or minor-tight constraint, loosen it to `material_ui: ^1.0.0` to match the package, then re-run `flutter pub get`.
 
 - [ ] **Step 4a: Apply the tall-style reformat to the example, in its own commit**
 
@@ -1463,8 +1508,11 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.1.0]`:
 
 ### Breaking (tooling only)
 
-- Minimum **Flutter 3.47** / **Dart 3.13**, raised from Flutter 3.10 / Dart 3.0. This is `material_ui` 1.x's own floor, and Dart has no optional dependencies, so supporting both Material implementations requires it. Projects on older Flutter keep resolving to `1.1.0`; no public API was removed or changed.
+- Minimum **Flutter 3.47** / **Dart 3.13**, raised from Flutter 3.10 / Dart 3.0. This matches `material_ui` 1.4.0's own floor, and Dart has no optional dependencies, so supporting both Material implementations requires it. Projects on older Flutter keep resolving to `1.1.0`; no public API was removed or changed.
+- flutter_dsl now depends on [`material_ui`](https://pub.dev/packages/material_ui) (`^1.4.0`), which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20` into the dependency graph. **If your app pins `intl: ^0.19`, version solving will fail** — move to `intl: ^0.20` before upgrading.
 ```
+
+Do not write "material_ui 1.x" anywhere: 1.0.0–1.3.x declare a *lower* floor (`sdk ^3.12.0` / `flutter >=3.44.0`), so the claim would be false. Say "material_ui 1.4.0" or "material_ui 1.4.0+".
 
 - [ ] **Step 3: Update the README installation block**
 
@@ -1497,7 +1545,8 @@ In `README.md`, insert immediately above `## ✨ What's new in v1.1`:
 
 - **Flutter 3.50 / `material_ui` ready.** Flutter 3.50 deprecated `package:flutter/material.dart` in favor of the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. The theme-aware text extensions now read your theme from **either** implementation, so `'Hi'.bodyLarge(context)` keeps picking up your real `textTheme` whether or not you have run `dart fix --apply --code=migrate_design_widgets`. You do **not** need `MaterialUiCompatibilityBridge` for flutter_dsl.
 - Apps still themed by the in-framework Material library get a one-time debug notice; that path is removed in v2.0.
-- Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.x's own floor. Older projects stay on `^1.1.0`.
+- Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.4.0's own floor. Older projects stay on `^1.1.0`.
+- New dependency: `material_ui ^1.4.0`, which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20`. Apps pinned to `intl ^0.19` must move to `^0.20` to upgrade.
 
 ---
 ```
@@ -1599,13 +1648,33 @@ Run: `cd example && dart format --output=none --show=changed lib`
 
 Expected: `0 changed`, from Task 7's reformat.
 
-- [ ] **Step 5: Review the complete diff**
+- [ ] **Step 5: Measure what the new dependency actually costs (best effort)**
+
+The package's pitch is that it is lightweight, and this plan knowingly added a hard dependency on a 26 MB source package. Tree shaking should discard nearly all of it, but the resolver statically references `modern.Theme.of(context)` → `ThemeData` → `Typography` / `TextTheme` / `ColorScheme` and their defaults, so some of that graph is retained — including `material_ui`'s bundled `ink_sparkle.frag` shader asset. Measure rather than assume:
+
+```bash
+cd example && flutter build apk --release --analyze-size
+```
+
+Compare against the same command on `master`. Record the delta in the **Decision record** above.
+
+This is best-effort: it needs a working Android toolchain, and `--analyze-size` also works for `ios`/`macos`/`linux`/`windows` if that is what is configured locally. If no target can build, say so plainly in the final report rather than silently skipping — an unmeasured cost should be visible as unmeasured, not absent.
+
+- [ ] **Step 6: Check what the published archive would actually contain**
+
+`.pubignore` replaces `.gitignore` for the publish archive, and it does **not** mirror `.gitignore`'s `/pubspec.lock` entry — so the regenerated root lockfile may now ship to consumers.
+
+Run: `flutter pub publish --dry-run`
+
+Read its file list, not just the warning count. Confirm the archive excludes `docs/` (Task 8 added that) and decide whether `pubspec.lock` belongs in it — for a library it does not, so add `pubspec.lock` to `.pubignore` if the dry run lists it.
+
+- [ ] **Step 7: Review the complete diff**
 
 Run: `git diff master --stat`
 
-Expected: changes confined to the files listed in **File Structure**. Nothing unexpected.
+Expected: changes confined to the files listed in **File Structure**, plus the two mechanical reformat commits (Tasks 3 and 7) and `.git-blame-ignore-revs`. Nothing else.
 
-- [ ] **Step 6: Decide how to integrate**
+- [ ] **Step 8: Decide how to integrate**
 
 REQUIRED SUB-SKILL: Use superpowers:finishing-a-development-branch.
 
@@ -1653,5 +1722,15 @@ The Task 1 quality review surfaced two hardening gaps that are now folded in rat
 2. The guard covered only `package:flutter/material.dart`. Since `package:material_ui` is **not** deprecated, the analyzer would never flag a stray import of it, so the "v2.0 is a one-file edit" property could have eroded silently. Task 4 Step 6 now confines `material_ui` with the same mechanism, and Task 9 greps for both.
 
 Two further review suggestions were considered and **rejected**: re-linking `.box(...)` as a dartdoc reference (extension-method link resolution is dartdoc-version-sensitive; a broken link is worse than backticks) and replacing the remaining `Colors.*` references in doc samples and `@Deprecated` messages (those are consumer-facing samples, and consumers do have `Colors` in scope).
+
+**Post-review amendments (applied after Task 3's reviews)**
+
+Task 3 surfaced two errors in this plan and one missing disclosure:
+
+3. The plan claimed the SDK-floor bump leaves `dart format` output unchanged. It does not — see the "Correction" section above for the root cause (a pre-verification that skipped `pub get`, leaving a stale language version in `package_config.json`). Tasks 3 and 7 now reformat in dedicated commits, and `.git-blame-ignore-revs` keeps those commits out of blame.
+4. The plan specified `material_ui: ^1.0.0`, but 1.0.0–1.3.x declare a *lower* SDK floor than this package now does, so the constraint admitted four never-compiled versions and made the pubspec comment false. Corrected to `^1.4.0`, with a `flutter pub downgrade` step added to Tasks 3 and 6 so a declared floor is proven rather than asserted — the check whose absence let the wrong constraint through.
+5. Nothing disclosed that the package had *gained a dependency at all*. The `intl ^0.20` transitive is the one upgrade path that fails loudly (apps pinned to `intl ^0.19` cannot solve), so Task 8 now states the new dependency and that hazard in both the CHANGELOG and the README.
+
+Also added at review suggestion: a best-effort binary-size measurement in Task 9, so the dependency's real cost is recorded rather than assumed, and a fourth rejected alternative in the Decision record (companion package + registration hook) so a future maintainer need not re-derive it.
 
 **Known gap, out of scope:** this repo has no CI. Every verification in this plan is a local run by whoever executes it, so the new guard tests only guard when someone remembers to run them. A minimal workflow running `flutter analyze && flutter test` would be worth more to a published package than any single item here — recommended as a follow-up, not part of this plan.
