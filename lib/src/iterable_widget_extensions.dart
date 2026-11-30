@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Extension on `Iterable<Widget>` to convert into Row or Column with DSL-style syntax.
 extension IterableWidgetExtensions on Iterable<Widget> {

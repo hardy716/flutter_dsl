@@ -1,3 +1,19 @@
+## [1.2.0]
+
+### Breaking (tooling only)
+
+- Minimum **Flutter 3.47** / **Dart 3.13**, raised from Flutter 3.10 / Dart 3.0. This matches `material_ui` 1.4.0's own floor, and Dart has no optional dependencies, so supporting both Material implementations requires it. Projects on older Flutter keep resolving to `1.1.0`; no public API was removed or changed.
+- flutter_dsl now depends on [`material_ui`](https://pub.dev/packages/material_ui) (`^1.4.0`), which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20.2` into the dependency graph (plus `clock` and `path` transitively). **If your app pins `intl: ^0.19.0`, version solving will fail** — run `flutter pub add intl:^0.20.3` before upgrading.
+
+### Changed
+
+- **Flutter 3.50 `material_ui` support.** Flutter 3.50 deprecated the in-framework `package:flutter/material.dart` in favor of the standalone [`package:material_ui`](https://pub.dev/packages/material_ui), and Dart treats the two packages' `Theme` types as unrelated. The theme-aware text extensions (`'Hi'.bodyLarge(context)` and friends) now resolve styles from **whichever** Material implementation your app uses, so migrated and unmigrated apps both get their real theme instead of silently falling back to default typography. No API changed; no call site needs editing; no `MaterialUiCompatibilityBridge` is required for flutter_dsl.
+- Every `lib/` file now imports `package:flutter/widgets.dart` instead of the Material/Cupertino libraries; the one Material *value* that appeared in a public signature (`Colors.black` as a default parameter) was replaced by its value-identical literal. Both deprecated design libraries are now confined to a single file (`lib/src/theme/material_theme_resolver.dart`), enforced by a test.
+
+### Deprecated
+
+- Reading the ambient theme from the in-framework `package:flutter/material.dart` still works, but prints a one-time debug-build notice and is **removed in v2.0**. Migrate with `flutter pub add material_ui` followed by `dart fix --apply --code=migrate_design_widgets`. Release builds are unaffected.
+
 ## [1.1.0]
 
 ### Added

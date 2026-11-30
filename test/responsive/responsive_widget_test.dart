@@ -33,25 +33,24 @@ class _CaptureStatefulState extends ResponsiveState<_CaptureStateful> {
 }
 
 Widget _wrap(Size size, Widget child) => MediaQuery(
-      data: MediaQueryData(size: size),
-      child: Directionality(textDirection: TextDirection.ltr, child: child),
-    );
+  data: MediaQueryData(size: size),
+  child: Directionality(textDirection: TextDirection.ltr, child: child),
+);
 
 void main() {
-  testWidgets('resolves ScreenSize, falling back to material3 when no scope',
-      (tester) async {
+  testWidgets('resolves ScreenSize, falling back to material3 when no scope', (
+    tester,
+  ) async {
     ScreenSize? observed;
     await tester.pumpWidget(
-      _wrap(
-        const Size(900, 600),
-        _Capture(onSize: (s) => observed = s),
-      ),
+      _wrap(const Size(900, 600), _Capture(onSize: (s) => observed = s)),
     );
     expect(observed, ScreenSize.expanded);
   });
 
-  testWidgets('inherits the ambient ResponsiveScope instead of overriding it',
-      (tester) async {
+  testWidgets('inherits the ambient ResponsiveScope instead of overriding it', (
+    tester,
+  ) async {
     ScreenSize? observed;
     await tester.pumpWidget(
       _wrap(
@@ -67,8 +66,9 @@ void main() {
     expect(observed, ScreenSize.medium);
   });
 
-  testWidgets('ResponsiveStatelessWidget honors custom breakpoints',
-      (tester) async {
+  testWidgets('ResponsiveStatelessWidget honors custom breakpoints', (
+    tester,
+  ) async {
     ScreenSize? observed;
     await tester.pumpWidget(
       _wrap(
@@ -82,15 +82,17 @@ void main() {
     expect(observed, ScreenSize.medium);
   });
 
-  testWidgets('ResponsiveStatefulWidget resolves ScreenSize from scope/fallback',
-      (tester) async {
-    ScreenSize? observed;
-    await tester.pumpWidget(
-      _wrap(
-        const Size(1300, 800),
-        _CaptureStateful(onSize: (s) => observed = s),
-      ),
-    );
-    expect(observed, ScreenSize.large);
-  });
+  testWidgets(
+    'ResponsiveStatefulWidget resolves ScreenSize from scope/fallback',
+    (tester) async {
+      ScreenSize? observed;
+      await tester.pumpWidget(
+        _wrap(
+          const Size(1300, 800),
+          _CaptureStateful(onSize: (s) => observed = s),
+        ),
+      );
+      expect(observed, ScreenSize.large);
+    },
+  );
 }

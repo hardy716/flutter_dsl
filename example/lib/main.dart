@@ -5,7 +5,7 @@
 // produced it. Resize the window to see responsive features react; toggle the
 // switches on the Conditional tab to exercise transform-based helpers.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 
 void main() {
@@ -32,7 +32,9 @@ void _registerShowcaseComponents() {
   DesignSystemCatalog.register(
     name: 'Tag',
     category: 'feedback',
-    builder: (context) => 'Tag'.labelSmall(context).box(
+    builder: (context) => 'Tag'
+        .labelSmall(context)
+        .box(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           color: Colors.teal.shade100,
           radius: 8,
@@ -122,11 +124,11 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return [
-      title.titleMedium(context).fontWeight(FontWeight.w700),
-      description.bodySmall(context).textColor(
-            Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-    ]
+          title.titleMedium(context).fontWeight(FontWeight.w700),
+          description
+              .bodySmall(context)
+              .textColor(Theme.of(context).colorScheme.onSurfaceVariant),
+        ]
         .column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2)
         .paddingOnly(top: 20, bottom: 8, left: 4, right: 4);
   }
@@ -141,10 +143,7 @@ class _DemoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      child: [
-        child,
-        if (code != null) _CodeBlock(code: code!),
-      ]
+      child: [child, if (code != null) _CodeBlock(code: code!)]
           .column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12)
           .paddingAll(16),
     );
@@ -159,18 +158,20 @@ class _CodeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: SelectableText(
-        code,
-        style: const TextStyle(
-          fontFamily: 'monospace',
-          fontSize: 12,
-          height: 1.5,
-        ),
-      )
-          .paddingAll(12)
-          .backgroundColor(
-              Theme.of(context).colorScheme.surfaceContainerHighest)
-          .rounded(8),
+      child:
+          SelectableText(
+                code,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  height: 1.5,
+                ),
+              )
+              .paddingAll(12)
+              .backgroundColor(
+                Theme.of(context).colorScheme.surfaceContainerHighest,
+              )
+              .rounded(8),
     );
   }
 }
@@ -231,8 +232,7 @@ class _ResponsiveTab extends StatelessWidget {
         ),
         const _SectionHeader(
           title: 'v1.1.0 · design tokens + .box + responsive',
-          description:
-              'A single .box() driven by DesignTokensScope and Responsive.value — resize to watch the token-based padding adapt.',
+          description: 'A single .box() driven by DesignTokensScope and Responsive.value — resize to watch the token-based padding adapt.',
         ),
         Builder(
           builder: (context) {
@@ -244,7 +244,8 @@ class _ResponsiveTab extends StatelessWidget {
               desktop: t.space.xl,
             );
             return _DemoCard(
-              code: 'final t = DesignTokensScope.of(context);\n'
+              code:
+                  'final t = DesignTokensScope.of(context);\n'
                   'content.box(\n'
                   '  padding: EdgeInsets.all(Responsive.value(context,\n'
                   '    mobile: t.space.sm, tablet: t.space.lg, desktop: t.space.xl)),\n'
@@ -261,11 +262,11 @@ class _ResponsiveTab extends StatelessWidget {
         ),
         const _SectionHeader(
           title: 'ResponsiveBuilder',
-          description:
-              'Picks a builder per ScreenSize with desktop → tablet → mobile fallback.',
+          description: 'Picks a builder per ScreenSize with desktop → tablet → mobile fallback.',
         ),
         _DemoCard(
-          code: 'ResponsiveBuilder(\n'
+          code:
+              'ResponsiveBuilder(\n'
               '  mobile:  (_) => MobileLayout(),\n'
               '  tablet:  (_) => TabletLayout(),\n'
               '  desktop: (_) => DesktopLayout(),\n'
@@ -276,13 +277,14 @@ class _ResponsiveTab extends StatelessWidget {
             tablet: (_) =>
                 const _LabeledBox(label: 'tablet layout', color: Colors.blue),
             desktop: (_) => const _LabeledBox(
-                label: 'desktop layout', color: Colors.purple),
+              label: 'desktop layout',
+              color: Colors.purple,
+            ),
           ),
         ),
         const _SectionHeader(
           title: 'Responsive.value<T>',
-          description:
-              'Picks any value (here padding) per screen size — no wrapper widget added.',
+          description: 'Picks any value (here padding) per screen size — no wrapper widget added.',
         ),
         Builder(
           builder: (ctx) {
@@ -293,7 +295,8 @@ class _ResponsiveTab extends StatelessWidget {
               desktop: 32.0,
             );
             return _DemoCard(
-              code: 'Responsive.value(context,\n'
+              code:
+                  'Responsive.value(context,\n'
                   '  mobile: 8.0, tablet: 16.0, desktop: 32.0,\n'
                   ')',
               child: 'padding = ${padding.toInt()}px'
@@ -306,11 +309,11 @@ class _ResponsiveTab extends StatelessWidget {
         ),
         const _SectionHeader(
           title: 'Responsive.when + isMobile/Tablet/Desktop',
-          description:
-              'Context-aware widget picker and screen-size flags. Zero wrappers.',
+          description: 'Context-aware widget picker and screen-size flags. Zero wrappers.',
         ),
         _DemoCard(
-          code: 'Responsive.isMobile(context)\n'
+          code:
+              'Responsive.isMobile(context)\n'
               'Responsive.when(\n'
               '  context,\n'
               '  mobile: …, tablet: …, desktop: …,\n'
@@ -322,11 +325,17 @@ class _ResponsiveTab extends StatelessWidget {
             const Spacing(h: 8),
             Responsive.when(
               context,
-              mobile:
-                  const Icon(Icons.smartphone, size: 48, color: Colors.green),
+              mobile: const Icon(
+                Icons.smartphone,
+                size: 48,
+                color: Colors.green,
+              ),
               tablet: const Icon(Icons.tablet, size: 48, color: Colors.blue),
-              desktop: const Icon(Icons.desktop_windows,
-                  size: 48, color: Colors.purple),
+              desktop: const Icon(
+                Icons.desktop_windows,
+                size: 48,
+                color: Colors.purple,
+              ),
             ),
           ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
         ),
@@ -335,7 +344,8 @@ class _ResponsiveTab extends StatelessWidget {
           description: 'Chainable transforms applied only on matching size.',
         ),
         _DemoCard(
-          code: 'widget\n'
+          code:
+              'widget\n'
               '  .onMobile((w) => w.paddingAll(16))\n'
               '  .onDesktop((w) => w.constrained(maxWidth: 320))',
           child: 'I transform per size'
@@ -351,7 +361,8 @@ class _ResponsiveTab extends StatelessWidget {
           description: 'Shrink to SizedBox.shrink on matching size.',
         ),
         _DemoCard(
-          code: 'widget.hideOnMobile()\n'
+          code:
+              'widget.hideOnMobile()\n'
               'widget.hideOnTablet()\n'
               'widget.hideOnDesktop()',
           child: [
@@ -376,7 +387,8 @@ class _ResponsiveTab extends StatelessWidget {
               'Pick a wrap function per size in a single chained call.',
         ),
         _DemoCard(
-          code: 'widget.responsive(\n'
+          code:
+              'widget.responsive(\n'
               '  mobile:  (w) => w.backgroundColor(green),\n'
               '  tablet:  (w) => w.backgroundColor(blue),\n'
               '  desktop: (w) => w.backgroundColor(purple),\n'
@@ -401,22 +413,25 @@ class _ResponsiveTab extends StatelessWidget {
             final data = ResponsiveScope.dataOf(ctx);
             return _DemoCard(
               code: 'final data = ResponsiveScope.dataOf(context);',
-              child: [
-                'size: ${data.size.name}'.bodyMedium(ctx),
-                'width: ${data.width.toInt()}px'.bodyMedium(ctx),
-                'breakpoints: ${data.breakpoints}'.bodyMedium(ctx),
-              ].column(
-                  crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
+              child:
+                  [
+                    'size: ${data.size.name}'.bodyMedium(ctx),
+                    'width: ${data.width.toInt()}px'.bodyMedium(ctx),
+                    'breakpoints: ${data.breakpoints}'.bodyMedium(ctx),
+                  ].column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                  ),
             );
           },
         ),
         const _SectionHeader(
           title: 'Marker annotations',
-          description:
-              'Documentation markers (no runtime effect). Pair @ResponsiveView with the base class for resolution; set breakpoints once on the app-level ResponsiveScope.',
+          description: 'Documentation markers (no runtime effect). Pair @ResponsiveView with the base class for resolution; set breakpoints once on the app-level ResponsiveScope.',
         ),
         _DemoCard(
-          code: '@ResponsiveView()\n'
+          code:
+              '@ResponsiveView()\n'
               "@DesignSystemComponent(name: 'ShowcasePage')\n"
               'class ShowcasePage extends ResponsiveStatelessWidget {\n'
               '  …\n'
@@ -467,40 +482,46 @@ class _StylingTab extends StatelessWidget {
       children: [
         const _SectionHeader(
           title: '.box(...) — many decorations, one node',
-          description:
-              'Collapses padding + color + radius + border + shadow into a single Container instead of a wrapper per property.',
+          description: 'Collapses padding + color + radius + border + shadow into a single Container instead of a wrapper per property.',
         ),
         _DemoCard(
-          code: 'content.box(padding: EdgeInsets.all(12), color: surface,\n'
+          code:
+              'content.box(padding: EdgeInsets.all(12), color: surface,\n'
               '  radius: 12, border: Border.all(color: outline))',
           child: [
-            'one .box() node'.bodyMedium(context).box(
+            'one .box() node'
+                .bodyMedium(context)
+                .box(
                   padding: const EdgeInsets.all(12),
                   color: Theme.of(context).colorScheme.primaryContainer,
                   radius: 12,
-                  border:
-                      Border.all(color: Theme.of(context).colorScheme.outline),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
-            'with shadow'.bodyMedium(context).box(
-              padding: const EdgeInsets.all(12),
-              color: Theme.of(context).colorScheme.surface,
-              radius: 12,
-              boxShadow: const [
-                BoxShadow(
-                    blurRadius: 8,
-                    color: Colors.black26,
-                    offset: Offset(0, 2)),
-              ],
-            ),
+            'with shadow'
+                .bodyMedium(context)
+                .box(
+                  padding: const EdgeInsets.all(12),
+                  color: Theme.of(context).colorScheme.surface,
+                  radius: 12,
+                  boxShadow: const [
+                    BoxShadow(
+                      blurRadius: 8,
+                      color: Colors.black26,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
           ].row(spacing: 8, mainAxisAlignment: MainAxisAlignment.start),
         ),
         const _SectionHeader(
           title: 'DesignSystemCatalog — component inventory',
-          description:
-              'Opt-in runtime registry that pairs with @DesignSystemComponent to build in-app galleries (no codegen).',
+          description: 'Opt-in runtime registry that pairs with @DesignSystemComponent to build in-app galleries (no codegen).',
         ),
         _DemoCard(
-          code: 'DesignSystemCatalog.register(name: ..., builder: ...);\n'
+          code:
+              'DesignSystemCatalog.register(name: ..., builder: ...);\n'
               'for (final e in DesignSystemCatalog.entries) Gallery(e);',
           child: [
             '${DesignSystemCatalog.entries.length} components registered'
@@ -517,7 +538,8 @@ class _StylingTab extends StatelessWidget {
           description: 'Wrap in Padding without nesting.',
         ),
         _DemoCard(
-          code: 'widget.paddingAll(16)\n'
+          code:
+              'widget.paddingAll(16)\n'
               'widget.paddingSymmetric(horizontal: 24, vertical: 4)\n'
               'widget.paddingOnly(left: 32, top: 8)',
           child: [
@@ -557,33 +579,36 @@ class _StylingTab extends StatelessWidget {
           description: 'Wrap in Center or Align(Alignment).',
         ),
         _DemoCard(
-          code: 'widget.center()\n'
+          code:
+              'widget.center()\n'
               'widget.align(Alignment.bottomRight)',
           child: SizedBox(
             height: 100,
-            child: Stack(children: [
-              'centered'
-                  .bodyMedium(context)
-                  .paddingAll(6)
-                  .backgroundColor(Colors.amber.shade100)
-                  .rounded(4)
-                  .center(),
-              'bottom right'
-                  .bodySmall(context)
-                  .paddingAll(6)
-                  .backgroundColor(Colors.green.shade100)
-                  .rounded(4)
-                  .align(Alignment.bottomRight),
-            ]),
+            child: Stack(
+              children: [
+                'centered'
+                    .bodyMedium(context)
+                    .paddingAll(6)
+                    .backgroundColor(Colors.amber.shade100)
+                    .rounded(4)
+                    .center(),
+                'bottom right'
+                    .bodySmall(context)
+                    .paddingAll(6)
+                    .backgroundColor(Colors.green.shade100)
+                    .rounded(4)
+                    .align(Alignment.bottomRight),
+              ],
+            ),
           ),
         ),
         const _SectionHeader(
           title: 'Sizing chain',
-          description:
-              '.size / .width / .height / .square / .constrained / .aspectRatio — compact wrappers for SizedBox / ConstrainedBox / AspectRatio.',
+          description: '.size / .width / .height / .square / .constrained / .aspectRatio — compact wrappers for SizedBox / ConstrainedBox / AspectRatio.',
         ),
         _DemoCard(
-          code: 'widget.square(48)\n'
+          code:
+              'widget.square(48)\n'
               'widget.size(80, 48)\n'
               'widget.aspectRatio(2).width(96)\n'
               'widget.constrained(maxWidth: 200)',
@@ -647,7 +672,8 @@ class _TextTab extends StatelessWidget {
               'String → Text using Theme.textTheme.* — no manual TextStyle.',
         ),
         _DemoCard(
-          code: "'Title'.headlineLarge(context)\n"
+          code:
+              "'Title'.headlineLarge(context)\n"
               "'Body'.bodyMedium(context)\n"
               '// 12 methods: headline*/title*/body*/label* × Large/Medium/Small',
           child: [
@@ -667,11 +693,11 @@ class _TextTab extends StatelessWidget {
         ),
         const _SectionHeader(
           title: '.fontSize / .fontWeight / .textColor',
-          description:
-              'Chained TextStyle merges on top of a theme token. Original style fields are preserved.',
+          description: 'Chained TextStyle merges on top of a theme token. Original style fields are preserved.',
         ),
         _DemoCard(
-          code: "'Hello, World'.titleLarge(context)\n"
+          code:
+              "'Hello, World'.titleLarge(context)\n"
               '  .fontSize(36)\n'
               '  .fontWeight(FontWeight.w800)\n'
               '  .textColor(Theme.colorScheme.primary)',
@@ -686,7 +712,8 @@ class _TextTab extends StatelessWidget {
           description: 'More TextStyle deltas chainable on a Text.',
         ),
         _DemoCard(
-          code: 'text.italic()\n'
+          code:
+              'text.italic()\n'
               'text.underline()\n'
               'text.letterSpacing(4)\n'
               'text.lineHeight(2)',
@@ -744,18 +771,19 @@ class _ConditionalTabState extends State<_ConditionalTab> {
                 .bodyLarge(context)
                 .paddingAll(12)
                 .backgroundColor(
-                    Theme.of(context).colorScheme.tertiaryContainer)
+                  Theme.of(context).colorScheme.tertiaryContainer,
+                )
                 .rounded(8)
                 .visible(isVisible),
           ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8),
         ),
         const _SectionHeader(
           title: '.onTrue / .onFalse',
-          description:
-              'Apply a transform only when the condition matches. Returns original otherwise.',
+          description: 'Apply a transform only when the condition matches. Returns original otherwise.',
         ),
         _DemoCard(
-          code: 'card\n'
+          code:
+              'card\n'
               '  .onTrue(isHighlighted,\n'
               '    (w) => w.backgroundColor(Colors.yellow))\n'
               '  .onFalse(isHighlighted,\n'
@@ -789,7 +817,8 @@ class _ConditionalTabState extends State<_ConditionalTab> {
               'First true case wins. Falls through to original if none match.',
         ),
         _DemoCard(
-          code: 'card.when({\n'
+          code:
+              'card.when({\n'
               '  isError:   (w) => w.backgroundColor(Colors.red.shade100),\n'
               '  isWarning: (w) => w.backgroundColor(Colors.orange.shade100),\n'
               '})',
@@ -806,14 +835,18 @@ class _ConditionalTabState extends State<_ConditionalTab> {
               contentPadding: EdgeInsets.zero,
               onChanged: (v) => setState(() => isWarning = v),
             ),
-            'level: ${isError ? 'error' : isWarning ? 'warning' : 'normal'}'
+            'level: ${isError
+                    ? 'error'
+                    : isWarning
+                    ? 'warning'
+                    : 'normal'}'
                 .bodyLarge(context)
                 .paddingAll(16)
                 .rounded(12)
                 .when({
-              isError: (w) => w.backgroundColor(Colors.red.shade100),
-              isWarning: (w) => w.backgroundColor(Colors.orange.shade100),
-            }),
+                  isError: (w) => w.backgroundColor(Colors.red.shade100),
+                  isWarning: (w) => w.backgroundColor(Colors.orange.shade100),
+                }),
           ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
         ),
         const _SectionHeader(
@@ -821,7 +854,8 @@ class _ConditionalTabState extends State<_ConditionalTab> {
           description: 'Value-dispatched widget switch with optional orElse.',
         ),
         _DemoCard(
-          code: 'WhenWidget<Status>(\n'
+          code:
+              'WhenWidget<Status>(\n'
               '  value: status,\n'
               '  cases: {\n'
               '    Status.ready:   () => Icon(Icons.check_circle),\n'
@@ -855,20 +889,17 @@ class _ConditionalTabState extends State<_ConditionalTab> {
               value: status,
               cases: {
                 _Status.ready: () => const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 48,
-                    ),
+                  Icons.check_circle,
+                  color: Colors.green,
+                  size: 48,
+                ),
                 _Status.loading: () => const SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: CircularProgressIndicator(),
-                    ),
-                _Status.error: () => const Icon(
-                      Icons.error,
-                      color: Colors.red,
-                      size: 48,
-                    ),
+                  width: 48,
+                  height: 48,
+                  child: CircularProgressIndicator(),
+                ),
+                _Status.error: () =>
+                    const Icon(Icons.error, color: Colors.red, size: 48),
               },
             ).center(),
           ].column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16),
@@ -894,11 +925,11 @@ class _LayoutTab extends StatelessWidget {
       children: [
         const _SectionHeader(
           title: 'Spacing widget',
-          description:
-              'Fixed gap between siblings. Factories: square / horizontal / vertical / none.',
+          description: 'Fixed gap between siblings. Factories: square / horizontal / vertical / none.',
         ),
         _DemoCard(
-          code: 'Spacing(w: 16)        // horizontal gap\n'
+          code:
+              'Spacing(w: 16)        // horizontal gap\n'
               'Spacing(h: 16)        // vertical gap\n'
               'Spacing.square(24)\n'
               'Spacing.none()',
@@ -919,11 +950,11 @@ class _LayoutTab extends StatelessWidget {
         ),
         const _SectionHeader(
           title: 'Iterable<Widget>.row / .column',
-          description:
-              'Build a Row/Column from a list with a built-in `spacing` parameter.',
+          description: 'Build a Row/Column from a list with a built-in `spacing` parameter.',
         ),
         _DemoCard(
-          code: '[a, b, c].row(spacing: 8)\n'
+          code:
+              '[a, b, c].row(spacing: 8)\n'
               '[a, b, c].column(spacing: 4, crossAxisAlignment: …)',
           child: [
             [
@@ -944,7 +975,8 @@ class _LayoutTab extends StatelessWidget {
           description: 'Children claim available space inside a Row/Column.',
         ),
         _DemoCard(
-          code: '[\n'
+          code:
+              '[\n'
               '  a.expanded(),\n'
               '  b.flex(2),\n'
               '  c.expanded(),\n'

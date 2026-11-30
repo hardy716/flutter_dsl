@@ -61,8 +61,8 @@ class ResponsiveScope extends StatelessWidget {
   /// Returns the current [ScreenSize]. Falls back to [MediaQuery] + Material 3
   /// breakpoints when no [ResponsiveScope] exists in the tree.
   static ScreenSize of(BuildContext context) {
-    final data =
-        context.dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
+    final data = context
+        .dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
     if (data != null) return data.size;
     return Breakpoints.resolve(
       MediaQuery.sizeOf(context).width,
@@ -72,16 +72,16 @@ class ResponsiveScope extends StatelessWidget {
 
   /// Like [of] but returns `null` when no [ResponsiveScope] is present.
   static ScreenSize? maybeOf(BuildContext context) {
-    final data =
-        context.dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
+    final data = context
+        .dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
     return data?.size;
   }
 
   /// Returns the full [ResponsiveData] (size + width + breakpoints).
   /// Uses [MediaQuery] + Material 3 fallback when no scope is present.
   static ResponsiveData dataOf(BuildContext context) {
-    final data =
-        context.dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
+    final data = context
+        .dependOnInheritedWidgetOfExactType<_ResponsiveScopeData>();
     if (data != null) {
       return ResponsiveData(data.size, data.width, data.breakpoints);
     }

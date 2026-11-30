@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Provides chainable extension methods for `Widget` to write Flutter UI in a more declarative and readable way.
 extension WidgetExtensions on Widget {
@@ -17,8 +17,10 @@ extension WidgetExtensions on Widget {
   /// ```
   Widget paddingSymmetric({double horizontal = 0, double vertical = 0}) =>
       Padding(
-        padding:
-            EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontal,
+          vertical: vertical,
+        ),
         child: this,
       );
 
@@ -32,12 +34,15 @@ extension WidgetExtensions on Widget {
     double top = 0,
     double right = 0,
     double bottom = 0,
-  }) =>
-      Padding(
-        padding:
-            EdgeInsets.only(left: left, top: top, right: right, bottom: bottom),
-        child: this,
-      );
+  }) => Padding(
+    padding: EdgeInsets.only(
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+    ),
+    child: this,
+  );
 
   /// Wraps the widget in a [Center] widget.
   ///
@@ -78,8 +83,8 @@ extension WidgetExtensions on Widget {
 
   /// Paints a solid background color behind the widget using a [ColoredBox].
   ///
-  /// For richer surfaces (gradients, borders, shadows) compose a
-  /// [DecoratedBox] or [Material] directly.
+  /// For richer surfaces (gradients, borders, shadows) use `.box(...)` or
+  /// compose a [DecoratedBox] directly.
   Widget backgroundColor(Color color) => ColoredBox(color: color, child: this);
 
   /// Wraps the widget in a [GestureDetector] to handle tap events.
@@ -90,6 +95,5 @@ extension WidgetExtensions on Widget {
   Widget onTap(
     VoidCallback onTap, {
     HitTestBehavior behavior = HitTestBehavior.opaque,
-  }) =>
-      GestureDetector(onTap: onTap, behavior: behavior, child: this);
+  }) => GestureDetector(onTap: onTap, behavior: behavior, child: this);
 }

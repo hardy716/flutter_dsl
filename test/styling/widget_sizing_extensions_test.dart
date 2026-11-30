@@ -32,12 +32,8 @@ void main() {
   });
 
   test('.constrained applies BoxConstraints', () {
-    final c = const Text('x').constrained(
-      minWidth: 10,
-      maxWidth: 100,
-      minHeight: 20,
-      maxHeight: 50,
-    );
+    final c = const Text('x')
+        .constrained(minWidth: 10, maxWidth: 100, minHeight: 20, maxHeight: 50);
     expect(c, isA<ConstrainedBox>());
     final box = c as ConstrainedBox;
     expect(box.constraints.minWidth, 10);

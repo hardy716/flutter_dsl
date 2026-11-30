@@ -1,9 +1,13 @@
+analyzer:
+  exclude:
+    - build/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
   rules:
     - prefer_const_constructors
     - prefer_const_literals_to_create_immutables
+    - prefer_single_quotes
     - use_super_parameters
     - require_trailing_commas
 

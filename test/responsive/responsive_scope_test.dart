@@ -29,8 +29,9 @@ void main() {
       expect(captured, ScreenSize.expanded);
     });
 
-    testWidgets('falls back to MediaQuery + material3 when not wrapped',
-        (tester) async {
+    testWidgets('falls back to MediaQuery + material3 when not wrapped', (
+      tester,
+    ) async {
       late ScreenSize captured;
       await tester.pumpWidget(
         _wrap(

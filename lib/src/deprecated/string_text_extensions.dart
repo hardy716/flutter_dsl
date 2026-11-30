@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Deprecated `String → Text` helpers that bypass the design-system tokens.
 ///
@@ -11,6 +11,8 @@ extension DeprecatedStringTextExtensions on String {
   /// ```dart
   /// 'Hello'.text(fontSize: 16, color: Colors.blue);
   /// ```
+  ///
+  /// [color] defaults to opaque black.
   @Deprecated(
     'Deprecated in v1.0. Prefer theme tokens with chained styling, e.g. '
     "'Hello'.bodyLarge(context).fontSize(16).textColor(Colors.blue). "
@@ -19,7 +21,7 @@ extension DeprecatedStringTextExtensions on String {
   Text text({
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.normal,
-    Color color = Colors.black,
+    Color color = const Color(0xFF000000),
     TextAlign textAlign = TextAlign.start,
     int? maxLines,
     TextOverflow? overflow,

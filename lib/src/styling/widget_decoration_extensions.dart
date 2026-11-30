@@ -37,7 +37,8 @@ extension WidgetDecorationExtensions on Widget {
   }) {
     final resolvedRadius =
         borderRadius ?? (radius != null ? BorderRadius.circular(radius) : null);
-    final hasDecoration = color != null ||
+    final hasDecoration =
+        color != null ||
         gradient != null ||
         border != null ||
         resolvedRadius != null ||

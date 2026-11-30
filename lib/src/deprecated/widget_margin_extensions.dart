@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Deprecated margin helpers extracted from the original `WidgetExtensions`.
 /// These wrap the widget in a [Container] just to apply a margin, which is
@@ -23,8 +23,10 @@ extension DeprecatedWidgetMarginExtensions on Widget {
   )
   Widget marginSymmetric({double horizontal = 0, double vertical = 0}) =>
       Container(
-        margin:
-            EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
+        margin: EdgeInsets.symmetric(
+          horizontal: horizontal,
+          vertical: vertical,
+        ),
         child: this,
       );
 
@@ -38,10 +40,8 @@ extension DeprecatedWidgetMarginExtensions on Widget {
     double top = 0,
     double right = 0,
     double bottom = 0,
-  }) =>
-      Container(
-        margin:
-            EdgeInsets.only(left: left, top: top, right: right, bottom: bottom),
-        child: this,
-      );
+  }) => Container(
+    margin: EdgeInsets.only(left: left, top: top, right: right, bottom: bottom),
+    child: this,
+  );
 }

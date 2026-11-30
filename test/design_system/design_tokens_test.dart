@@ -24,8 +24,9 @@ void main() {
     );
   });
 
-  testWidgets('of falls back to defaults when no scope is present',
-      (tester) async {
+  testWidgets('of falls back to defaults when no scope is present', (
+    tester,
+  ) async {
     DesignTokens? seen;
     await tester.pumpWidget(
       Builder(

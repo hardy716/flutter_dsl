@@ -36,6 +36,15 @@ The other showcase tabs at a glance:
 
 ---
 
+## ✨ What's new in v1.2
+
+- **Flutter 3.50 / `material_ui` ready.** Flutter 3.50 deprecated `package:flutter/material.dart` in favor of the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. The theme-aware text extensions — `'Hi'.bodyLarge(context)` and friends, the **only** flutter_dsl APIs that read the ambient theme — now read it from **either** implementation, whether or not you have run `flutter pub add material_ui && dart fix --apply --code=migrate_design_widgets`. You do **not** need `MaterialUiCompatibilityBridge` for flutter_dsl.
+- Apps still themed by the in-framework Material library get a one-time debug notice (a `debugPrint` log line, not an exception — it never fails a build or a test); that path is removed in v2.0.
+- Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.4.0's own floor. Older projects stay on `^1.1.0`.
+- New dependency: `material_ui ^1.4.0`, which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20.2` (plus `clock` and `path` transitively). **Apps pinned to `intl: ^0.19.0` must upgrade it first** — run `flutter pub add intl:^0.20.3`.
+
+---
+
 ## ✨ What's new in v1.1
 
 - **`.box(...)`** — apply padding + color/gradient + border + corner radius + shadow in a **single** `Container`, instead of chaining a wrapper per property.
@@ -64,12 +73,14 @@ v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI help
 
 ```yaml
 dependencies:
-  flutter_dsl: ^1.1.0
+  flutter_dsl: ^1.2.0
 ```
 
 ```dart
 import 'package:flutter_dsl/flutter_dsl.dart';
 ```
+
+**Requires Flutter 3.47+ / Dart 3.13+.** On older Flutter, use `flutter_dsl: ^1.1.0`.
 
 ---
 
@@ -263,6 +274,25 @@ WhenWidget<Status>(
 | (transform on condition)                     | `widget.onTrue(cond, (w) => w.backgroundColor(Colors.yellow))` |
 
 Deprecated 0.1.x APIs are still functional and marked with `@Deprecated`. They will be removed in **v2.0**.
+
+### Flutter 3.50: `material.dart` → `material_ui`
+
+flutter_dsl 1.2.0 supports both, so nothing is urgent. When you are ready:
+
+```bash
+flutter pub add material_ui
+dart fix --apply --code=migrate_design_widgets
+```
+
+Until you do, flutter_dsl prints a one-time debug notice. Support for the in-framework Material library is removed in **v2.0**.
+
+### What v2.0 removes
+
+One list, so you can plan in a single read:
+
+- Support for reading themes from the in-framework `package:flutter/material.dart` (deprecated in 1.2.0).
+- The 0.1.x APIs under `@Deprecated` — `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop` and the `ifTrue` / `ifFalse` family.
+- The `breakpoints` parameter on `@ResponsiveView(...)` and on the `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` constructors — configure them once on the app-level `ResponsiveScope`.
 
 ---
 

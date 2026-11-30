@@ -3,12 +3,12 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Size size, Widget child) => MediaQuery(
-      data: MediaQueryData(size: size),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(child: child),
-      ),
-    );
+  data: MediaQueryData(size: size),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: ResponsiveScope(child: child),
+  ),
+);
 
 void main() {
   group('ResponsiveBuilder primary branches', () {
@@ -56,8 +56,9 @@ void main() {
   });
 
   group('ResponsiveBuilder fallback chain', () {
-    testWidgets('desktop falls back to tablet when desktop is absent',
-        (tester) async {
+    testWidgets('desktop falls back to tablet when desktop is absent', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const Size(1400, 800),
@@ -71,8 +72,9 @@ void main() {
       expect(find.byKey(const Key('t')), findsOneWidget);
     });
 
-    testWidgets('desktop falls back to mobile when desktop and tablet absent',
-        (tester) async {
+    testWidgets('desktop falls back to mobile when desktop and tablet absent', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const Size(1400, 800),
@@ -85,8 +87,9 @@ void main() {
       expect(find.byKey(const Key('m')), findsOneWidget);
     });
 
-    testWidgets('tablet falls back to mobile when tablet is absent',
-        (tester) async {
+    testWidgets('tablet falls back to mobile when tablet is absent', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const Size(800, 600),
