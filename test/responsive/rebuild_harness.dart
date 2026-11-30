@@ -1,18 +1,28 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Varies one `MediaQuery` dimension via `setState` while keeping the consumer
-/// subtree the **same widget instance** across frames.
+/// Varies one `MediaQuery` dimension via `setState` while keeping [child] the
+/// **same widget instance** across frames.
 ///
-/// This matters far more than it looks. Pumping a fresh tree with
-/// `tester.pumpWidget` on every frame constructs new widget instances, so
-/// `Element.updateChild`'s identity fast path never fires and
-/// `ComponentElement.update` calls `rebuild(force: true)` — every consumer
+/// This matters far more than it looks, and it bit this helper twice.
+///
+/// Pumping a fresh tree with `tester.pumpWidget` on every frame constructs new
+/// widget instances, so `Element.updateChild`'s identity fast path never fires
+/// and `ComponentElement.update` calls `rebuild(force: true)` — every consumer
 /// rebuilds regardless of any `InheritedWidget` notification. A rebuild count
 /// taken that way measures tree reconciliation, not notification, and cannot
 /// tell a perfect `InheritedModel` from a plain `InheritedWidget`. Proven by
 /// running that shape against `MediaQuery.sizeOf` itself with an unchanged
 /// width: five pumps, five rebuilds.
+///
+/// The second instance of the same mistake: an earlier version of this helper
+/// took a `wrap` callback and invoked it inside `build`, so the *wrapper* was
+/// reconstructed every frame and force-rebuilt for the same reason, even
+/// though the consumer beneath it was held fixed. That made a wrapper's own
+/// build count unobservable — it read 4 whether it depended on the width or
+/// the whole size. Everything the count is meant to observe must therefore be
+/// constructed **once**, outside any `build` method, which is why this widget
+/// now takes a single finished [child].
 ///
 /// Always include [noDependencyRebuildCount] as a sanity row in any suite that
 /// uses this: if a consumer with no dependency at all rebuilds, the harness is
@@ -20,23 +30,20 @@ import 'package:flutter_test/flutter_test.dart';
 class RebuildHarness extends StatefulWidget {
   const RebuildHarness({
     super.key,
-    required this.child,
-    required this.wrap,
     required this.start,
     this.vary = RebuildAxis.width,
+    required this.child,
   });
-
-  /// Must be constructed **once** by the caller, outside any build method.
-  final Widget child;
-
-  /// Wraps [child] in whatever publisher is under test.
-  final Widget Function(Widget child) wrap;
 
   /// The initial value of the varied dimension.
   final double start;
 
   /// Which dimension changes.
   final RebuildAxis vary;
+
+  /// The whole subtree under test, publishers included. Must be constructed
+  /// **once** by the caller, outside any build method.
+  final Widget child;
 
   @override
   State<RebuildHarness> createState() => RebuildHarnessState();
@@ -61,15 +68,16 @@ class RebuildHarnessState extends State<RebuildHarness> {
     ),
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: widget.wrap(widget.child),
+      child: widget.child,
     ),
   );
 }
 
 /// Counts how many times a consumer rebuilds over [frames] one-pixel changes.
 ///
-/// [consumer] is called **once** to build the subtree; it receives a callback
-/// to invoke inside its own `build`.
+/// Both [wrap] and [consumer] are invoked **once**, before the first pump, so
+/// every widget whose builds are being counted is the same instance on every
+/// frame. See [RebuildHarness] for why that is the whole ballgame.
 Future<int> countRebuilds(
   WidgetTester tester, {
   required Widget Function(Widget child) wrap,
@@ -80,16 +88,10 @@ Future<int> countRebuilds(
 }) async {
   var builds = 0;
   final key = GlobalKey<RebuildHarnessState>();
-  final child = consumer(() => builds++);
+  final tree = wrap(consumer(() => builds++));
 
   await tester.pumpWidget(
-    RebuildHarness(
-      key: key,
-      wrap: wrap,
-      start: start,
-      vary: vary,
-      child: child,
-    ),
+    RebuildHarness(key: key, start: start, vary: vary, child: tree),
   );
   final base = builds;
 

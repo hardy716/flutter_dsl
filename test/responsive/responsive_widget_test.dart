@@ -2,97 +2,101 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Capture extends ResponsiveStatelessWidget {
-  final void Function(ScreenSize) onSize;
-  // Exercises the deprecated per-widget `breakpoints` param to verify it still
-  // works (back-compat). The recommended path is an app-level ResponsiveScope.
-  // ignore: deprecated_member_use_from_same_package
-  const _Capture({required this.onSize, super.breakpoints});
+import 'rebuild_harness.dart';
+
+class _Stateless extends ResponsiveStatelessWidget {
+  const _Stateless(this.onBuild);
+  final void Function(WindowSize) onBuild;
 
   @override
-  Widget buildResponsive(BuildContext context, ScreenSize size) {
-    onSize(size);
-    return const SizedBox.shrink();
+  Widget buildResponsive(BuildContext context, WindowSize size) {
+    onBuild(size);
+    return const SizedBox();
   }
 }
 
-class _CaptureStateful extends ResponsiveStatefulWidget {
-  final void Function(ScreenSize) onSize;
-  const _CaptureStateful({required this.onSize});
+class _Stateful extends ResponsiveStatefulWidget {
+  const _Stateful(this.onBuild);
+  final void Function(WindowSize) onBuild;
 
   @override
-  State<_CaptureStateful> createState() => _CaptureStatefulState();
+  State<_Stateful> createState() => _StatefulState();
 }
 
-class _CaptureStatefulState extends ResponsiveState<_CaptureStateful> {
+class _StatefulState extends ResponsiveState<_Stateful> {
   @override
-  Widget buildResponsive(BuildContext context, ScreenSize size) {
-    widget.onSize(size);
-    return const SizedBox.shrink();
+  Widget buildResponsive(BuildContext context, WindowSize size) {
+    widget.onBuild(size);
+    return const SizedBox();
   }
 }
 
-Widget _wrap(Size size, Widget child) => MediaQuery(
-  data: MediaQueryData(size: size),
-  child: Directionality(textDirection: TextDirection.ltr, child: child),
-);
+Widget _at(double width, Widget child, {List<double>? breakpoints}) =>
+    MediaQuery(
+      data: MediaQueryData(size: Size(width, 900)),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: ResponsiveScope(
+          breakpoints: breakpoints ?? WindowSizeBreakpoints.material3,
+          child: child,
+        ),
+      ),
+    );
 
 void main() {
-  testWidgets('resolves ScreenSize, falling back to material3 when no scope', (
+  testWidgets('ResponsiveStatelessWidget receives the ambient class', (
     tester,
   ) async {
-    ScreenSize? observed;
-    await tester.pumpWidget(
-      _wrap(const Size(900, 600), _Capture(onSize: (s) => observed = s)),
-    );
-    expect(observed, ScreenSize.expanded);
+    late WindowSize seen;
+    await tester.pumpWidget(_at(1000, _Stateless((s) => seen = s)));
+    expect(seen, WindowSize.expanded);
   });
 
-  testWidgets('inherits the ambient ResponsiveScope instead of overriding it', (
+  testWidgets('ResponsiveStatefulWidget receives the ambient class', (
     tester,
   ) async {
-    ScreenSize? observed;
+    late WindowSize seen;
+    await tester.pumpWidget(_at(1400, _Stateful((s) => seen = s)));
+    expect(seen, WindowSize.large);
+  });
+
+  testWidgets('both honour the scope breakpoints, not Material 3 defaults', (
+    tester,
+  ) async {
+    late WindowSize stateless;
+    late WindowSize stateful;
+
     await tester.pumpWidget(
-      _wrap(
-        const Size(500, 800),
-        ResponsiveScope(
-          breakpoints: const [400, 800, 1200, 1600],
-          child: _Capture(onSize: (s) => observed = s),
+      _at(
+        700,
+        Column(
+          children: [
+            _Stateless((s) => stateless = s),
+            _Stateful((s) => stateful = s),
+          ],
         ),
+        breakpoints: const <double>[900, 1200, 1500, 1800],
       ),
     );
-    // With the ambient [400, 800, ...] scope, 500px resolves to medium.
-    // The previous (buggy) behavior created its own material3 scope => compact.
-    expect(observed, ScreenSize.medium);
+
+    expect(stateless, WindowSize.compact);
+    expect(stateful, WindowSize.compact);
   });
 
-  testWidgets('ResponsiveStatelessWidget honors custom breakpoints', (
+  testWidgets('a resize within one class does not rebuild them', (
     tester,
   ) async {
-    ScreenSize? observed;
-    await tester.pumpWidget(
-      _wrap(
-        const Size(500, 800),
-        _Capture(
-          onSize: (s) => observed = s,
-          breakpoints: const [400, 800, 1200, 1600],
-        ),
-      ),
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => _Stateless((_) => onBuild()),
+      start: 700,
     );
-    expect(observed, ScreenSize.medium);
-  });
 
-  testWidgets(
-    'ResponsiveStatefulWidget resolves ScreenSize from scope/fallback',
-    (tester) async {
-      ScreenSize? observed;
-      await tester.pumpWidget(
-        _wrap(
-          const Size(1300, 800),
-          _CaptureStateful(onSize: (s) => observed = s),
-        ),
-      );
-      expect(observed, ScreenSize.large);
-    },
-  );
+    expect(
+      rebuilds,
+      0,
+      reason: 'the base class must inherit the class-only dependency',
+    );
+  });
 }

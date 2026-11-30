@@ -31,9 +31,6 @@ export 'src/responsive/screen_size.dart';
 export 'src/responsive/breakpoints.dart';
 export 'src/responsive/responsive_scope.dart';
 export 'src/responsive/responsive_widget.dart';
-export 'src/responsive/responsive_builder.dart';
-export 'src/responsive/responsive_extensions.dart';
-export 'src/responsive/responsive_helpers.dart';
 
 // Styling extensions.
 export 'src/styling/widget_sizing_extensions.dart';

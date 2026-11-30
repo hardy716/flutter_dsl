@@ -1,117 +1,52 @@
 import 'package:flutter/widgets.dart';
 
-import 'breakpoints.dart';
-import 'responsive_scope.dart';
-import 'screen_size.dart';
+import 'responsive_model.dart';
+import 'window_size.dart';
 
-/// Base class that turns the declarative [`@ResponsiveView`](ResponsiveView)
-/// marker into actual runtime behavior.
+/// A [StatelessWidget] handed the ambient [WindowSize].
 ///
-/// Subclasses implement [buildResponsive] instead of `build`. The base class
-/// resolves the current [ScreenSize] from the nearest [ResponsiveScope] and
-/// forwards it to the builder.
-///
-/// Configure breakpoints **once** at the app level via a single
-/// [ResponsiveScope] (typically in `MaterialApp.builder`); every responsive
-/// widget below it then shares the same configuration. Mark the view with
-/// `@ResponsiveView()` for readability/tooling — the marker has no runtime
-/// effect on its own.
+/// Breakpoints are configured once on the enclosing `ResponsiveScope` — there
+/// is deliberately no per-widget override, because two sources of truth for
+/// the same thresholds is how layouts start disagreeing with each other.
 ///
 /// ```dart
-/// MaterialApp(
-///   builder: (context, child) =>
-///       ResponsiveScope(breakpoints: const [400, 800, 1200, 1600], child: child!),
-///   home: const Dashboard(),
-/// );
-///
-/// @ResponsiveView()
-/// class Dashboard extends ResponsiveStatelessWidget {
-///   const Dashboard({super.key});
+/// class HomeScreen extends ResponsiveStatelessWidget {
+///   const HomeScreen({super.key});
 ///
 ///   @override
-///   Widget buildResponsive(BuildContext context, ScreenSize size) {
-///     return size.isMobile ? const _MobileDashboard() : const _WideDashboard();
-///   }
+///   Widget buildResponsive(BuildContext context, WindowSize size) =>
+///       switch (size) {
+///         WindowSize.compact || WindowSize.medium => const _OnePane(),
+///         _ => const _TwoPane(),
+///       };
 /// }
 /// ```
 abstract class ResponsiveStatelessWidget extends StatelessWidget {
-  /// Breakpoints used to wrap this subtree in a [ResponsiveScope].
-  final List<int> breakpoints;
+  /// Creates a responsive widget.
+  const ResponsiveStatelessWidget({super.key});
 
-  /// Creates a responsive stateless widget.
-  ///
-  /// Prefer configuring breakpoints once on the app-level [ResponsiveScope]
-  /// instead of per widget.
-  const ResponsiveStatelessWidget({
-    super.key,
-    @Deprecated(
-      'Configure breakpoints once on the app-level ResponsiveScope (single '
-      'source of truth). Passing them here is a deprecated per-widget override '
-      'and will be removed in 2.0.',
-    )
-    this.breakpoints = Breakpoints.material3,
-  });
-
-  /// Build the subtree given the current [ScreenSize].
-  Widget buildResponsive(BuildContext context, ScreenSize size);
+  /// Builds with the resolved [size].
+  Widget buildResponsive(BuildContext context, WindowSize size);
 
   @override
-  Widget build(BuildContext context) {
-    // Default: resolve from the ambient ResponsiveScope (single source of
-    // truth) without overriding it. Only the deprecated per-widget override
-    // still wraps the subtree in its own scope.
-    if (identical(breakpoints, Breakpoints.material3)) {
-      return buildResponsive(context, ResponsiveScope.of(context));
-    }
-    return ResponsiveScope(
-      breakpoints: breakpoints,
-      child: Builder(
-        builder: (ctx) => buildResponsive(ctx, ResponsiveScope.of(ctx)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      buildResponsive(context, ResponsiveModel.windowSizeOf(context));
 }
 
-/// Stateful counterpart of [ResponsiveStatelessWidget]. Pair with
-/// [ResponsiveState] in the subclass.
+/// A [StatefulWidget] whose [ResponsiveState] is handed the ambient
+/// [WindowSize]. See [ResponsiveStatelessWidget] for the breakpoint rule.
 abstract class ResponsiveStatefulWidget extends StatefulWidget {
-  /// Breakpoints used to wrap this subtree in a [ResponsiveScope].
-  final List<int> breakpoints;
-
   /// Creates a responsive stateful widget.
-  ///
-  /// Prefer configuring breakpoints once on the app-level [ResponsiveScope]
-  /// instead of per widget.
-  const ResponsiveStatefulWidget({
-    super.key,
-    @Deprecated(
-      'Configure breakpoints once on the app-level ResponsiveScope (single '
-      'source of truth). Passing them here is a deprecated per-widget override '
-      'and will be removed in 2.0.',
-    )
-    this.breakpoints = Breakpoints.material3,
-  });
+  const ResponsiveStatefulWidget({super.key});
 }
 
-/// Base [State] for [ResponsiveStatefulWidget] subclasses. Implement
-/// [buildResponsive] instead of `build`; it resolves the current [ScreenSize]
-/// from the ambient [ResponsiveScope] (falling back to [MediaQuery] +
-/// Material 3 breakpoints when none is present).
+/// The [State] for a [ResponsiveStatefulWidget].
 abstract class ResponsiveState<T extends ResponsiveStatefulWidget>
     extends State<T> {
-  /// Build the subtree given the current [ScreenSize].
-  Widget buildResponsive(BuildContext context, ScreenSize size);
+  /// Builds with the resolved [size].
+  Widget buildResponsive(BuildContext context, WindowSize size);
 
   @override
-  Widget build(BuildContext context) {
-    if (identical(widget.breakpoints, Breakpoints.material3)) {
-      return buildResponsive(context, ResponsiveScope.of(context));
-    }
-    return ResponsiveScope(
-      breakpoints: widget.breakpoints,
-      child: Builder(
-        builder: (ctx) => buildResponsive(ctx, ResponsiveScope.of(ctx)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      buildResponsive(context, ResponsiveModel.windowSizeOf(context));
 }
