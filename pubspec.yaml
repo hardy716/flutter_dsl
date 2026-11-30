@@ -12,10 +12,12 @@ topics:
   - extension
   - widget
 
-# Floors are set by material_ui 1.x (sdk ^3.13.0, flutter >=3.47.0), which
-# flutter_dsl needs in order to read the ambient Material theme on both sides
-# of the Flutter 3.50 material_ui split. Consumers on older Flutter keep
-# resolving to flutter_dsl 1.1.0.
+# Floors match material_ui 1.4.0, the release that raised its own minimum to
+# Dart 3.13 / Flutter 3.47. flutter_dsl needs material_ui to read the ambient
+# Material theme on both sides of the Flutter 3.50 material_ui split, and Dart
+# has no optional dependencies — so the floor cannot be opt-in. Consumers on
+# older Flutter keep resolving to the newest flutter_dsl release that still
+# supports their SDK.
 environment:
   sdk: ">=3.13.0 <4.0.0"
   flutter: ">=3.47.0"
@@ -23,7 +25,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.0.0
+  material_ui: ^1.4.0 # Used only by lib/src/theme/material_theme_resolver.dart.
   meta: ^1.10.0
 
 dev_dependencies:
