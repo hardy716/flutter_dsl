@@ -51,7 +51,7 @@ The usual plugin pattern — migrate, keep the old path working, warn that it go
 - flutter_dsl's **public API exposes zero Material types.** Every signature uses `String`, `BuildContext`, `Widget`, `Text`, `TextStyle`, `Color` — all shared between the two packages (`material_ui` re-exports `package:flutter/widgets.dart`). The official guide's "treat this as a major version bump" advice exists because of Material types *in public API signatures*; that trigger does not apply to this package.
 - Therefore the migration changes **no API and no behavior** for existing consumers, and a minor bump is correct.
 - **Unavoidable cost:** importing `material_ui` makes it a hard dependency, and from 1.4.0 onward its own constraints are `flutter: ">=3.47.0"` / `sdk: ^3.13.0` (1.0.0–1.3.x declared the lower `flutter: ">=3.44.0"` / `sdk: ^3.12.0`). Dart has no optional or conditional package dependencies, so the floor must rise from `flutter: ">=3.10.0"` / `sdk: ">=3.0.0"`. This is a *soft* break: pub keeps resolving Flutter 3.10–3.46 users to `1.1.0` rather than erroring.
-- **One upgrade path fails loudly, not softly.** `material_ui` pulls `intl ^0.20`, and the Flutter 3.50 SDK's `flutter_localizations` pins `intl ^0.20.3`. An app that depends directly on `intl ^0.19` — a common pin, since 0.19 → 0.20 broke date/number formatting APIs — gets a hard version-solving failure when offered `flutter_dsl 1.2.0`. Task 8 discloses this in both the CHANGELOG and the README; it is the one consequence a consumer cannot discover by just upgrading.
+- **One upgrade path fails loudly, not softly.** `material_ui` pulls `intl ^0.20.2`, and the Flutter 3.50 SDK's `flutter_localizations` pins `intl ^0.20.3`. An app that depends directly on `intl ^0.19.0` — a common pin, since 0.19 → 0.20 broke date/number formatting APIs — gets a hard version-solving failure when offered `flutter_dsl 1.2.0`. Task 8 discloses this in both the CHANGELOG and the README; it is the one consequence a consumer cannot discover by just upgrading.
 
 **Why not the alternatives:**
 
@@ -1827,10 +1827,31 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.1.0]`:
 ### Breaking (tooling only)
 
 - Minimum **Flutter 3.47** / **Dart 3.13**, raised from Flutter 3.10 / Dart 3.0. This matches `material_ui` 1.4.0's own floor, and Dart has no optional dependencies, so supporting both Material implementations requires it. Projects on older Flutter keep resolving to `1.1.0`; no public API was removed or changed.
-- flutter_dsl now depends on [`material_ui`](https://pub.dev/packages/material_ui) (`^1.4.0`), which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20` into the dependency graph. **If your app pins `intl: ^0.19`, version solving will fail** — move to `intl: ^0.20` before upgrading.
+- flutter_dsl now depends on [`material_ui`](https://pub.dev/packages/material_ui) (`^1.4.0`), which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20.2` into the dependency graph (plus `clock` and `path` transitively). **If your app pins `intl: ^0.19.0`, version solving will fail** — run `flutter pub add intl:^0.20.3` before upgrading.
 ```
 
 Do not write "material_ui 1.x" anywhere: 1.0.0–1.3.x declare a *lower* floor (`sdk ^3.12.0` / `flutter >=3.44.0`), so the claim would be false. Say "material_ui 1.4.0" or "material_ui 1.4.0+".
+
+**Caret constraints need a full `major.minor.patch`.** `intl: ^0.19` and `intl: ^0.20` are *invalid pubspec syntax* — `dart pub get` rejects them at parse time with `Expected version number after "^"`. An earlier draft of this plan used that notation, which meant the release notes warned about a state no app can be in and offered a remedy that would not load. Write `^0.19.0` / `^0.20.2`, and prefer a copy-pasteable `flutter pub add intl:^0.20.3` over a bare constraint.
+
+**Advise the two-command migration, not just `dart fix`.** `dart fix --apply --code=migrate_design_widgets` also applies the `missing_dependency` fix, which writes `material_ui: any` into the consumer's pubspec — unpinned, penalized by pub.dev's scoring, and open to a future `material_ui 2.0`. `flutter pub add material_ui` first yields a caret pin. This applies to the CHANGELOG, the README, **and** the runtime notice string in the resolver.
+
+**Lead the entry with the breaking change.** The `1.0.0` entry leads with `### BREAKING CHANGES`; put `### Breaking (tooling only)` at the top of `## [1.2.0]` too, so the SDK-floor jump — the one thing that will annoy people — comes before the good news.
+
+**Also state, in the README's v1.2 section:** that the theme-aware text extensions are the *only* APIs reading the ambient theme (so a reader can rule out the styling chains, responsive helpers and design tokens without guessing), and that the legacy notice is a `debugPrint` log line rather than an exception — it fails no build and no test.
+
+**And consolidate v2.0's removals into one list**, at the end of the README's Migration Guide. Its scope is otherwise spread across three places and nobody can plan from that. Verify the list against the repo rather than from memory — the gap family is four methods (`gapRight` / `gapLeft` / `gapBottom` / `gapTop`), not two:
+
+```markdown
+### What v2.0 removes
+
+One list, so you can plan in a single read:
+
+- Support for reading themes from the in-framework `package:flutter/material.dart` (deprecated in 1.2.0).
+- The 0.1.x APIs under `@Deprecated` — `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop`, and the `ifTrue` / `ifFalse` family.
+- The `breakpoints` parameter on `@ResponsiveView(...)` and on the `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` constructors — configure them once on the app-level `ResponsiveScope`.
+```
+
 
 - [ ] **Step 3: Update the README installation block**
 
@@ -1864,7 +1885,7 @@ In `README.md`, insert immediately above `## ✨ What's new in v1.1`:
 - **Flutter 3.50 / `material_ui` ready.** Flutter 3.50 deprecated `package:flutter/material.dart` in favor of the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. The theme-aware text extensions now read your theme from **either** implementation, so `'Hi'.bodyLarge(context)` keeps picking up your real `textTheme` whether or not you have run `dart fix --apply --code=migrate_design_widgets`. You do **not** need `MaterialUiCompatibilityBridge` for flutter_dsl.
 - Apps still themed by the in-framework Material library get a one-time debug notice; that path is removed in v2.0.
 - Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.4.0's own floor. Older projects stay on `^1.1.0`.
-- New dependency: `material_ui ^1.4.0`, which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20`. Apps pinned to `intl ^0.19` must move to `^0.20` to upgrade.
+- New dependency: `material_ui ^1.4.0`, which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20.2` (plus `clock` and `path` transitively). Apps pinned to `intl ^0.19.0` must run `flutter pub add intl:^0.20.3` to upgrade.
 
 ---
 ```
@@ -2057,7 +2078,7 @@ Task 3 surfaced two errors in this plan and one missing disclosure:
 
 3. The plan claimed the SDK-floor bump leaves `dart format` output unchanged. It does not — see the "Correction" section above for the root cause (a pre-verification that skipped `pub get`, leaving a stale language version in `package_config.json`). Tasks 3 and 7 now reformat in dedicated commits, and `.git-blame-ignore-revs` keeps those commits out of blame.
 4. The plan specified `material_ui: ^1.0.0`, but 1.0.0–1.3.x declare a *lower* SDK floor than this package now does, so the constraint admitted four never-compiled versions and made the pubspec comment false. Corrected to `^1.4.0`, with a `flutter pub downgrade` step added to Tasks 3 and 6 so a declared floor is proven rather than asserted — the check whose absence let the wrong constraint through.
-5. Nothing disclosed that the package had *gained a dependency at all*. The `intl ^0.20` transitive is the one upgrade path that fails loudly (apps pinned to `intl ^0.19` cannot solve), so Task 8 now states the new dependency and that hazard in both the CHANGELOG and the README.
+5. Nothing disclosed that the package had *gained a dependency at all*. The `intl ^0.20.2` transitive is the one upgrade path that fails loudly (apps pinned to `intl ^0.19.0` cannot solve), so Task 8 now states the new dependency and that hazard in both the CHANGELOG and the README.
 
 Also added at review suggestion: a best-effort binary-size measurement in Task 9, so the dependency's real cost is recorded rather than assumed, and a fourth rejected alternative in the Decision record (companion package + registration hook) so a future maintainer need not re-derive it.
 
