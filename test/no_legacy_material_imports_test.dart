@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// the single file v2.0 edits to drop legacy support.
 const _allowedLegacyMaterialImports = <String>{
   'lib/src/theme/material_theme_resolver.dart',
-  // Removed in Task 6, once this file reads styles through the resolver.
-  'lib/src/text_extensions.dart',
 };
 
 /// The in-framework design libraries Flutter 3.50 deprecated in favor of
