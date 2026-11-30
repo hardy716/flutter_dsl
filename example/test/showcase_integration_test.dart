@@ -189,6 +189,41 @@ void main() {
     }
   });
 
+  group('Responsive.bucket answers per class', () {
+    // The card maps each class to a column count and draws that many boxes.
+    const columns = <String, int>{
+      'compact': 1,
+      'medium': 2,
+      'expanded': 3,
+      'large': 4,
+      'extraLarge': 6,
+    };
+
+    for (final (width, cls) in _cases) {
+      testWidgets('$cls -> ${columns[cls]} columns', (tester) async {
+        await _pumpApp(tester, width);
+        expect(find.text('columns = ${columns[cls]}'), findsOneWidget);
+        for (final other in columns.values.toSet()) {
+          if (other == columns[cls]) continue;
+          expect(find.text('columns = $other'), findsNothing);
+        }
+      });
+    }
+  });
+
+  testWidgets('custom breakpoints reclassify the same slot', (tester) async {
+    // Two identical 500dp slots, one on Material 3 thresholds and one on a
+    // tighter scale. 500dp is below Material 3's 600dp first boundary, and
+    // above the custom scale's second (450dp), so the same width must land in
+    // two different classes side by side.
+    await _pumpApp(tester, 1400);
+
+    expect(find.text('500dp slot is compact'), findsOneWidget);
+    expect(find.text('500dp slot is expanded'), findsOneWidget);
+    // And neither follows the window, which is `large` here.
+    expect(find.text('500dp slot is large'), findsNothing);
+  });
+
   testWidgets('the live counters diverge inside one class', (tester) async {
     await _pumpApp(tester, 700);
     final before = _tallies(tester);

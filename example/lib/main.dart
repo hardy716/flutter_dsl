@@ -483,6 +483,63 @@ class _ResponsiveTab extends StatelessWidget {
           ),
         ),
         const _SectionHeader(
+          title: 'Responsive.bucket<T>',
+          description:
+              'Requires an answer for every class, so the compiler refuses a '
+              'half-finished decision. A switch on context.windowSize is '
+              'equally exhaustive and equally idiomatic; this form exists '
+              'because named parameters read better inside a widget tree.',
+        ),
+        Builder(
+          builder: (context) {
+            final columns = Responsive.bucket<int>(
+              context,
+              compact: () => 1,
+              medium: () => 2,
+              expanded: () => 3,
+              large: () => 4,
+              extraLarge: () => 6,
+            );
+            return _DemoCard(
+              code:
+                  'Responsive.bucket<int>(context,\n'
+                  '  compact: () => 1, medium: () => 2, expanded: () => 3,\n'
+                  '  large: () => 4, extraLarge: () => 6,\n'
+                  ')',
+              child:
+                  [
+                    'columns = $columns'.bodyMedium(context),
+                    [
+                      for (var i = 0; i < columns; i++)
+                        ColoredBox(color: Theme.of(context).colorScheme.primary)
+                            .square(28),
+                    ].row(spacing: 8),
+                  ].column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                  ),
+            );
+          },
+        ),
+        const _SectionHeader(
+          title: 'Breakpoints of your own',
+          description:
+              'Thresholds are List<double> in 2.0, so a bare '
+              'const [600, 840, 1200, 1600] is a List<int> and will not '
+              'compile. Set them once on the app-level ResponsiveScope; '
+              'ConstraintScope takes the same parameter, which is what lets '
+              'the two identical 500dp slots below classify on different '
+              'scales.',
+        ),
+        const _DemoCard(
+          code:
+              'ResponsiveScope(\n'
+              '  breakpoints: const [600.0, 840.0, 1200.0, 1600.0],\n'
+              '  child: child!,\n'
+              ')',
+          child: _CustomBreakpointsDemo(),
+        ),
+        const _SectionHeader(
           title: 'context.windowSize / context.windowWidth',
           description:
               'Direct readouts. windowSize depends on the class, so it does '
@@ -1110,6 +1167,60 @@ class _LayoutTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The same 500dp slot classified on two different threshold scales.
+///
+/// 500dp is `compact` under Material 3 (below the 600dp boundary) and
+/// `expanded` under the tighter custom scale, which is the point: the class a
+/// widget sees is a function of the thresholds in force, not a fixed property
+/// of its width.
+class _CustomBreakpointsDemo extends StatelessWidget {
+  const _CustomBreakpointsDemo();
+
+  /// Deliberately tighter than Material 3 so the contrast is visible.
+  static const _tighter = <double>[300, 450, 700, 900];
+
+  @override
+  // Fixed-width slots in a scrolling row, for the same reason as
+  // _SlotAwareDemo: the comparison has to hold at any window size.
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _slot(context, 'material3', WindowSizeBreakpoints.material3),
+        const SizedBox(width: 12),
+        _slot(context, 'custom', _tighter),
+      ],
+    ),
+  );
+
+  static Widget _slot(
+    BuildContext context,
+    String label,
+    List<double> breakpoints,
+  ) => SizedBox(
+    width: 500,
+    child: ConstraintScope(
+      breakpoints: breakpoints,
+      builder: (context) =>
+          [
+                '$label: $breakpoints'
+                    .labelSmall(context)
+                    .textColor(Theme.of(context).colorScheme.onSurfaceVariant),
+                '500dp slot is ${context.windowSize.name}'
+                    .titleSmall(context)
+                    .fontWeight(FontWeight.w700),
+              ]
+              .column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2)
+              .box(
+                padding: const EdgeInsets.all(12),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                radius: 10,
+              ),
+    ),
+  );
 }
 
 /// Two live build counters: one depending on the window **class**, one on the

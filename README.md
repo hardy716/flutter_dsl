@@ -184,6 +184,25 @@ SizedBox(
 | `Responsive.value<T>(context, {compact, medium?, expanded?, large?, extraLarge?})` | Picks a value per class, cascading down to the nearest class you supplied. Adds no widget nodes. |
 | `Responsive.widget(context, {compact, medium?, …})` | The same, for widgets. Takes builders, so only the selected branch is ever constructed. |
 | `Responsive.bucket<T>(context, {compact, medium, expanded, large, extraLarge})` | Requires an answer for all five classes. |
+| `WindowSizeBreakpoints.resolve(width, [thresholds])` | Width → `WindowSize`, with no widgets involved. `WindowSizeBreakpoints.material3` is the default `[600, 840, 1200, 1600]`. |
+| `ResponsiveModel.windowSizeOf` / `.widthOf` / `.breakpointsOf` | The typed lookups behind the context getters. `breakpointsOf` is the only way to read the thresholds in force. |
+| `ResponsiveModel` / `ResponsiveAspect` | Public for the rare case: publishing a size from elsewhere (a golden, a test), or subscribing to one aspect directly. `ResponsiveScope` and `ConstraintScope` are what you normally want. |
+
+#### Setting your own breakpoints
+
+Once, on the scope. Note the type: thresholds are **`List<double>`** in 2.0, so a bare `const [600, 840, 1200, 1600]` is a `List<int>` and will not compile.
+
+```dart
+MaterialApp(
+  builder: (context, child) => ResponsiveScope(
+    breakpoints: const [600.0, 840.0, 1200.0, 1600.0],
+    child: child!,
+  ),
+  home: const DashboardPage(),
+);
+```
+
+Four strictly ascending values, asserted in debug. They are the lower bounds of `medium`, `expanded`, `large` and `extraLarge`; anything below the first is `compact`. `ConstraintScope` takes the same parameter, so one slot can classify on its own scale.
 
 Chainable transforms (extensions on `Widget`):
 
