@@ -85,7 +85,9 @@ The reason is not convenience. The central defect is that the DSL's vocabulary t
 
 ## Scope note
 
-This is a large plan — 16 tasks — because a `2.0.0` is one release and its parts are entangled (the barrel, the responsive files, and the example all change together). It is sequenced so **the analyzer is clean and the suite is green at every task boundary**, and so the riskiest work (the `InheritedModel` rewrite, Task 5) lands early with its regression tests close behind.
+This is a large plan — 16 tasks — because a `2.0.0` is one release and its parts are entangled (the barrel, the responsive files, and the example all change together). It is sequenced so **`flutter analyze lib test` is clean and the suite is green at every task boundary**, and so the riskiest work (the `InheritedModel` rewrite, Task 5) lands early with its regression tests close behind.
+
+That promise covers `lib` and `test` only, and it forced a correction to the task boundaries. **Dart compiles the whole import graph**, so a broken file reached only through a barrel `export` still fails *every* test that imports the barrel — an earlier draft split the scope replacement from the removal of its consumers and would have left the suite unrunnable for five consecutive tasks, which is not TDD. Deleting a widely-exported symbol is therefore atomic with retiring whatever depended on it. The one thing that *can* stay red across tasks is `example/`: it is a separate package, so the root `flutter test` never compiles it.
 
 Phase 0 is prerequisite work on a *different* branch: two real defects found in the `1.2.0` release candidate must land before that branch merges, because they are both user-facing errors in a published package.
 
@@ -973,11 +975,21 @@ having a WindowSize at all. Same mechanism MediaQuery itself uses."
 
 ---
 
-## Task 6: `ResponsiveScope` — publishing from the app window
+## Task 6: `ResponsiveScope` — publishing from the app window, and retiring the old consumers
 
 **Files:**
-- Create: `lib/src/responsive/responsive_scope.dart` (replacing the current file wholesale)
-- Test: `test/responsive/responsive_scope_test.dart` (replacing the current file wholesale)
+- Replace wholesale: `lib/src/responsive/responsive_scope.dart`
+- Replace wholesale: `test/responsive/responsive_scope_test.dart`
+- Replace wholesale: `lib/src/responsive/responsive_widget.dart` — ported, not deleted: it is public API that survives into 2.0. Loses the per-widget `breakpoints` parameter, already `@Deprecated` for duplicating the scope's configuration.
+- Replace wholesale: `test/responsive/responsive_widget_test.dart`
+- Delete: `lib/src/responsive/responsive_helpers.dart`, `responsive_builder.dart`, `responsive_extensions.dart` and their three tests
+- Modify: `lib/flutter_dsl.dart` — remove those three exports
+
+**Why the deletions belong here and not in Task 11.** Dart compiles the whole import graph. The moment `ResponsiveScope.of` disappears, those three files stop compiling — and because the barrel exports them, *every* test that imports `package:flutter_dsl/flutter_dsl.dart` fails to compile too, including this task's own new test. Splitting the replacement from the retirement would leave the suite unrunnable for five consecutive tasks. All three are pure consumers of the old API with class-named replacements coming in later tasks, so they go now.
+
+`screen_size.dart` and `breakpoints.dart` still compile standalone once nothing imports them, so they and their tests stay until Task 11. `example/lib/main.dart` is the one consumer that cannot be retired here — it is a separate package, so the root `flutter test` never compiles it, and it stays red until Task 15.
+
+Port `responsive_widget.dart` against `ResponsiveModel.windowSizeOf` rather than `context.windowSize`, which does not exist yet; Task 7 switches it once the getter lands.
 
 Read `MediaQuery.widthOf`, not `sizeOf`. The SDK's `_MediaQueryAspect` enum has separate `width` and `height` members, so depending on width alone means a height change — the soft keyboard opening, a vertical window drag — does not rebuild **this widget**. Measured: a body reading `sizeOf` rebuilds 4 times over 4 height-only frames, reading `widthOf` 0 times.
 
@@ -3213,4 +3225,6 @@ Plus the two 1.2.0 defects that must not ship (Tasks 1–2) and the `@Breakpoint
 - `TextThemeSlot` survives Task 13 unchanged, so `lib/src/text_extensions.dart` needs no edits — stated in Task 13 and relied on by Task 17 Step 4.
 - Test counts are deliberately not chained: Tasks 11–13 delete tests as well as adding them, so each task says "report the count" rather than asserting a number this plan would have to predict. The three absolute counts that do appear (Tasks 1 and 2, `+120`) are on the 1.2.0 branch, where the current total of 119 is known.
 
-**One risk worth naming:** Task 11 deletes the old responsive surface before Task 15 ports the example, so `flutter analyze` at the repo root is red for Tasks 11–14 while `flutter analyze lib test` stays green. That ordering is deliberate — porting a 979-line example against a half-built API would be worse — but it means the "green at every boundary" promise holds for `lib` and `test`, not for `example`, until Task 15. Each affected task says which command to run.
+**One risk worth naming:** the root `flutter analyze` is red from Task 6 until Task 15 ports the example, because the example is the one consumer of the old API that cannot be retired alongside it. `flutter analyze lib test` and the full suite stay green throughout. That ordering is deliberate — porting a 979-line example against a half-built API would be worse — and it is safe precisely because `example/` is a separate package that the root `flutter test` never compiles. Each affected task says which command to run.
+
+**And one correction to how the tasks were split.** The plan originally had Task 6 replace `ResponsiveScope` and Task 11 delete the files that consumed it. That cannot work: Dart compiles the whole import graph, so the moment `ResponsiveScope.of` disappears, every test importing the barrel fails to compile — including Task 6's own new test. Retiring `responsive_helpers.dart`, `responsive_builder.dart` and `responsive_extensions.dart`, and porting `responsive_widget.dart`, therefore all happen **in Task 6**, in one commit with the scope. Task 11 keeps only the orphans that still compile once nothing imports them: `screen_size.dart`, `breakpoints.dart` and `@BreakpointOverride`.
