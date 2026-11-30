@@ -1,30 +1,35 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// Arbitrary opaque colors; these assertions only care that the value survives
+// the style merge, not which color it is.
+const _red = Color(0xFFFF0000);
+const _blue = Color(0xFF0000FF);
+const _green = Color(0xFF00FF00);
 
 void main() {
   test('.fontSize sets fontSize and preserves other style fields', () {
     final t = const Text(
       'x',
-      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+      style: TextStyle(fontWeight: FontWeight.bold, color: _red),
     ).fontSize(28);
 
     expect(t.style?.fontSize, 28);
     expect(t.style?.fontWeight, FontWeight.bold);
-    expect(t.style?.color, Colors.red);
+    expect(t.style?.color, _red);
   });
 
   test('.textColor merges color without dropping fontSize', () {
-    final t =
-        const Text('x', style: TextStyle(fontSize: 14)).textColor(Colors.blue);
-    expect(t.style?.color, Colors.blue);
+    final t = const Text('x', style: TextStyle(fontSize: 14)).textColor(_blue);
+    expect(t.style?.color, _blue);
     expect(t.style?.fontSize, 14);
   });
 
   test('chained .fontSize().textColor() composes', () {
-    final t = const Text('x').fontSize(20).textColor(Colors.green);
+    final t = const Text('x').fontSize(20).textColor(_green);
     expect(t.style?.fontSize, 20);
-    expect(t.style?.color, Colors.green);
+    expect(t.style?.color, _green);
   });
 
   test('.italic / .underline set decoration / fontStyle', () {
@@ -38,12 +43,12 @@ void main() {
   test('.fontWeight sets fontWeight and preserves other style fields', () {
     final t = const Text(
       'x',
-      style: TextStyle(fontSize: 14, color: Colors.red),
+      style: TextStyle(fontSize: 14, color: _red),
     ).fontWeight(FontWeight.w800);
 
     expect(t.style?.fontWeight, FontWeight.w800);
     expect(t.style?.fontSize, 14);
-    expect(t.style?.color, Colors.red);
+    expect(t.style?.color, _red);
   });
 
   test('.letterSpacing sets letterSpacing and preserves other fields', () {
