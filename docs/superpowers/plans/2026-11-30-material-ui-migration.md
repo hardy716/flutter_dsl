@@ -4,7 +4,7 @@
 
 **Goal:** Make flutter_dsl work correctly on Flutter 3.50's standalone `package:material_ui` **without breaking consumers still on the deprecated `package:flutter/material.dart`**, shipping as a non-breaking `1.2.0`.
 
-**Architecture:** Five of the six `lib/` files that import `package:flutter/material.dart` use zero Material symbols — they move to `package:flutter/widgets.dart`, which is not deprecated. The one genuine Material dependency (`Theme.of(context).textTheme` in `lib/src/text_extensions.dart`) is isolated behind a new single-responsibility resolver that imports **both** Material implementations under prefixes, detects which one supplies the ambient theme via `findAncestorWidgetOfExactType<Theme>()`, and reads the style through that package's `Theme.of`. Consumers on either side of the split get correct theming; the legacy path emits a one-time debug-mode notice announcing removal in v2.0.
+**Architecture:** Five of the six `lib/` files that import `package:flutter/material.dart` use zero Material symbols — they move to `package:flutter/widgets.dart`, which is not deprecated. The one genuine Material dependency (`Theme.of(context).textTheme` in `lib/src/text_extensions.dart`) is isolated behind a new single-responsibility resolver that imports **both** Material implementations under prefixes, walks ancestors to find the **nearest** theme-providing widget, and reads the style through that generation's `Theme.of`. The guiding rule throughout is that the resolver reproduces what `Theme.of` would have done — never invents its own precedence. Consumers on either side of the split get correct theming; the legacy path emits a one-time debug-mode notice announcing removal in v2.0.
 
 **Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.0.0` (resolves 1.11.1), `flutter_test`, `flutter_lints 6.0`.
 
@@ -93,6 +93,7 @@ The usual plugin pattern — migrate, keep the old path working, warn that it go
 | `pubspec.yaml` | `+ material_ui: ^1.4.0`; raise `environment`; `version: 1.2.0` |
 | `example/pubspec.yaml` | raise `environment` (Task 3); `+ material_ui: ^1.4.0` (Task 7) |
 | `.pubignore` | exclude the `docs/` plan directory from the published archive (Task 8) |
+| `analysis_options.yaml` | `+ prefer_single_quotes`, so the import guards' directive matching cannot be sidestepped by quote style (Task 4) |
 | `.git-blame-ignore-revs` | **created** — records the two mechanical reformat commits (Tasks 3 and 7) |
 | `example/lib/main.dart` | import → `package:material_ui/material_ui.dart` |
 | `CHANGELOG.md`, `README.md` | Document the migration and the new floor |
@@ -579,7 +580,13 @@ git commit -m "chore: ignore the tall-style reformat in git blame"
 - Create: `lib/src/theme/material_theme_resolver.dart`
 - Test: `test/theme/material_theme_resolver_test.dart`
 
-The resolver detects the ambient Material implementation with `findAncestorWidgetOfExactType<Theme>()` — `Theme` is a public `StatelessWidget` in both packages, and `MaterialApp` builds one into the tree. Detection is only a *probe*; the style itself is read through `Theme.of(context)`, which registers the inherited-widget dependency so callers rebuild when theme data changes. (A probe alone would not rebuild; `Theme.of` is what makes it correct, and Task 4's rebuild test pins that.)
+The resolver detects the ambient Material implementation by walking ancestors with `visitAncestorElements` and stopping at the **first** theme-providing widget — `Theme` is a public `StatelessWidget` in both packages, and `MaterialApp` builds one into the tree.
+
+**One walk, not two probes, and `is` rather than exact-type matching.** An earlier draft used `findAncestorWidgetOfExactType<modern.Theme>()` followed by `<legacy.Theme>()`. That is wrong: a modern `Theme` anywhere above beats a *nearer* legacy one, so a section-level `legacy.Theme` override or a partially migrated subtree resolved the outer theme while every surrounding widget honored the inner one. A single walk fixes it, is robust to `Theme` subclasses, and is ~10× cheaper (3.00 µs → 0.28 µs), since the two-probe form made the legacy path walk to the root twice.
+
+A legacy `CupertinoTheme` is treated as a **weak** marker — noted, but not a stop. The legacy `Theme.of` consults an ambient Cupertino theme only as a *fallback*, after finding no Material theme above, so stopping there would let a nested `CupertinoTheme` outrank the app's own `ThemeData` and silently discard it. The marker is honored only when the walk finds no `Theme` of either flavor.
+
+Detection is only a *probe*; the style itself is read through `Theme.of(context)`, which registers the inherited-widget dependency so callers rebuild when theme data changes. (A probe alone would not rebuild; `Theme.of` is what makes it correct, and Task 4's rebuild tests pin that for both generations.)
 
 The one-time legacy notice is added in Task 5 — this task's resolver does not call it yet.
 
@@ -894,6 +901,7 @@ enum MaterialThemeSource {
 /// inherited-widget dependency is what rebuilds the caller when the theme
 /// changes — including when the widget that answered this probe is swapped out.
 MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
+  var sawLegacyCupertinoTheme = false;
   var result = MaterialThemeSource.none;
   context.visitAncestorElements((element) {
     final widget = element.widget;
@@ -906,24 +914,30 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
       result = MaterialThemeSource.legacyFramework;
       return false;
     }
-    // A legacy CupertinoApp carries no Material Theme, but the legacy
-    // `Theme.of` derives one from the ambient CupertinoTheme. material_ui's
-    // `Theme.of` looks for cupertino_ui's CupertinoTheme instead and finds
-    // nothing, so without this branch such an app silently drops to fallback
-    // typography — near-black text on a dark Cupertino background.
-    //
-    // There is deliberately no modern twin to this branch: material_ui's
-    // `Theme.of` already derives a theme from cupertino_ui's CupertinoTheme,
-    // so a `cupertino_ui` app resolves correctly through the fallthrough.
-    // Only the legacy side needs redirecting, because nothing else can see
-    // `package:flutter/cupertino.dart`'s theme.
     // ignore: deprecated_member_use
     if (widget is legacy_cupertino.CupertinoTheme) {
-      result = MaterialThemeSource.legacyFramework;
-      return false;
+      // Only a marker, deliberately not a stop: the legacy `Theme.of`
+      // consults an ambient CupertinoTheme as a *fallback*, after finding no
+      // Material theme above. Stopping here would let a nested CupertinoTheme
+      // outrank the app's own ThemeData, which `Theme.of` never does.
+      sawLegacyCupertinoTheme = true;
     }
     return true;
   });
+  if (result == MaterialThemeSource.none && sawLegacyCupertinoTheme) {
+    // No Material theme of either flavor, but the legacy `Theme.of` can still
+    // derive one from the Cupertino theme — and material_ui's cannot see it,
+    // since it looks for cupertino_ui's InheritedCupertinoTheme instead.
+    // Without this, a legacy CupertinoApp drops to fallback typography:
+    // near-black text on a dark Cupertino background.
+    //
+    // There is deliberately no modern twin. material_ui's `Theme.of` already
+    // derives a theme from cupertino_ui's CupertinoTheme, so a `cupertino_ui`
+    // app resolves correctly through the `none` fallthrough. Only the legacy
+    // side needs redirecting, because nothing else can see
+    // `package:flutter/cupertino.dart`'s theme.
+    return MaterialThemeSource.legacyFramework;
+  }
   return result;
 }
 
@@ -982,9 +996,9 @@ Do **not** add `import 'package:flutter/foundation.dart';` or `import 'package:m
 
 Run: `flutter test test/theme/material_theme_resolver_test.dart`
 
-Expected: `+12: All tests passed!`
+Expected: `+13: All tests passed!`
 
-Then mutation-check both helpers, because a test that cannot fail is not protection. Swap two mappings in `_fromModern` (`titleMedium => theme.titleSmall` and `titleSmall => theme.titleMedium`), run the test file, and confirm the **modern** distinctness test fails naming those slots. Revert. Repeat the same swap in `_fromLegacy` and confirm the **legacy** distinctness test fails. Revert, and confirm `git diff lib/src/theme/material_theme_resolver.dart` is empty and the file is back to `+12`.
+Then mutation-check both helpers, because a test that cannot fail is not protection. Swap two mappings in `_fromModern` (`titleMedium => theme.titleSmall` and `titleSmall => theme.titleMedium`), run the test file, and confirm the **modern** distinctness test fails naming those slots. Revert. Repeat the same swap in `_fromLegacy` and confirm the **legacy** distinctness test fails. Revert, and confirm `git diff lib/src/theme/material_theme_resolver.dart` is empty and the file is back to `+13`.
 
 Mutation-check the detection rewrite the same way: temporarily restore a two-probe `detectMaterialThemeSource` built on `findAncestorWidgetOfExactType<modern.Theme>()` then `<legacy.Theme>()`, and confirm the nested-legacy test and the legacy-Cupertino test both FAIL. Those two tests exist *because* that implementation was wrong; if they pass against it they are not pinning anything.
 
@@ -1043,7 +1057,7 @@ Then add a third test, after the two that already exist:
 
 Run: `flutter test test/no_legacy_material_imports_test.dart`
 
-Expected: `+3: All tests passed!` — the resolver is allowlisted, and no other `lib/` file imports `material_ui`.
+Expected: `+4: All tests passed!` — the resolver is allowlisted, no other `lib/` file imports `material_ui`, and the barrel does not export it.
 
 Confirm it bites: temporarily add `import 'package:material_ui/material_ui.dart';` to `lib/src/widget_extensions.dart`, re-run, confirm the new test FAILS naming that file, then remove the line and confirm `git diff lib/src/widget_extensions.dart` is empty.
 
@@ -1074,15 +1088,19 @@ Leave the `material_ui` allowlist and its test untouched.
 
 ```dart
 /// Needles matching a real `import` or `export` directive whose URI starts
-/// with [uriPrefix].
+/// with [uriPrefix]. Both quote forms are covered, since Dart accepts either.
 ///
 /// Matching the directive rather than the bare path is what keeps a mention
 /// of the same library in prose or a doc comment from tripping the guard —
-/// and, more importantly, from satisfying it. The repo enforces
-/// `prefer_single_quotes`, so single-quoted directives are the only form that
-/// occurs.
-Set<String> _directiveNeedles(String uriPrefix) =>
-    {"import '$uriPrefix", "export '$uriPrefix"};
+/// and, more importantly, from satisfying it: the theme resolver names both
+/// deprecated libraries in its own documentation, which made a substring
+/// check pass even with every import removed.
+Set<String> _directiveNeedles(String uriPrefix) => {
+      "import '$uriPrefix",
+      'import "$uriPrefix',
+      "export '$uriPrefix",
+      'export "$uriPrefix',
+    };
 
 bool _hasDirectiveFor(String content, Iterable<String> uriPrefixes) =>
     uriPrefixes.any(
@@ -1091,6 +1109,25 @@ bool _hasDirectiveFor(String content, Iterable<String> uriPrefixes) =>
 ```
 
 The needles deliberately omit the closing quote, so they prefix-match the URI — which keeps the `material_ui` check covering every library in that package while still requiring a directive.
+
+**Both quote forms must be matched, and the lint must be enabled.** `prefer_single_quotes` is *not* in `flutter_lints 6.0`, `lints 6.0`, or this repo's `analysis_options.yaml`, so a double-quoted `import "package:material_ui/material_ui.dart";` slips a single-quote-only needle — with zero analyzer output, since `material_ui` is not deprecated and so has no `deprecated_member_use` backstop. Covering both forms makes the guard independent of lint configuration; also add `prefer_single_quotes` to the `linter: rules:` list in `analysis_options.yaml` so the style cannot appear in the first place. Verify that addition introduces no churn — if `flutter analyze` reports double-quote violations anywhere, stop rather than mass-rewriting.
+
+Finally, pin the export surface. Shipping as a non-breaking minor depends entirely on the resolver staying out of the barrel; a stray `export 'src/theme/material_theme_resolver.dart';` would publish `TextThemeSlot` and `MaterialThemeSource` as API and force a major bump, and nothing would notice. Add a fourth test:
+
+```dart
+  test('the barrel does not export the Material-importing resolver', () {
+    final barrel = File('lib/flutter_dsl.dart').readAsStringSync();
+
+    expect(
+      _hasDirectiveFor(barrel, const {'src/theme/'}),
+      isFalse,
+      reason: 'lib/flutter_dsl.dart exports the theme resolver. That would '
+          'publish TextThemeSlot and MaterialThemeSource as public API and '
+          'make this release a breaking major instead of a minor. The '
+          'resolver is an implementation detail; keep src/theme/ private.',
+    );
+  });
+```
 
 Verify all three directions:
 - Adding `import 'package:flutter/cupertino.dart';` to `lib/src/widget_extensions.dart` must fail test 1.
@@ -1574,11 +1611,11 @@ const _allowedLegacyMaterialImports = <String>{
 
 Run: `flutter test test/no_legacy_material_imports_test.dart`
 
-Expected: `+3: All tests passed!` — including the self-cleaning allowlist test, which only passes because Step 5 removed the stale entry.
+Expected: `+4: All tests passed!` — including the self-cleaning allowlist test, which only passes because Step 5 removed the stale entry.
 
 Run: `flutter test`
 
-Expected: `+114: All tests passed!` (93 baseline + 3 guard + 12 resolver + 2 notice + 4 text extensions)
+Expected: `+116: All tests passed!` (93 baseline + 4 guard + 13 resolver + 2 notice + 4 text extensions)
 
 Run: `flutter analyze`
 
@@ -1820,7 +1857,7 @@ git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floo
 flutter clean && flutter pub get && flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` followed by `+114: All tests passed!`
+Expected: `No issues found!` followed by `+116: All tests passed!`
 
 - [ ] **Step 2: Confirm the deprecation is fully cleared**
 
@@ -1911,7 +1948,7 @@ Do **not** run `flutter pub publish` as part of executing this plan — publishi
 - `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
 - `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
 - `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, the Task 4 `material_ui` allowlist, and both Task 9 greps.
-- Test counts chain consistently: 93 → 95 (Task 1) → 108 (Task 4) → 110 (Task 5) → 114 (Task 6) → 114 (Task 9).
+- Test counts chain consistently: 93 → 95 (Task 1) → 110 (Task 4) → 112 (Task 5) → 116 (Task 6) → 116 (Task 9).
 - Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
 
 **Post-review amendments (applied after Task 1's code quality review)**
