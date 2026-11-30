@@ -102,7 +102,35 @@ void main() {
     expect((w, r), (3, 3));
   });
 
-  testWidgets('a hand-rolled DecoratedBox is the shallowest', (tester) async {
+  testWidgets('a hand-rolled DecoratedBox that clips matches the chain', (
+    tester,
+  ) async {
+    // The like-for-like comparison. An earlier version of this file — and of
+    // the README note it backs — compared `.box` against a DecoratedBox with
+    // no clip, which is 2 nodes for a reason that has nothing to do with
+    // being cleverer: it simply does not clip the child.
+    await baseline(tester);
+    final (w, r) = await added(
+      tester,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(),
+          boxShadow: const [BoxShadow(blurRadius: 2)],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: const Text('x').paddingAll(12),
+        ),
+      ),
+    );
+    expect((w, r), (3, 3), reason: 'same depth as the chain, and it clips');
+  });
+
+  testWidgets('dropping the clip is what buys the two-node form', (
+    tester,
+  ) async {
     await baseline(tester);
     final (w, r) = await added(
       tester,
@@ -119,7 +147,7 @@ void main() {
     expect(
       (w, r),
       (2, 2),
-      reason: 'what the README now points at when depth is what matters',
+      reason: 'cheapest, but the child is not clipped to the radius',
     );
   });
 
