@@ -30,6 +30,7 @@ export 'src/responsive/responsive_model.dart';
 export 'src/responsive/screen_size.dart';
 export 'src/responsive/breakpoints.dart';
 export 'src/responsive/responsive_scope.dart';
+export 'src/responsive/responsive_context.dart';
 export 'src/responsive/responsive_widget.dart';
 
 // Styling extensions.

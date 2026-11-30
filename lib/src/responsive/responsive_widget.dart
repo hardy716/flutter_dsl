@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import 'responsive_model.dart';
+import 'responsive_context.dart';
 import 'window_size.dart';
 
 /// A [StatelessWidget] handed the ambient [WindowSize].
@@ -30,7 +30,7 @@ abstract class ResponsiveStatelessWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      buildResponsive(context, ResponsiveModel.windowSizeOf(context));
+      buildResponsive(context, context.windowSize);
 }
 
 /// A [StatefulWidget] whose [ResponsiveState] is handed the ambient
@@ -48,5 +48,5 @@ abstract class ResponsiveState<T extends ResponsiveStatefulWidget>
 
   @override
   Widget build(BuildContext context) =>
-      buildResponsive(context, ResponsiveModel.windowSizeOf(context));
+      buildResponsive(context, context.windowSize);
 }
