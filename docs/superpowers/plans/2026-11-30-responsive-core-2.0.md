@@ -2973,13 +2973,86 @@ collapses to a single read. text_extensions.dart needs no edits."
 ## Task 14: Lock in the performance properties as regressions
 
 **Files:**
+- Modify: `test/responsive/rebuild_harness.dart`
 - Create: `test/responsive/rebuild_cost_test.dart`
 
 Tasks 5 and 6 each proved their own mechanism, but the property that matters to a consumer is end-to-end: *using the public API*, a resize within a class must cost nothing. This file is the contract.
 
-Every count goes through `test/responsive/rebuild_harness.dart`. Do not measure by pumping a fresh tree per frame — that reports tree reconciliation rather than notification, and returns 20 even for a perfect implementation. The harness carries the full explanation and a mandatory sanity row.
+Every count goes through `test/responsive/rebuild_harness.dart`. Do not measure by pumping a fresh tree per frame: `pumpWidget` constructs new widget instances, `ComponentElement.update` calls `rebuild(force: true)` on them regardless of any inherited-widget notification, and the count then reports tree reconciliation rather than notification — returning 20 even for a perfect implementation. The harness exists for exactly this, and its doc comment records the two times that mistake was made here.
 
-- [ ] **Step 1: Write the test**
+This task adds a third axis to the harness. The keyboard row needs `viewInsets` varied while the size is held fixed, and the harness is the right home for that: it already owns "vary one `MediaQuery` dimension, hold the child instance fixed."
+
+- [ ] **Step 1: Add a `viewInsets` axis to the harness**
+
+In `test/responsive/rebuild_harness.dart`, replace:
+
+```dart
+/// Which `MediaQuery` dimension a [RebuildHarness] varies.
+enum RebuildAxis { width, height }
+```
+
+with:
+
+```dart
+/// Which `MediaQuery` dimension a [RebuildHarness] varies.
+enum RebuildAxis {
+  /// `size.width`.
+  width,
+
+  /// `size.height`.
+  height,
+
+  /// `viewInsets.bottom`, the way a soft keyboard does. The size is held at
+  /// 700x900, so anything that rebuilds along this axis is depending on more
+  /// of `MediaQuery` than it needs.
+  keyboardInset,
+}
+```
+
+and replace the `build` method of `RebuildHarnessState`:
+
+```dart
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    data: MediaQueryData(
+      size: switch (widget.vary) {
+        RebuildAxis.width => Size(_value, 900),
+        RebuildAxis.height => Size(700, _value),
+      },
+    ),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: widget.child,
+    ),
+  );
+```
+
+with:
+
+```dart
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    data: switch (widget.vary) {
+      RebuildAxis.width => MediaQueryData(size: Size(_value, 900)),
+      RebuildAxis.height => MediaQueryData(size: Size(700, _value)),
+      RebuildAxis.keyboardInset => MediaQueryData(
+        size: const Size(700, 900),
+        viewInsets: EdgeInsets.only(bottom: _value),
+      ),
+    },
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: widget.child,
+    ),
+  );
+```
+
+Run: `flutter test test/responsive/`
+
+Expected: unchanged from before this task — the two existing axes behave
+identically, since each still produces the same `MediaQueryData` it did.
+
+- [ ] **Step 2: Write the contract test**
 
 Create `test/responsive/rebuild_cost_test.dart`:
 
@@ -2988,117 +3061,124 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'rebuild_harness.dart';
+
 /// The rebuild contract, measured through the public API only.
 ///
-/// Before 2.0 a class consumer rebuilt 20/20 times across a resize that
-/// never left its class. Converting a continuous width into a discrete class
-/// is only worth something if that stays at zero.
+/// Before 2.0 a class consumer rebuilt 20/20 times across a resize that never
+/// left its class. Converting a continuous width into a discrete class is
+/// only worth something if that stays at zero.
 ///
-/// The height row is **not** a fix — the old code was already 0 there. It is
-/// pinned anyway so a future change cannot quietly introduce the problem the
-/// plan once mistakenly believed existed.
+/// The keyboard row is **not** a fix — the old code was already 0 there. It is
+/// pinned anyway so a future change cannot quietly introduce the problem an
+/// earlier draft of this plan mistakenly believed existed.
 ///
-/// Every count here goes through `rebuild_harness.dart`. Measuring with a
-/// fresh `pumpWidget` tree per frame reports tree reconciliation instead and
-/// returns 20 even for a perfect implementation.
+/// Every count goes through `rebuild_harness.dart`, which varies one
+/// `MediaQuery` dimension by `setState` and holds the consumer as a single
+/// widget instance. Measuring with a fresh `pumpWidget` tree per frame
+/// reports tree reconciliation instead, and returns 20 even when the
+/// implementation is perfect.
 void main() {
+  testWidgets('the harness itself forces no rebuilds', (tester) async {
+    expect(await noDependencyRebuildCount(tester), 0);
+  });
+
   testWidgets('a resize within one class costs nothing', (tester) async {
-    var builds = 0;
-
-    Widget app(double w) => MediaQuery(
-      data: MediaQueryData(size: Size(w, 900)),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(
-          child: Builder(
-            builder: (context) {
-              builds++;
-              return Padding(
-                padding: EdgeInsets.all(
-                  Responsive.value<double>(context, compact: 8, expanded: 24),
-                ),
-                child: const SizedBox(),
-              );
-            },
-          ),
-        ),
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => Builder(
+        builder: (context) {
+          onBuild();
+          return Padding(
+            padding: EdgeInsets.all(
+              Responsive.value<double>(context, compact: 8, expanded: 24),
+            ),
+            child: const SizedBox(),
+          );
+        },
       ),
+      // medium spans 600-839, so 700 + 20 one-pixel steps never leaves it.
+      start: 700,
     );
 
-    await tester.pumpWidget(app(700));
-    final base = builds;
-    for (var w = 701; w <= 720; w++) {
-      await tester.pumpWidget(app(w.toDouble()));
-    }
-
-    expect(builds - base, 0, reason: 'was 20/20 before 2.0');
+    expect(rebuilds, 0, reason: 'was 20/20 before 2.0');
   });
 
-  testWidgets('the soft keyboard still costs nothing', (tester) async {
-    var builds = 0;
-
-    Widget app(double keyboardInset) => MediaQuery(
-      data: MediaQueryData(
-        size: const Size(700, 900),
-        viewInsets: EdgeInsets.only(bottom: keyboardInset),
+  testWidgets('crossing a threshold costs exactly one rebuild', (
+    tester,
+  ) async {
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => Builder(
+        builder: (context) {
+          context.windowSize;
+          onBuild();
+          return const SizedBox();
+        },
       ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(
-          child: Builder(
-            builder: (context) {
-              context.windowSize;
-              builds++;
-              return const SizedBox();
-            },
-          ),
-        ),
-      ),
+      // 835 is medium; ten one-pixel steps cross 840 into expanded once.
+      start: 835,
+      frames: 10,
     );
 
-    await tester.pumpWidget(app(0));
-    final base = builds;
-    for (final inset in <double>[120, 240, 300, 0]) {
-      await tester.pumpWidget(app(inset));
-    }
-
-    expect(builds - base, 0,
-        reason: 'viewInsets is a different MediaQuery aspect than width. '
-            'This held before 2.0 too; it is pinned, not fixed.');
+    expect(
+      rebuilds,
+      1,
+      reason: 'only the frame that changed the class may rebuild',
+    );
   });
 
-  testWidgets('crossing a threshold costs exactly one rebuild',
-      (tester) async {
-    var builds = 0;
-
-    Widget app(double w) => MediaQuery(
-      data: MediaQueryData(size: Size(w, 900)),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(
-          child: Builder(
-            builder: (context) {
-              context.windowSize;
-              builds++;
-              return const SizedBox();
-            },
-          ),
-        ),
+  testWidgets('the soft keyboard costs nothing', (tester) async {
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => Builder(
+        builder: (context) {
+          context.windowSize;
+          onBuild();
+          return const SizedBox();
+        },
       ),
+      vary: RebuildAxis.keyboardInset,
+      start: 0,
     );
 
-    await tester.pumpWidget(app(830));
-    final base = builds;
-    // 830 -> 835 stays medium; 835 -> 845 crosses into expanded.
-    await tester.pumpWidget(app(835));
-    await tester.pumpWidget(app(845));
-
-    expect(builds - base, 1,
-        reason: 'only the frame that changed the class may rebuild');
+    expect(
+      rebuilds,
+      0,
+      reason:
+          'viewInsets is a different MediaQuery aspect than width. This held '
+          'before 2.0 too; it is pinned, not fixed.',
+    );
   });
 
-  testWidgets('an unselected widget branch is never constructed',
-      (tester) async {
+  testWidgets('a height change costs nothing', (tester) async {
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => Builder(
+        builder: (context) {
+          context.windowSize;
+          onBuild();
+          return const SizedBox();
+        },
+      ),
+      vary: RebuildAxis.height,
+      start: 900,
+    );
+
+    expect(
+      rebuilds,
+      0,
+      reason: 'the scope reads MediaQuery.widthOf, not sizeOf',
+    );
+  });
+
+  testWidgets('an unselected widget branch is never constructed', (
+    tester,
+  ) async {
     var expensiveBuilds = 0;
 
     await tester.pumpWidget(
@@ -3127,36 +3207,53 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Run it**
+- [ ] **Step 3: Run it**
 
 Run: `flutter test test/responsive/rebuild_cost_test.dart`
 
-Expected: `+4: All tests passed!`
+Expected: `+6: All tests passed!`
 
-- [ ] **Step 3: Confirm each assertion can fail**
+Run: `flutter test`
 
-For each of the three mechanisms, break it, confirm the matching test fails, then revert and confirm green:
+Expected: **113 passed** — 107 after Task 13, plus these six.
 
-1. In `lib/src/responsive/responsive_model.dart`, make `updateShouldNotifyDependent` return `true` → `a resize within one class costs nothing` and `crossing a threshold costs exactly one rebuild` must fail.
-2. In `lib/src/responsive/responsive_scope.dart`, use `MediaQuery.of(context).size.width` → `the soft keyboard still costs nothing` must fail. Note this one guards a property the old code already had, not a fix.
-3. In `lib/src/responsive/responsive.dart`, make `widget` invoke every supplied builder → `an unselected widget branch is never constructed` must fail.
+- [ ] **Step 4: Confirm each assertion can fail**
 
-Report the output of each. Confirm `git status` is clean afterwards.
+For each mechanism, break it, confirm the matching test fails, then revert and confirm an empty diff. Report every number.
 
-- [ ] **Step 4: Commit**
+1. In `lib/src/responsive/responsive_model.dart`, make
+   `updateShouldNotifyDependent` return `true` → `a resize within one class
+   costs nothing` must fail with 20, and `crossing a threshold costs exactly
+   one rebuild` with 10.
+2. In `lib/src/responsive/responsive_scope.dart`, read
+   `MediaQuery.of(context).size.width` instead of `MediaQuery.widthOf(context)`
+   → `the soft keyboard costs nothing` and `a height change costs nothing`
+   must both fail with 20. Note these guard a property the old code already
+   had, not a fix.
+3. In `lib/src/responsive/responsive.dart`, make `widget` invoke every
+   supplied builder → `an unselected widget branch is never constructed` must
+   fail with 1.
+
+If any mutation leaves the suite green, stop and report. Four assertions in
+this plan turned out to be unfalsifiable, and three counts turned out to be
+measurement artifacts.
+
+- [ ] **Step 5: Commit**
 
 ```bash
-git add test/responsive/rebuild_cost_test.dart
+git add test/responsive/rebuild_harness.dart test/responsive/rebuild_cost_test.dart
 git commit -m "test: pin the rebuild contract through the public API
 
 A resize within one class must cost zero rebuilds, crossing a threshold
 exactly one, and an unselected branch must never be constructed. The
-keyboard row pins a property the old code already had rather than a fix.
+keyboard and height rows pin properties the old code already had rather
+than fixes.
 
-Counts go through a shared harness that drives the width via setState and
-holds the consumer as one widget instance; measuring with a fresh
-pumpWidget tree per frame reports reconciliation instead and returns 20
-even when the implementation is perfect."
+Counts go through the shared harness, which drives one MediaQuery
+dimension via setState and holds the consumer as a single widget
+instance; measuring with a fresh pumpWidget tree per frame reports
+reconciliation instead and returns 20 even when the implementation is
+perfect. The harness gains a viewInsets axis for the keyboard row."
 ```
 
 ---
@@ -3201,7 +3298,7 @@ Apply these substitutions throughout `example/lib/main.dart`:
 | `Responsive.value(context, mobile: a, tablet: b, desktop: c)` | `Responsive.value(context, compact: a, medium: b, expanded: c)` |
 | `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), expanded: () => B())` |
 | `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
-| `widget.hideOnMobile()` | `widget.hiddenFrom(WindowSize.compact)` — note this now means "hidden at compact **and wider**"; for "hidden only on compact" use `widget.visibleFrom(WindowSize.medium)` |
+| `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)`. **Not** `hiddenFrom(WindowSize.compact)`: `hiddenFrom` hides at that class *and wider*, and `compact` is the narrowest, so that form hides the widget at every size. |
 | `widget.onDesktop((w) => ...)` | `widget.onAtLeast(WindowSize.large, (w) => ...)` |
 | `@BreakpointOverride([...])` | delete the annotation |
 | `super(breakpoints: ...)` / `@ResponsiveView(breakpoints: ...)` | `super()` / `@ResponsiveView()` |
@@ -3379,15 +3476,23 @@ Expected: `No issues found!`
 
 Run: `flutter test`
 
-Expected: all green. Report the count.
+Expected: **113 passed**, unchanged — this task touches no Dart source.
 
 Run: `dart format --output=none --show=changed lib test` and `cd example && dart format --output=none --show=changed lib`
 
 Expected: `0 changed` for both.
 
-Run: `grep -rn "mobile\|tablet\|desktop" README.md | grep -v "1.x\|Migration\|^README.md:[0-9]*:|"`
+Run: `grep -niE "mobile|tablet|desktop" README.md`
 
-Expected: only migration-table rows. Any other hit is a stale claim — fix it.
+Expected: every hit is inside the `1.x → 2.0` migration table — the rows that
+name the old API on their left-hand side. Any hit outside that table is a
+stale claim; fix it.
+
+The earlier form of this check piped through
+`grep -v "1.x\|Migration\|^README.md:[0-9]*:|"`. That pattern ends in `|`,
+which is an empty alternative and therefore matches every line, so the guard
+printed nothing no matter what the README said. Read the hits yourself
+instead of filtering them.
 
 Run: `flutter pub publish --dry-run`
 
@@ -3428,13 +3533,17 @@ Expected: hits in `responsive.dart` and nothing suspicious. Before 2.0 the equiv
 
 - [ ] **Step 4: Confirm the Material dependency is still confined**
 
-Run: `grep -rln "^import 'package:material_ui/" lib/`
+Run: `grep -rln "package:material_ui/" lib/`
 
 Expected: exactly `lib/src/theme/material_theme_resolver.dart`.
 
-Run: `grep -rln "^import 'package:flutter/material.dart\|^import 'package:flutter/cupertino.dart" lib/`
+Run: `grep -rn "package:flutter/material.dart\|package:flutter/cupertino.dart" lib/`
 
 Expected: no output.
+
+Both deliberately unanchored. An indented `export` already slipped past an
+anchored pattern once in this project, and a prose mention is worth seeing
+too — by Task 13 there should be none of either.
 
 - [ ] **Step 5: Confirm the floor still holds**
 
