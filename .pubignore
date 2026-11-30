@@ -45,6 +45,7 @@ example/.metadata
 example/.gitignore
 example/README.md
 example/analysis_options.yaml
+example/test/
 
 # Process material (implementation plans); not part of the package.
 docs/

@@ -18,6 +18,11 @@ dependencies:
 
 dev_dependencies:
   flutter_lints: ^6.0.0
+  # Drives example/test/, which pumps this very app at each window size class
+  # instead of testing the library in isolation. Dev-only; `publish_to: none`
+  # means none of this reaches pub.dev anyway.
+  flutter_test:
+    sdk: flutter
 
 flutter:
   # Bundles the Material Icons font so `Icons.*` glyphs render instead of
