@@ -353,7 +353,7 @@ const _blue = Color(0xFF0000FF);
 const _green = Color(0xFF00FF00);
 ```
 
-- [ ] **Step 2: Replace the five color references in the test bodies**
+- [ ] **Step 2: Replace all eight color references in the test bodies**
 
 - Line 9: `style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),` → `style: TextStyle(fontWeight: FontWeight.bold, color: _red),`
 - Line 14: `expect(t.style?.color, Colors.red);` → `expect(t.style?.color, _red);`
@@ -366,11 +366,13 @@ const _green = Color(0xFF00FF00);
 
 Leave every other line untouched. No `const` keyword needs adding or removing: `_red` / `_blue` / `_green` are already constants, so they drop straight into both the `const Text(...)` literals and the `expect(...)` calls.
 
+Confirm nothing was missed with `grep -n "Colors\." test/styling/text_styling_extensions_test.dart` — it must return nothing.
+
 - [ ] **Step 3: Run the test file**
 
 Run: `flutter test test/styling/text_styling_extensions_test.dart`
 
-Expected: `+10: All tests passed!`
+Expected: `+9: All tests passed!` (this file holds 9 tests)
 
 - [ ] **Step 4: Verify the analyzer and formatter are clean for this file**
 
