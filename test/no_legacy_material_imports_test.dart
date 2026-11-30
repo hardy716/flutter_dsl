@@ -31,12 +31,13 @@ const _legacyDesignLibraries = <String>{
 /// of the same library in prose or a doc comment from tripping the guard —
 /// and, more importantly, from satisfying it: the theme resolver names both
 /// deprecated libraries in its own documentation, which made a substring
-/// check pass even with every import removed. The repo enforces
-/// `prefer_single_quotes`, so single-quoted directives are the only form that
-/// occurs.
+/// check pass even with every import removed. Both quote forms are matched
+/// because Dart accepts either.
 Set<String> _directiveNeedles(String uriPrefix) => {
   "import '$uriPrefix",
+  'import "$uriPrefix',
   "export '$uriPrefix",
+  'export "$uriPrefix',
 };
 
 bool _hasDirectiveFor(String content, Iterable<String> uriPrefixes) =>
@@ -126,6 +127,20 @@ void main() {
           'ambient-theme reads through '
           'lib/src/theme/material_theme_resolver.dart instead, so the Material '
           'dependency stays confined to one file.',
+    );
+  });
+
+  test('the barrel does not export the Material-importing resolver', () {
+    final barrel = File('lib/flutter_dsl.dart').readAsStringSync();
+
+    expect(
+      _hasDirectiveFor(barrel, const {'src/theme/'}),
+      isFalse,
+      reason:
+          'lib/flutter_dsl.dart exports the theme resolver. That would '
+          'publish TextThemeSlot and MaterialThemeSource as public API and '
+          'make this release a breaking major instead of a minor. The '
+          'resolver is an implementation detail; keep src/theme/ private.',
     );
   });
 }

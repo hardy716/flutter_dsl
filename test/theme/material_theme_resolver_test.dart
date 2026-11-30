@@ -313,6 +313,50 @@ void main() {
     );
   });
 
+  testWidgets(
+    'an outer material_ui theme outranks a nested legacy CupertinoTheme',
+    (tester) async {
+      MaterialThemeSource? source;
+      double? titleLargeSize;
+
+      await tester.pumpWidget(
+        modern.MaterialApp(
+          theme: modern.ThemeData(
+            textTheme: const modern.TextTheme(
+              titleLarge: TextStyle(fontSize: 77),
+            ),
+          ),
+          home:
+              // ignore: deprecated_member_use
+              legacy_cupertino.CupertinoTheme(
+                // ignore: deprecated_member_use
+                data: const legacy_cupertino.CupertinoThemeData(
+                  brightness: Brightness.dark,
+                ),
+                child: Builder(
+                  builder: (context) {
+                    source = detectMaterialThemeSource(context);
+                    titleLargeSize = resolveTextThemeStyle(
+                      context,
+                      TextThemeSlot.titleLarge,
+                    )?.fontSize;
+                    return const SizedBox();
+                  },
+                ),
+              ),
+        ),
+      );
+
+      // The legacy `Theme.of` only consults an ambient CupertinoTheme as a
+      // *fallback*, after finding no Material theme above -- it never lets a
+      // nested CupertinoTheme outrank a real ThemeData. The resolver must
+      // reproduce that precedence rather than treating the CupertinoTheme
+      // sighting as a nearest-wins stop.
+      expect(source, MaterialThemeSource.materialUi);
+      expect(titleLargeSize, 77);
+    },
+  );
+
   testWidgets('a cupertino_ui CupertinoApp resolves through material_ui', (
     tester,
   ) async {

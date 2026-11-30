@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 // consumers on either side working. `material_ui` itself uses this same
 // pattern in its `MaterialUiCompatibilityBridge`.
 //
-// The legacy branch is removed in flutter_dsl v2.0.
+// The legacy branches are removed in flutter_dsl v2.0.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
 // A legacy CupertinoApp carries no Material Theme, but legacy Theme.of
@@ -23,7 +23,8 @@ import 'package:material_ui/material_ui.dart' as modern;
 /// Lets callers name a text style without naming a package-specific type:
 /// `TextTheme` from `package:material_ui` and from
 /// `package:flutter/material.dart` are unrelated types, but the `TextStyle`
-/// each one yields is shared.
+/// each one yields is shared. The `display*` slots are deliberately absent,
+/// because no extension exposes them.
 enum TextThemeSlot {
   headlineLarge,
   headlineMedium,
@@ -44,8 +45,10 @@ enum MaterialThemeSource {
   /// `package:material_ui` — the supported path.
   materialUi,
 
-  /// The deprecated in-framework `package:flutter/material.dart`. Still
-  /// honored; support is removed in flutter_dsl v2.0.
+  /// The deprecated in-framework `package:flutter/material.dart` — either
+  /// its own `Theme`, or a `CupertinoTheme` that its `Theme.of` derives a
+  /// Material theme from. Still honored; support is removed in flutter_dsl
+  /// v2.0.
   legacyFramework,
 
   /// No `Theme` of either flavor and no legacy `CupertinoTheme` above the
@@ -62,7 +65,9 @@ enum MaterialThemeSource {
 ///
 /// Walks ancestors and stops at the first theme-providing widget, so a nested
 /// theme override wins over an outer one of the other flavor — the shape a
-/// partially migrated app has.
+/// partially migrated app has. The principle this follows: the resolver
+/// should reproduce what `Theme.of` would have done, not invent new
+/// precedence.
 ///
 /// This walk registers no dependency of its own, which would normally make it
 /// unsafe to branch on during build. It is safe here because
@@ -70,6 +75,7 @@ enum MaterialThemeSource {
 /// dependency is what rebuilds the caller when the theme changes — including
 /// when the widget that answered this probe is swapped out.
 MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
+  var sawLegacyCupertinoTheme = false;
   var result = MaterialThemeSource.none;
   context.visitAncestorElements((element) {
     final widget = element.widget;
@@ -95,11 +101,20 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
     // can see `package:flutter/cupertino.dart`'s theme.
     // ignore: deprecated_member_use
     if (widget is legacy_cupertino.CupertinoTheme) {
-      result = MaterialThemeSource.legacyFramework;
-      return false;
+      // Only a marker, deliberately not a stop: the legacy `Theme.of` consults
+      // an ambient CupertinoTheme as a *fallback*, after finding no Material
+      // theme above. Stopping here would let a nested CupertinoTheme outrank
+      // the app's own ThemeData, which `Theme.of` never does.
+      sawLegacyCupertinoTheme = true;
     }
     return true;
   });
+  if (result == MaterialThemeSource.none && sawLegacyCupertinoTheme) {
+    // No Material theme of either flavor, but the legacy `Theme.of` can still
+    // derive one from the Cupertino theme — and material_ui's cannot see it,
+    // since it looks for cupertino_ui's InheritedCupertinoTheme instead.
+    return MaterialThemeSource.legacyFramework;
+  }
   return result;
 }
 
