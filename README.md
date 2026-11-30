@@ -364,6 +364,8 @@ This affects only the theme-aware text extensions (`'Hi'.bodyLarge(context)` and
 
 The responsive API names Material 3 window size classes instead of devices. Official Flutter guidance is explicit that device type and available window space are not connected — and three device buckets could not express `medium` versus `expanded`, which is the distinction Material 3 windowing adds.
 
+**The one trap:** 1.x had three buckets over five classes — `mobile` was `compact`, `tablet` was `medium` **and** `expanded`, `desktop` was `large` **and** `extraLarge`. So a three-argument call translates to `compact:` / `medium:` / `large:`, and 2.0's cascade refills `expanded` from `medium` and `extraLarge` from `large` to match. Reaching for `expanded:` where 1.x said `desktop:` silently changes behaviour at 840–1199dp. `test/responsive/migration_equivalence_test.dart` pins every row below.
+
 | 1.x | 2.0 |
 |---|---|
 | `ScreenSize` | `WindowSize` |
@@ -373,14 +375,16 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 | `size.isMobile` | `size == WindowSize.compact` |
 | `size.isTablet` | `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)` |
 | `size.isDesktop` | `size.atLeast(WindowSize.large)` |
-| `Responsive.value(context, mobile: a, tablet: b, desktop: c)` | `Responsive.value(context, compact: a, medium: b, expanded: c)` |
-| `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), expanded: () => B())` |
-| `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
+| `Responsive.value(context, mobile: a, tablet: b, desktop: c)` | `Responsive.value(context, compact: a, medium: b, large: c)` — **`large:`, not `expanded:`**. 1.x `tablet` covered *both* `medium` and `expanded`, and 2.0's cascade fills `expanded` from `medium`, so this reproduces the old behaviour exactly at all five classes. |
+| `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), large: () => B())` |
+| `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., large: ...)` |
 | `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)` |
 | `widget.hideOnDesktop()` | `widget.visibleUpTo(WindowSize.expanded)` |
 | `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
-| `widget.onMobile(f)`, `.onTablet(f)`, `.hideOnTablet()` | No one-call successor, deliberately. These meant "only at this size" — a *bounded* range — while `visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast` are all open-ended. Express a band with `size.atLeast(a) && size.atMost(b)` on `context.windowSize`, which also makes the band visible at the call site instead of hiding it behind a device name. |
-| `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, expanded: h)(widget)`, or just `Responsive.widget` |
+| `widget.onMobile(f)` | No one-call successor: it meant "only at `compact`", and every 2.0 range is open-ended. Branch on `context.windowSize == WindowSize.compact`. |
+| `widget.onTablet(f)` | A *band* — 1.x `tablet` was `medium` and `expanded`. Branch on `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)`. |
+| `widget.hideOnTablet()` | The negation of that band, so it is two disjoint ranges and no single range helper can express it: `!(size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded))`. |
+| `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, large: h)(widget)`, or just `Responsive.widget` |
 | `@ResponsiveView(breakpoints: [...])` | `@ResponsiveView()` — configure once on `ResponsiveScope` |
 | `@BreakpointOverride([...])` | removed; configure once on `ResponsiveScope` |
 | `Breakpoints.resolve(width, [...])` | `WindowSizeBreakpoints.resolve(width, [...])` — now returns a `WindowSize` and takes `List<double>` |
