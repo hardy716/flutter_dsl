@@ -997,6 +997,8 @@ Port `responsive_widget.dart` against `ResponsiveModel.windowSizeOf` rather than
 
 Read `MediaQuery.widthOf`, not `sizeOf`. The SDK's `_MediaQueryAspect` enum has separate `width` and `height` members, so depending on width alone means a height change — the soft keyboard opening, a vertical window drag — does not rebuild **this widget**. Measured: a body reading `sizeOf` rebuilds 4 times over 4 height-only frames, reading `widthOf` 0 times.
 
+**This saving is deliberately not asserted anywhere.** Observing a widget's own build count needs a counter *inside* it: a count placed in a wrapper one level out reads 1 forever, because the wrapper has no `MediaQuery` dependency and a child rebuilding via its own dependency never marks its parent dirty. Reaching it would mean a test-only subclass of a public widget, to pin one `StatelessWidget` build per height frame — nothing a user can observe. The test carries a comment saying so. An untested, documented micro-optimisation beats a green assertion whose `reason:` string claims something it cannot see; three such assertions were written and discarded during this plan, and each read as protection while providing none.
+
 Be precise about the size of this win. It saves the scope's own `build`, nothing more: a bucket consumer below it was **already** at 0 rebuilds on a height change in the old code, because an unchanged size and width make `updateShouldNotify` return `false` and the `child` passes through by reference. The plan originally claimed 4/4 dependent rebuilds here; that was a measurement artifact. Adopt `widthOf` because it is free and strictly more correct, not because it fixes a defect.
 
 - [ ] **Step 1: Write the failing test**
