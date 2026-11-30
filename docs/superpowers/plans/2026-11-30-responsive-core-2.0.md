@@ -4,7 +4,7 @@
 
 **Goal:** Rebuild flutter_dsl's responsive core so that it is the fastest and most honest way to do responsive layout in Flutter — rebuilding only when the window size *class* changes, expressible entirely inside the DSL, and aligned with official Flutter guidance — and ship it as `2.0.0` alongside the deprecation cleanup already promised for that version.
 
-**Architecture:** `ResponsiveData` becomes an `InheritedModel<ResponsiveAspect>` so a consumer that asks for the window size class rebuilds only when the *class* changes, not on every pixel of a resize; the scope reads `MediaQuery.widthOf` so height changes (the soft keyboard) do not touch it at all. The same inherited type is published by two sources — `ResponsiveScope` (window) and `ConstraintScope` (the parent's constraints, via `LayoutBuilder`) — so one set of helpers serves both the page skeleton and individual components, which is exactly the split official Flutter guidance recommends. Every device-flavoured name (`isMobile`, `onDesktop`, `mobile:`/`tablet:`/`desktop:`) is replaced by the five Material 3 window size classes, because official guidance is explicit that device type and available space are not connected.
+**Architecture:** `ResponsiveModel` becomes an `InheritedModel<ResponsiveAspect>` so a consumer that asks for the window size class rebuilds only when the *class* changes, not on every pixel of a resize; the scope reads `MediaQuery.widthOf` so height changes (the soft keyboard) do not touch it at all. The same inherited type is published by two sources — `ResponsiveScope` (window) and `ConstraintScope` (the parent's constraints, via `LayoutBuilder`) — so one set of helpers serves both the page skeleton and individual components, which is exactly the split official Flutter guidance recommends. Every device-flavoured name (`isMobile`, `onDesktop`, `mobile:`/`tablet:`/`desktop:`) is replaced by the five Material 3 window size classes, because official guidance is explicit that device type and available space are not connected.
 
 **Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.4.0`, `flutter_test`, `flutter_lints 6.0`. No codegen, no `dart:mirrors` — const data plus `InheritedModel` only.
 
@@ -87,15 +87,15 @@ Phase 0 is prerequisite work on a *different* branch: two real defects found in 
 |---|---|
 | `lib/src/responsive/window_size.dart` | The `WindowSize` enum (five Material 3 classes) and its ordering predicates. No device vocabulary. |
 | `lib/src/responsive/window_size_breakpoints.dart` | Width → `WindowSize` classification, and the Material 3 default thresholds. Pure functions, no widgets. |
-| `lib/src/responsive/responsive_data.dart` | The `InheritedModel<ResponsiveAspect>` itself: the aspect enum, the per-aspect notification logic, and the typed lookups. The one file that decides who rebuilds. |
-| `lib/src/responsive/responsive_scope.dart` | Publishes `ResponsiveData` from the **app window** (`MediaQuery.widthOf`). |
-| `lib/src/responsive/constraint_scope.dart` | Publishes `ResponsiveData` from the **parent's constraints** (`LayoutBuilder`), shadowing the window scope for its subtree. |
+| `lib/src/responsive/responsive_model.dart` | The `InheritedModel<ResponsiveAspect>` itself: the aspect enum, the per-aspect notification logic, and the typed lookups. The one file that decides who rebuilds. **Named `ResponsiveModel`, not `ResponsiveData`** — the latter is already a public value class in the old `responsive_scope.dart` (what `ResponsiveScope.dataOf` returns), and exporting both poisons the barrel with `ambiguous_export`, which fails *every* test file that imports it. `ResponsiveModel` is also the better name: it is an `InheritedModel`, where the old one was a value snapshot. |
+| `lib/src/responsive/responsive_scope.dart` | Publishes `ResponsiveModel` from the **app window** (`MediaQuery.widthOf`). |
+| `lib/src/responsive/constraint_scope.dart` | Publishes `ResponsiveModel` from the **parent's constraints** (`LayoutBuilder`), shadowing the window scope for its subtree. |
 | `lib/src/responsive/responsive.dart` | The `Responsive` facade: `value` (eager, cascading), `widget` (lazy, cascading), `bucket` (lazy, exhaustive). |
 | `lib/src/responsive/responsive_context.dart` | `BuildContext` getters — `windowSize`, `windowWidth` — the terse entry point. |
 | `lib/src/responsive/responsive_visibility.dart` | `Widget` extensions for show/hide/transform by window size class. |
 | `test/responsive/window_size_test.dart` | Enum ordering predicates. |
 | `test/responsive/window_size_breakpoints_test.dart` | Classification at and around every threshold. |
-| `test/responsive/responsive_data_test.dart` | Aspect-scoped notification — the rebuild-count regressions. |
+| `test/responsive/responsive_model_test.dart` | Aspect-scoped notification — the rebuild-count regressions. |
 | `test/responsive/constraint_scope_test.dart` | Slot-based resolution, shadowing, and unbounded constraints. |
 | `test/responsive/responsive_facade_test.dart` | Cascading fallback, laziness, exhaustiveness. |
 | `test/responsive/responsive_visibility_test.dart` | Show/hide/transform by class. |
@@ -112,11 +112,13 @@ Phase 0 is prerequisite work on a *different* branch: two real defects found in 
 | `example/lib/main.dart`, `example/pubspec.yaml` | Rewritten against the 2.0 API |
 | `pubspec.yaml`, `CHANGELOG.md`, `README.md` | `2.0.0`, migration guide |
 
+**Deliberately not replaced:** the old public `ResponsiveData` value class and `ResponsiveScope.dataOf` get no 2.0 successor. Three focused lookups (`windowSizeOf`, `widthOf`, `breakpointsOf`) plus `context.windowSize` / `context.windowWidth` replace one blob accessor, and the aspect split means a caller who wants only the class no longer pays for the width. The example's `dataOf` demo card becomes `context.windowSize` + `context.windowWidth` in Task 15.
+
 **Deleted**
 
 `lib/src/responsive/screen_size.dart`, `lib/src/responsive/breakpoints.dart`, `lib/src/responsive/responsive_helpers.dart`, `lib/src/responsive/responsive_builder.dart`, `lib/src/responsive/responsive_extensions.dart`, `lib/src/annotations/breakpoint_override.dart`, and all four files under `lib/src/deprecated/`, plus their tests.
 
-**Why this split:** the current `responsive_scope.dart` mixes four responsibilities — classification, the inherited widget, the aspect logic, and the public lookups. Separating `window_size_breakpoints.dart` (pure functions, trivially testable) from `responsive_data.dart` (the notification contract, the only performance-critical file) from the two publishers means the file that decides rebuild behaviour is ~70 lines and can be held in view whole. `ConstraintScope` must live apart from `ResponsiveScope` precisely because it is a second publisher of the same contract.
+**Why this split:** the current `responsive_scope.dart` mixes four responsibilities — classification, the inherited widget, the aspect logic, and the public lookups. Separating `window_size_breakpoints.dart` (pure functions, trivially testable) from `responsive_model.dart` (the notification contract, the only performance-critical file) from the two publishers means the file that decides rebuild behaviour is ~70 lines and can be held in view whole. `ConstraintScope` must live apart from `ResponsiveScope` precisely because it is a second publisher of the same contract.
 
 ---
 
@@ -629,11 +631,11 @@ unbounded LayoutBuilder constraint reports infinity."
 
 ---
 
-## Task 5: `ResponsiveData` as an aspect-scoped `InheritedModel`
+## Task 5: `ResponsiveModel` as an aspect-scoped `InheritedModel`
 
 **Files:**
-- Create: `lib/src/responsive/responsive_data.dart`
-- Test: `test/responsive/responsive_data_test.dart`
+- Create: `lib/src/responsive/responsive_model.dart`
+- Test: `test/responsive/responsive_model_test.dart`
 
 **This is the task the plan exists for.** A consumer that asks only for the window size class must rebuild only when the *class* changes. The mechanism is `InheritedModel`, which is exactly what `MediaQuery` itself uses (`class MediaQuery extends InheritedModel<_MediaQueryAspect>`, verified in the SDK) — so this is the idiomatic answer, not an invention.
 
@@ -644,21 +646,21 @@ Two further facts, verified in `flutter/lib/src/widgets/inherited_model.dart`, t
 
 - [ ] **Step 1: Write the failing test**
 
-Create `test/responsive/responsive_data_test.dart`:
+Create `test/responsive/responsive_model_test.dart`:
 
 ```dart
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Publishes [ResponsiveData] directly so these tests exercise the
+/// Publishes [ResponsiveModel] directly so these tests exercise the
 /// notification contract without depending on either publisher widget.
 Widget _host({
   required double width,
   required WidgetBuilder builder,
 }) => Directionality(
   textDirection: TextDirection.ltr,
-  child: ResponsiveData(
+  child: ResponsiveModel(
     windowSize: WindowSizeBreakpoints.resolve(width),
     width: width,
     breakpoints: WindowSizeBreakpoints.material3,
@@ -678,14 +680,14 @@ void main() {
         children: [
           Builder(
             builder: (context) {
-              ResponsiveData.windowSizeOf(context);
+              ResponsiveModel.windowSizeOf(context);
               classBuilds++;
               return const SizedBox();
             },
           ),
           Builder(
             builder: (context) {
-              ResponsiveData.widthOf(context);
+              ResponsiveModel.widthOf(context);
               widthBuilds++;
               return const SizedBox();
             },
@@ -717,7 +719,7 @@ void main() {
     Widget app(double w) => _host(
       width: w,
       builder: (context) {
-        seen = ResponsiveData.windowSizeOf(context);
+        seen = ResponsiveModel.windowSizeOf(context);
         classBuilds++;
         return const SizedBox();
       },
@@ -739,20 +741,20 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: ResponsiveData(
+        child: ResponsiveModel(
           windowSize: WindowSize.extraLarge,
           width: 1800,
           breakpoints: WindowSizeBreakpoints.material3,
           child: Builder(
             builder: (context) {
-              outer = ResponsiveData.windowSizeOf(context);
-              return ResponsiveData(
+              outer = ResponsiveModel.windowSizeOf(context);
+              return ResponsiveModel(
                 windowSize: WindowSize.compact,
                 width: 320,
                 breakpoints: WindowSizeBreakpoints.material3,
                 child: Builder(
                   builder: (context) {
-                    inner = ResponsiveData.windowSizeOf(context);
+                    inner = ResponsiveModel.windowSizeOf(context);
                     return const SizedBox();
                   },
                 ),
@@ -780,8 +782,8 @@ void main() {
           textDirection: TextDirection.ltr,
           child: Builder(
             builder: (context) {
-              size = ResponsiveData.windowSizeOf(context);
-              width = ResponsiveData.widthOf(context);
+              size = ResponsiveModel.windowSizeOf(context);
+              width = ResponsiveModel.widthOf(context);
               return const SizedBox();
             },
           ),
@@ -797,13 +799,13 @@ void main() {
 
 - [ ] **Step 2: Run it to make sure it fails**
 
-Run: `flutter test test/responsive/responsive_data_test.dart`
+Run: `flutter test test/responsive/responsive_model_test.dart`
 
-Expected: FAIL at compile time — `Undefined name 'ResponsiveData'`.
+Expected: FAIL at compile time — `Undefined name 'ResponsiveModel'`.
 
 - [ ] **Step 3: Write the implementation**
 
-Create `lib/src/responsive/responsive_data.dart`:
+Create `lib/src/responsive/responsive_model.dart`:
 
 ```dart
 import 'package:flutter/foundation.dart' show listEquals;
@@ -812,7 +814,7 @@ import 'package:flutter/widgets.dart';
 import 'window_size.dart';
 import 'window_size_breakpoints.dart';
 
-/// The parts of [ResponsiveData] a dependent can subscribe to separately.
+/// The parts of [ResponsiveModel] a dependent can subscribe to separately.
 ///
 /// This split is the whole point of the widget. Converting a continuous width
 /// into a discrete [WindowSize] is only worth something if consumers can
@@ -836,11 +838,11 @@ enum ResponsiveAspect {
 /// parent's constraints). Because [InheritedModel] resolves to the nearest
 /// supporting model, a nested publisher shadows an outer one, which is what
 /// lets a component resolve against its own slot.
-class ResponsiveData extends InheritedModel<ResponsiveAspect> {
+class ResponsiveModel extends InheritedModel<ResponsiveAspect> {
   /// Creates a publisher. Prefer `ResponsiveScope` or `ConstraintScope`;
   /// construct this directly only when supplying a size from elsewhere, such
   /// as in a test or a golden.
-  const ResponsiveData({
+  const ResponsiveModel({
     super.key,
     required this.windowSize,
     required this.width,
@@ -863,7 +865,7 @@ class ResponsiveData extends InheritedModel<ResponsiveAspect> {
   /// changes within a class. Falls back to `MediaQuery` with the Material 3
   /// thresholds when no publisher is present, so the DSL works with no setup.
   static WindowSize windowSizeOf(BuildContext context) {
-    final data = InheritedModel.inheritFrom<ResponsiveData>(
+    final data = InheritedModel.inheritFrom<ResponsiveModel>(
       context,
       aspect: ResponsiveAspect.windowSize,
     );
@@ -878,7 +880,7 @@ class ResponsiveData extends InheritedModel<ResponsiveAspect> {
   /// Rebuilds the caller on every change. Use [windowSizeOf] unless the exact
   /// width genuinely matters.
   static double widthOf(BuildContext context) {
-    final data = InheritedModel.inheritFrom<ResponsiveData>(
+    final data = InheritedModel.inheritFrom<ResponsiveModel>(
       context,
       aspect: ResponsiveAspect.width,
     );
@@ -887,7 +889,7 @@ class ResponsiveData extends InheritedModel<ResponsiveAspect> {
 
   /// The thresholds in force for this subtree.
   static List<double> breakpointsOf(BuildContext context) {
-    final data = InheritedModel.inheritFrom<ResponsiveData>(
+    final data = InheritedModel.inheritFrom<ResponsiveModel>(
       context,
       aspect: ResponsiveAspect.windowSize,
     );
@@ -895,14 +897,14 @@ class ResponsiveData extends InheritedModel<ResponsiveAspect> {
   }
 
   @override
-  bool updateShouldNotify(ResponsiveData oldWidget) =>
+  bool updateShouldNotify(ResponsiveModel oldWidget) =>
       windowSize != oldWidget.windowSize ||
       width != oldWidget.width ||
       !listEquals(breakpoints, oldWidget.breakpoints);
 
   @override
   bool updateShouldNotifyDependent(
-    ResponsiveData oldWidget,
+    ResponsiveModel oldWidget,
     Set<ResponsiveAspect> dependencies,
   ) => dependencies.any(
     (dependency) => switch (dependency) {
@@ -920,10 +922,10 @@ Note `updateShouldNotify` must stay broad — `InheritedModel` consults it first
 In `lib/flutter_dsl.dart`, add:
 
 ```dart
-export 'src/responsive/responsive_data.dart';
+export 'src/responsive/responsive_model.dart';
 ```
 
-Run: `flutter test test/responsive/responsive_data_test.dart`
+Run: `flutter test test/responsive/responsive_model_test.dart`
 
 Expected: `+4: All tests passed!` — in particular `0` rebuilds for the class consumer across 20 frames, against the `20` the old code produced.
 
@@ -931,14 +933,14 @@ Expected: `+4: All tests passed!` — in particular `0` rebuilds for the class c
 
 Temporarily change `updateShouldNotifyDependent` to `=> true;`. Run the test file.
 
-Expected: FAIL — the class consumer now rebuilds 20 times. Revert, confirm `git diff lib/src/responsive/responsive_data.dart` is empty, and re-run to green.
+Expected: FAIL — the class consumer now rebuilds 20 times. Revert, confirm `git diff lib/src/responsive/responsive_model.dart` is empty, and re-run to green.
 
 A rebuild-count test that cannot fail is worthless; this proves it can.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add lib/src/responsive/responsive_data.dart test/responsive/responsive_data_test.dart lib/flutter_dsl.dart
+git add lib/src/responsive/responsive_model.dart test/responsive/responsive_model_test.dart lib/flutter_dsl.dart
 git commit -m "feat: scope responsive dependencies by aspect
 
 A class consumer rebuilt on every pixel of a resize -- 20 out of 20 frames
@@ -991,7 +993,7 @@ void main() {
         _app(
           size: Size(w, 900),
           builder: (context) {
-            seen[w] = ResponsiveData.windowSizeOf(context);
+            seen[w] = ResponsiveModel.windowSizeOf(context);
             return const SizedBox();
           },
         ),
@@ -1013,7 +1015,7 @@ void main() {
     Widget app(double height) => _app(
       size: Size(700, height),
       builder: (context) {
-        ResponsiveData.windowSizeOf(context);
+        ResponsiveModel.windowSizeOf(context);
         builds++;
         return const SizedBox();
       },
@@ -1037,7 +1039,7 @@ void main() {
 
     var leaf = Builder(
       builder: (context) {
-        deep = ResponsiveData.windowSizeOf(context);
+        deep = ResponsiveModel.windowSizeOf(context);
         return const SizedBox();
       },
     );
@@ -1066,7 +1068,7 @@ void main() {
       size: const Size(700, 900),
       breakpoints: breakpoints,
       builder: (context) {
-        seen = ResponsiveData.windowSizeOf(context);
+        seen = ResponsiveModel.windowSizeOf(context);
         return const SizedBox();
       },
     );
@@ -1084,7 +1086,7 @@ void main() {
 
 Run: `flutter test test/responsive/responsive_scope_test.dart`
 
-Expected: FAIL — the current `ResponsiveScope` has no `breakpoints` of type `List<double>` and no `ResponsiveData`.
+Expected: FAIL — the current `ResponsiveScope` has no `breakpoints` of type `List<double>` and no `ResponsiveModel`.
 
 - [ ] **Step 3: Write the implementation**
 
@@ -1093,10 +1095,10 @@ Replace the whole contents of `lib/src/responsive/responsive_scope.dart`:
 ```dart
 import 'package:flutter/widgets.dart';
 
-import 'responsive_data.dart';
+import 'responsive_model.dart';
 import 'window_size_breakpoints.dart';
 
-/// Publishes the app window's [ResponsiveData] to a subtree.
+/// Publishes the app window's [ResponsiveModel] to a subtree.
 ///
 /// Place this once, above the part of the app that branches on window size —
 /// typically around the whole app. Official guidance calls this the page
@@ -1130,7 +1132,7 @@ class ResponsiveScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.widthOf(context);
-    return ResponsiveData(
+    return ResponsiveModel(
       windowSize: WindowSizeBreakpoints.resolve(width, breakpoints),
       width: width,
       breakpoints: breakpoints,
@@ -1172,7 +1174,7 @@ widthOf depends on the width aspect only, taking that to zero."
 - Create: `lib/src/responsive/responsive_context.dart`
 - Test: `test/responsive/responsive_context_test.dart`
 
-`ResponsiveData.windowSizeOf(context)` is accurate but long, and length is the thing this package exists to fix. A `BuildContext` getter makes the common read three words, and makes `switch (context.windowSize)` short enough to be the natural exhaustive form.
+`ResponsiveModel.windowSizeOf(context)` is accurate but long, and length is the thing this package exists to fix. A `BuildContext` getter makes the common read three words, and makes `switch (context.windowSize)` short enough to be the natural exhaustive form.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1296,7 +1298,7 @@ Create `lib/src/responsive/responsive_context.dart`:
 ```dart
 import 'package:flutter/widgets.dart';
 
-import 'responsive_data.dart';
+import 'responsive_model.dart';
 import 'window_size.dart';
 
 /// Terse reads of the nearest responsive scope.
@@ -1307,13 +1309,13 @@ extension ResponsiveContext on BuildContext {
   /// and not on every pixel of a resize. `switch` on this when each class
   /// needs its own answer — Dart will not compile the switch until all five
   /// are covered.
-  WindowSize get windowSize => ResponsiveData.windowSizeOf(this);
+  WindowSize get windowSize => ResponsiveModel.windowSizeOf(this);
 
   /// The nearest width in logical pixels.
   ///
   /// Depends on the width, so the caller rebuilds on every change. Prefer
   /// [windowSize] unless the exact number genuinely matters.
-  double get windowWidth => ResponsiveData.widthOf(this);
+  double get windowWidth => ResponsiveModel.widthOf(this);
 }
 ```
 
@@ -1335,7 +1337,7 @@ Expected: `+3: All tests passed!`
 git add lib/src/responsive/responsive_context.dart test/responsive/responsive_context_test.dart lib/flutter_dsl.dart
 git commit -m "feat: add context.windowSize and context.windowWidth
 
-Three words instead of ResponsiveData.windowSizeOf(context), which makes
+Three words instead of ResponsiveModel.windowSizeOf(context), which makes
 switch on the class short enough to be the natural exhaustive form rather
 than something you drop out of the DSL to write."
 ```
@@ -1350,7 +1352,7 @@ than something you drop out of the DSL to write."
 
 Official guidance splits responsive decisions in two: `MediaQuery` for the page skeleton, `LayoutBuilder` for a component adapting to the space it was given. flutter_dsl has only ever had the first. A card inside a 300dp sidebar currently believes it is on an `extraLarge` window, because that is what the window is.
 
-`ConstraintScope` publishes the *same* `ResponsiveData` from `LayoutBuilder` constraints. Because `InheritedModel` resolves to the nearest supporting model, every existing helper — `context.windowSize`, `Responsive.*`, the visibility extensions — transparently re-resolves against the slot inside it. One vocabulary, two sources.
+`ConstraintScope` publishes the *same* `ResponsiveModel` from `LayoutBuilder` constraints. Because `InheritedModel` resolves to the nearest supporting model, every existing helper — `context.windowSize`, `Responsive.*`, the visibility extensions — transparently re-resolves against the slot inside it. One vocabulary, two sources.
 
 This also aims at a real ecosystem gap: Google discontinued `flutter_adaptive_scaffold` in April 2025, so component-level adaptation has no first-party ergonomic home.
 
@@ -1501,7 +1503,7 @@ Create `lib/src/responsive/constraint_scope.dart`:
 ```dart
 import 'package:flutter/widgets.dart';
 
-import 'responsive_data.dart';
+import 'responsive_model.dart';
 import 'window_size_breakpoints.dart';
 
 /// Resolves a window size class from the constraints **this widget** was
@@ -1513,7 +1515,7 @@ import 'window_size_breakpoints.dart';
 /// like a narrow surface even on a 1800dp monitor; wrapping it here makes that
 /// true without changing any of its code.
 ///
-/// Publishes the same [ResponsiveData] that `ResponsiveScope` does, so every
+/// Publishes the same [ResponsiveModel] that `ResponsiveScope` does, so every
 /// helper keeps working and simply re-resolves against the slot:
 ///
 /// ```dart
@@ -1548,14 +1550,14 @@ class ConstraintScope extends StatelessWidget {
   Widget build(BuildContext context) {
     // Captured outside the LayoutBuilder: reading it inside would make the
     // fallback depend on a width lookup during layout.
-    final ambientWidth = ResponsiveData.widthOf(context);
+    final ambientWidth = ResponsiveModel.widthOf(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : ambientWidth;
-        return ResponsiveData(
+        return ResponsiveModel(
           windowSize: WindowSizeBreakpoints.resolve(width, breakpoints),
           width: width,
           breakpoints: breakpoints,
@@ -1567,7 +1569,7 @@ class ConstraintScope extends StatelessWidget {
 }
 ```
 
-The inner `Builder` is required: `builder` must receive a context *below* the `ResponsiveData` to read it.
+The inner `Builder` is required: `builder` must receive a context *below* the `ResponsiveModel` to read it.
 
 - [ ] **Step 4: Export it and run the test**
 
@@ -1590,7 +1592,7 @@ git commit -m "feat: add ConstraintScope for slot-based responsiveness
 Official guidance uses MediaQuery for the page skeleton and LayoutBuilder
 for a component adapting to the space it was given; the package only ever
 had the first, so a card in a 300dp sidebar thought it was on an
-extraLarge window. Publishing the same ResponsiveData from LayoutBuilder
+extraLarge window. Publishing the same ResponsiveModel from LayoutBuilder
 constraints makes every existing helper re-resolve against the slot."
 ```
 
@@ -2366,7 +2368,7 @@ export 'src/annotations/design_system_component.dart';
 // Responsive infrastructure.
 export 'src/responsive/window_size.dart';
 export 'src/responsive/window_size_breakpoints.dart';
-export 'src/responsive/responsive_data.dart';
+export 'src/responsive/responsive_model.dart';
 export 'src/responsive/responsive_scope.dart';
 export 'src/responsive/constraint_scope.dart';
 export 'src/responsive/responsive.dart';
@@ -2819,7 +2821,7 @@ Expected: `+4: All tests passed!`
 
 For each of the three mechanisms, break it, confirm the matching test fails, then revert and confirm green:
 
-1. In `lib/src/responsive/responsive_data.dart`, make `updateShouldNotifyDependent` return `true` → `a resize within one class costs nothing` and `crossing a threshold costs exactly one rebuild` must fail.
+1. In `lib/src/responsive/responsive_model.dart`, make `updateShouldNotifyDependent` return `true` → `a resize within one class costs nothing` and `crossing a threshold costs exactly one rebuild` must fail.
 2. In `lib/src/responsive/responsive_scope.dart`, use `MediaQuery.of(context).size.width` → `the soft keyboard costs nothing` must fail.
 3. In `lib/src/responsive/responsive.dart`, make `widget` invoke every supplied builder → `an unselected widget branch is never constructed` must fail.
 
@@ -2982,7 +2984,7 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.2.0]`. Leading with the b
 
 ### Changed
 
-- **Responsive reads cost almost nothing now.** `ResponsiveData` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. The scope also reads `MediaQuery.widthOf` rather than `sizeOf`, so a height change — the soft keyboard opening, a vertical window drag — no longer reaches responsive consumers at all. Both properties are pinned by rebuild-count tests.
+- **Responsive reads cost almost nothing now.** `ResponsiveModel` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. The scope also reads `MediaQuery.widthOf` rather than `sizeOf`, so a height change — the soft keyboard opening, a vertical window drag — no longer reaches responsive consumers at all. Both properties are pinned by rebuild-count tests.
 - **`Responsive.widget` takes builders.** Only the selected branch is constructed; the old `Responsive.when` built every branch each frame and discarded all but one.
 
 ### Added
@@ -3161,7 +3163,7 @@ Plus the two 1.2.0 defects that must not ship (Tasks 1–2) and the `@Breakpoint
 **Type consistency** — checked across tasks:
 - `WindowSize` (Task 3) with `atLeast` / `atMost` — used in 5, 7, 8, 9, 10, 11, 15, 16.
 - `WindowSizeBreakpoints.material3` / `.resolve(double, [List<double>])` (Task 4) — used in 5, 6, 8, 11.
-- `ResponsiveAspect { windowSize, width }` and `ResponsiveData.windowSizeOf` / `widthOf` / `breakpointsOf` (Task 5) — used in 6, 7, 8.
+- `ResponsiveAspect { windowSize, width }` and `ResponsiveModel.windowSizeOf` / `widthOf` / `breakpointsOf` (Task 5) — used in 6, 7, 8.
 - `ResponsiveScope({breakpoints, child})` (Task 6) vs `ConstraintScope({breakpoints, builder})` (Task 8) — deliberately different last parameter: a scope wraps a subtree it does not read, a constraint scope must hand down a context from inside `LayoutBuilder`.
 - `Responsive.value` / `.widget` / `.bucket` (Task 9) — `value` is `T extends Object` so `T?` optionals stay meaningful; `widget` delegates to `value<Widget Function()>` so the cascade rule is defined once.
 - `TextThemeSlot` survives Task 13 unchanged, so `lib/src/text_extensions.dart` needs no edits — stated in Task 13 and relied on by Task 17 Step 4.
