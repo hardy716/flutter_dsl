@@ -6,6 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 
 /// A `TextTheme` whose every slot carries a distinct, recognizable font size.
+///
+/// The same 101–112 values are repeated below in [_modernTextTheme] and
+/// [_legacyTextTheme]. They cannot be generated from this map because both
+/// are `const` constructions, which Dart requires to be written out literally
+/// rather than built from a runtime loop.
 const _sizes = <String, double>{
   'headlineLarge': 101,
   'headlineMedium': 102,
@@ -52,20 +57,22 @@ const _legacyTextTheme = legacy.TextTheme(
   labelSmall: TextStyle(fontSize: 112),
 );
 
-/// Every extension on `String`, keyed by the slot name it should read.
+/// Every extension on `String`, keyed by the slot name it should read. Each
+/// closure uses its own key as the receiver, so one assertion covers both the
+/// slot lookup and the string passing through to `Text.data`.
 final _extensions = <String, Text Function(BuildContext)>{
-  'headlineLarge': (c) => 'x'.headlineLarge(c),
-  'headlineMedium': (c) => 'x'.headlineMedium(c),
-  'headlineSmall': (c) => 'x'.headlineSmall(c),
-  'titleLarge': (c) => 'x'.titleLarge(c),
-  'titleMedium': (c) => 'x'.titleMedium(c),
-  'titleSmall': (c) => 'x'.titleSmall(c),
-  'bodyLarge': (c) => 'x'.bodyLarge(c),
-  'bodyMedium': (c) => 'x'.bodyMedium(c),
-  'bodySmall': (c) => 'x'.bodySmall(c),
-  'labelLarge': (c) => 'x'.labelLarge(c),
-  'labelMedium': (c) => 'x'.labelMedium(c),
-  'labelSmall': (c) => 'x'.labelSmall(c),
+  'headlineLarge': (c) => 'headlineLarge'.headlineLarge(c),
+  'headlineMedium': (c) => 'headlineMedium'.headlineMedium(c),
+  'headlineSmall': (c) => 'headlineSmall'.headlineSmall(c),
+  'titleLarge': (c) => 'titleLarge'.titleLarge(c),
+  'titleMedium': (c) => 'titleMedium'.titleMedium(c),
+  'titleSmall': (c) => 'titleSmall'.titleSmall(c),
+  'bodyLarge': (c) => 'bodyLarge'.bodyLarge(c),
+  'bodyMedium': (c) => 'bodyMedium'.bodyMedium(c),
+  'bodySmall': (c) => 'bodySmall'.bodySmall(c),
+  'labelLarge': (c) => 'labelLarge'.labelLarge(c),
+  'labelMedium': (c) => 'labelMedium'.labelMedium(c),
+  'labelSmall': (c) => 'labelSmall'.labelSmall(c),
 };
 
 void main() {
@@ -73,6 +80,7 @@ void main() {
     tester,
   ) async {
     final seen = <String, double?>{};
+    final seenData = <String, String?>{};
 
     await tester.pumpWidget(
       modern.MaterialApp(
@@ -80,7 +88,9 @@ void main() {
         home: Builder(
           builder: (context) {
             _extensions.forEach((name, build) {
-              seen[name] = build(context).style?.fontSize;
+              final text = build(context);
+              seen[name] = text.style?.fontSize;
+              seenData[name] = text.data;
             });
             return const SizedBox();
           },
@@ -89,12 +99,14 @@ void main() {
     );
 
     expect(seen, _sizes);
+    expect(seenData, {for (final name in _extensions.keys) name: name});
   });
 
   testWidgets('every extension reads its slot from a legacy Material theme', (
     tester,
   ) async {
     final seen = <String, double?>{};
+    final seenData = <String, String?>{};
 
     await tester.pumpWidget(
       // ignore: deprecated_member_use
@@ -104,7 +116,9 @@ void main() {
         home: Builder(
           builder: (context) {
             _extensions.forEach((name, build) {
-              seen[name] = build(context).style?.fontSize;
+              final text = build(context);
+              seen[name] = text.style?.fontSize;
+              seenData[name] = text.data;
             });
             return const SizedBox();
           },
@@ -113,6 +127,7 @@ void main() {
     );
 
     expect(seen, _sizes);
+    expect(seenData, {for (final name in _extensions.keys) name: name});
   });
 
   testWidgets('carries the receiver string through as the Text data', (
@@ -132,6 +147,9 @@ void main() {
     );
 
     expect(built?.data, 'Heading');
+    // Pins the resolver's documented claim -- a resolved TextTheme always
+    // supplies every slot -- at the extension layer, where consumers live.
+    expect(built?.style, isNotNull);
   });
 
   testWidgets('composes with the chainable styling overrides', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/cupertino.dart' as legacy_cupertino;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
+import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
@@ -99,6 +100,19 @@ void main() {
             return const SizedBox();
           },
         ),
+      ),
+    );
+
+    expect(notices, hasLength(1));
+  });
+
+  testWidgets('a public text extension triggers the notice', (tester) async {
+    final notices = _captureNotices();
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        home: Builder(builder: (context) => 'Heading'.titleLarge(context)),
       ),
     );
 

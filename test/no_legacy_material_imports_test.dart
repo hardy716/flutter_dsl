@@ -46,6 +46,11 @@ bool _hasDirectiveFor(String content, Iterable<String> uriPrefixes) =>
 /// `package:material_ui` is not deprecated, so the analyzer will never flag a
 /// stray import of it. Confining it to the resolver anyway is what keeps
 /// dropping legacy Material support in v2.0 a single-file edit.
+///
+/// This holds the same single path as [_allowedLegacyMaterialImports] today,
+/// but the two lists diverge at v2.0: the legacy list empties out while this
+/// one stays populated, since the resolver keeps importing material_ui
+/// forever. Keep them as separate sets rather than merging them.
 const _allowedMaterialUiImports = <String>{
   'lib/src/theme/material_theme_resolver.dart',
 };
@@ -86,7 +91,10 @@ void main() {
     for (final allowed in _allowedLegacyMaterialImports) {
       final file = File(allowed);
       if (!file.existsSync()) {
-        // Not yet created; the entry is reserved for it by design.
+        // Defensive: an allowlisted path that does not exist yet is skipped
+        // rather than crashing the guard on readAsStringSync. No current
+        // entry is in this state, but a future one that pre-registers a
+        // not-yet-created path would be.
         continue;
       }
       expect(
