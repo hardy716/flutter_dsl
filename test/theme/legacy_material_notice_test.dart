@@ -118,4 +118,30 @@ void main() {
 
     expect(notices, hasLength(1));
   });
+
+  testWidgets('the notice names both deprecated libraries, not just Material', (
+    tester,
+  ) async {
+    final notices = _captureNotices();
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy_cupertino.CupertinoApp(
+        home: Builder(
+          builder: (context) {
+            resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(notices, hasLength(1));
+    final notice = notices.single;
+    // A CupertinoApp consumer may never import material.dart, so the notice
+    // must not tell them their theme comes through it, and must not send them
+    // to the wrong replacement package.
+    expect(notice, contains('package:flutter/cupertino.dart'));
+    expect(notice, contains('cupertino_ui'));
+  });
 }

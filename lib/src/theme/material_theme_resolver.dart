@@ -200,11 +200,13 @@ void _warnLegacyMaterialOnce() {
   assert(() {
     _warnedLegacyMaterial = true;
     debugPrint(
-      'flutter_dsl: this app supplies its Material theme through '
-      'package:flutter/material.dart. Theme-aware text extensions '
-      "(e.g. 'Title'.titleLarge(context)) keep working, but flutter_dsl v2.0 "
-      'reads themes only from package:material_ui. Migrate with: '
-      'flutter pub add material_ui, then (on Flutter 3.50+) '
+      'flutter_dsl: this app resolves its Material theme through a '
+      'deprecated in-framework design library '
+      '(package:flutter/material.dart or package:flutter/cupertino.dart). '
+      "Theme-aware text extensions (e.g. 'Title'.titleLarge(context)) keep "
+      'working, but flutter_dsl v2.0 reads themes only from '
+      'package:material_ui. Migrate with: flutter pub add material_ui '
+      '(or cupertino_ui, whichever your app uses), then — on Flutter 3.50+ — '
       'dart fix --apply --code=migrate_design_widgets',
     );
     return true;
