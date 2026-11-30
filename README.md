@@ -13,7 +13,7 @@
 An **internal DSL for Flutter** that optimizes for everyday developer experience: responsive layout, design tokens, and styling chains in **one cohesive, codegen-free package** aligned to **Material 3 windowing**.
 
 - **One toolkit, not five.** Responsive branching, a Material 3 `WindowSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
-- **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedWidget`. Nothing to generate, no pipeline to maintain.
+- **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedModel`. Nothing to generate, no pipeline to maintain.
 - **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
 - **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
@@ -68,9 +68,9 @@ The other showcase tabs at a glance:
 
 v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI helpers" overlap with what Flutter now ships natively, so v1.0 focuses on the layer above: responsive layout and design-system DX.
 
-- **Responsive primitives**: `ResponsiveScope`, `ResponsiveBuilder`, `Responsive.value(...)`, `.onMobile/.onTablet/.onDesktop/.hideOn*/.responsive` chainable transforms.
+- **Responsive primitives**: `ResponsiveScope`, `ResponsiveBuilder`, `Responsive.value(...)`, `.onMobile/.onTablet/.onDesktop/.hideOn*/.responsive` chainable transforms. (Everything here but `ResponsiveScope` and `Responsive.value` was removed in 2.0, and the two survivors changed shape — see the [migration table](#1x--20-window-size-classes).)
 - **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent` and `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`. (`@BreakpointOverride` was removed in 2.0: it advertised per-member breakpoints that nothing in the package ever read.)
-- **Material 3 windowing**: `ScreenSize { compact, medium, expanded, large, extraLarge }` plus convenience `isMobile / isTablet / isDesktop`.
+- **Material 3 windowing**: `ScreenSize { compact, medium, expanded, large, extraLarge }` plus convenience `isMobile / isTablet / isDesktop`. (2.0 renamed the enum to `WindowSize` and dropped the three flags — three device names cannot express `medium` versus `expanded`.)
 - **Compact styling chains**: `.fontSize/.fontWeight/.textColor/.italic/.underline` on `Text`, `.width/.height/.square/.constrained/.aspectRatio` on `Widget`.
 - **Functional conditionals**: `.onTrue/.onFalse/.when` for transforms (separate from `.visible` for visibility), plus `WhenWidget<T>` for value-dispatched widgets.
 - **No `build_runner`, no `dart:mirrors`** — everything runs through const annotations + a runtime `InheritedWidget`.
@@ -326,10 +326,16 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 | `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), expanded: () => B())` |
 | `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
 | `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)` |
+| `widget.hideOnDesktop()` | `widget.visibleUpTo(WindowSize.expanded)` |
 | `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
+| `widget.onMobile(f)`, `.onTablet(f)`, `.hideOnTablet()` | No one-call successor, deliberately. These meant "only at this size" — a *bounded* range — while `visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast` are all open-ended. Express a band with `size.atLeast(a) && size.atMost(b)` on `context.windowSize`, which also makes the band visible at the call site instead of hiding it behind a device name. |
 | `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, expanded: h)(widget)`, or just `Responsive.widget` |
 | `@ResponsiveView(breakpoints: [...])` | `@ResponsiveView()` — configure once on `ResponsiveScope` |
 | `@BreakpointOverride([...])` | removed; configure once on `ResponsiveScope` |
+| `Breakpoints.resolve(width, [...])` | `WindowSizeBreakpoints.resolve(width, [...])` — now returns a `WindowSize` and takes `List<double>` |
+| `Breakpoints.material3` | `WindowSizeBreakpoints.material3` |
+| `ResponsiveScope.maybeOf(context)` | no successor. `context.windowSize` never returns null: with no scope above it, it classifies `MediaQuery` width against the Material 3 defaults. |
+| `ResponsiveData` | no successor — see the `dataOf` row above |
 
 Removed with no replacement: the 0.1.x APIs (`marginAll`, `String.text`, the `gap` family, `ifTrue` / `ifFalse`) and legacy `package:flutter/material.dart` theme support.
 
