@@ -48,8 +48,12 @@ enum MaterialThemeSource {
   /// honored; support is removed in flutter_dsl v2.0.
   legacyFramework,
 
-  /// No `Theme` ancestor at all. `ThemeData.fallback()` typography is used,
-  /// which is what the in-framework `Theme.of` already did.
+  /// No `Theme` of either flavor and no legacy `CupertinoTheme` above the
+  /// caller. Resolution falls through to `material_ui`'s `Theme.of`, which
+  /// yields `ThemeData.fallback()` typography in a bare widget tree — and,
+  /// in a `cupertino_ui` app, a Material theme derived from the ambient
+  /// Cupertino theme. No branch is needed for that case because this one
+  /// already routes there.
   none,
 }
 
@@ -83,6 +87,12 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
     // `Theme.of` looks for cupertino_ui's CupertinoTheme instead and finds
     // nothing, so without this branch such an app silently drops to fallback
     // typography — near-black text on a dark Cupertino background.
+    //
+    // There is no modern twin of this branch: `material_ui`'s `Theme.of`
+    // already derives correctly from a `cupertino_ui` CupertinoTheme on its
+    // own, so the `none` fallthrough below handles that case with no branch
+    // needed. Only the legacy side needs redirecting, because nothing else
+    // can see `package:flutter/cupertino.dart`'s theme.
     // ignore: deprecated_member_use
     if (widget is legacy_cupertino.CupertinoTheme) {
       result = MaterialThemeSource.legacyFramework;

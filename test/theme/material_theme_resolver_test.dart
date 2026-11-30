@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' as legacy;
 import 'package:flutter/cupertino.dart' as legacy_cupertino;
 import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as modern_cupertino;
 import 'package:material_ui/material_ui.dart' as modern;
 
 /// Pumps [builder] under a `package:material_ui` app whose `titleLarge` is
@@ -308,6 +309,48 @@ void main() {
     expect(resolvedColor, legacyColor);
     expect(
       resolvedColor,
+      isNot(modern.ThemeData.fallback().textTheme.titleLarge?.color),
+    );
+  });
+
+  testWidgets('a cupertino_ui CupertinoApp resolves through material_ui', (
+    tester,
+  ) async {
+    MaterialThemeSource? source;
+    TextStyle? resolvedStyle;
+    TextStyle? modernStyle;
+
+    await tester.pumpWidget(
+      modern_cupertino.CupertinoApp(
+        theme: const modern_cupertino.CupertinoThemeData(
+          brightness: Brightness.dark,
+        ),
+        home: Builder(
+          builder: (context) {
+            source = detectMaterialThemeSource(context);
+            resolvedStyle = resolveTextThemeStyle(
+              context,
+              TextThemeSlot.titleLarge,
+            );
+            modernStyle = modern.Theme.of(context).textTheme.titleLarge;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    // A bare cupertino_ui app has no material_ui Theme, so detection reports
+    // `none` rather than `materialUi`. That is correct: `none` still routes
+    // through `modern.Theme.of`, and that call derives a Material theme from
+    // the ambient cupertino_ui Cupertino theme, so no dedicated branch is
+    // needed for this case.
+    expect(source, MaterialThemeSource.none);
+    expect(resolvedStyle, modernStyle);
+    // The assertion that earns this test: prove the modern path actually
+    // picked up the Cupertino-derived theme rather than quietly dropping to
+    // bare fallback typography -- the failure mode C2 was on the legacy side.
+    expect(
+      resolvedStyle?.color,
       isNot(modern.ThemeData.fallback().textTheme.titleLarge?.color),
     );
   });

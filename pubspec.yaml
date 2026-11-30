@@ -29,6 +29,10 @@ dependencies:
   meta: ^1.10.0
 
 dev_dependencies:
+  # Test-only: exercises the material_ui-side Cupertino path in the theme
+  # resolver. Not a runtime dependency, so consumers never see it. ^1.1.1 is
+  # the release whose own floor matches this package's.
+  cupertino_ui: ^1.1.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
