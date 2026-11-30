@@ -11,6 +11,7 @@
 ### Changed
 
 - **Responsive reads cost almost nothing now.** `ResponsiveModel` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. Pinned by rebuild-count tests. (The scope also now reads `MediaQuery.widthOf` rather than `sizeOf`, which saves its own rebuild on a height change; consumers below it were already unaffected.)
+  The trade is measured, not free: a frame that *does* cross a breakpoint costs about 1.9 µs more per consumer than the 1.x shape, for the scope's own rebuild and the per-dependent aspect check. Over a drag that crosses four breakpoints in 120 frames the net is still ~3.6× less build work — see `benchmark/responsive_rebuild_benchmark.dart` and the table in the README.
   This holds **with a `ResponsiveScope` in the tree**. Without one the helpers still work, falling back to `MediaQuery`, but that read depends on the width and rebuilds every frame — measured, 0 rebuilds over a 20-frame resize with a scope against 20 without, and `test/responsive/rebuild_cost_test.dart` pins both numbers.
 - **`Responsive.widget` takes builders.** Only the selected branch is constructed; the old `Responsive.when` built every branch each frame and discarded all but one.
 

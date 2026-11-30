@@ -194,6 +194,27 @@ widget.visibleUpTo(WindowSize.medium)
 widget.onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 1080))
 ```
 
+#### What the rebuild model actually costs
+
+Measured by `benchmark/responsive_rebuild_benchmark.dart`: 300 widgets reading the window size under one `ResponsiveScope`, against the same tree with each widget reading `MediaQuery.sizeOf` and bucketing the width itself (the 1.x shape). JIT, headless, build-and-notify work only — so **read the ratios, not the microseconds**.
+
+| 300 consumers, per frame | 2.0 | Reading `MediaQuery` directly |
+|---|---|---|
+| Resize **within** one class, shallow consumers | **263 µs** | 949 µs |
+| Resize **within** one class, 24-node consumers | **425 µs** | 3,432 µs |
+| Frame that **crosses** a breakpoint, shallow | 1,262 µs | 694 µs |
+| Frame that **crosses** a breakpoint, 24-node | 21,882 µs | 21,922 µs |
+
+2.0's within-class cost barely moves when each consumer gets twelve times deeper (263 → 425 µs) because none of them rebuilds at all; the `MediaQuery` column more than triples. The flip side is real and worth stating: a frame that *does* cross a breakpoint costs roughly **1.9 µs more per consumer** than the 1.x shape, for the scope's own rebuild and the per-dependent aspect check. That is visible when consumers are trivial and lost in the noise when they are real. Over a drag that crosses four breakpoints in 120 frames, 2.0 does about **3.6× less build work** in total.
+
+`WindowSizeBreakpoints.resolve` itself costs 3.6 ns per call, so classification is never the bottleneck.
+
+Run it yourself:
+
+```bash
+flutter test benchmark/responsive_rebuild_benchmark.dart
+```
+
 ### Annotations (markers)
 
 ```dart

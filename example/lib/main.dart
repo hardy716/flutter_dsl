@@ -231,6 +231,20 @@ class _ResponsiveTab extends StatelessWidget {
           ),
         ),
         const _SectionHeader(
+          title: 'The rebuild contract, live',
+          description:
+              'Drag the window edge and watch the two counters diverge. The '
+              'left one reads the window class and rebuilds only when you '
+              'cross a breakpoint; the right one reads the raw width and '
+              'rebuilds on every frame. That gap is what 2.0 bought.',
+        ),
+        const _DemoCard(
+          code:
+              'context.windowSize   // depends on the class  -> rare rebuilds\n'
+              'context.windowWidth  // depends on the width  -> every frame',
+          child: _RebuildRaceDemo(),
+        ),
+        const _SectionHeader(
           title: 'design tokens + .box + Responsive.value',
           description:
               'A single .box() driven by DesignTokensScope and '
@@ -1097,6 +1111,95 @@ class _LayoutTab extends StatelessWidget {
     );
   }
 }
+
+/// Two live build counters: one depending on the window **class**, one on the
+/// raw **width**.
+///
+/// Both halves are `const`, so a rebuild of the enclosing tab hands the same
+/// widget instances back and `Element.updateChild` takes its identity fast
+/// path — neither counter is force-rebuilt from above. Every tick you see
+/// therefore came from an inherited-model notification, which is the only
+/// thing that makes the comparison mean anything. (This is the same trap the
+/// package's own rebuild tests document: count a widget that is reconstructed
+/// each frame and you measure tree reconciliation, not notification.)
+class _RebuildRaceDemo extends StatelessWidget {
+  const _RebuildRaceDemo();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: _ClassReadCounter()),
+      SizedBox(width: 12),
+      Expanded(child: _WidthReadCounter()),
+    ],
+  );
+}
+
+/// Rebuilds only when the window size class changes.
+class _ClassReadCounter extends StatelessWidget {
+  const _ClassReadCounter();
+
+  /// Deliberately static: it must survive this widget's own disposal, since a
+  /// `ListView` can recycle the element as the tab scrolls. "Since app start"
+  /// is an honest label; a per-`State` counter would silently reset.
+  static int builds = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.windowSize;
+    builds++;
+    return _counterTile(
+      context,
+      label: 'context.windowSize',
+      value: size.name,
+      builds: builds,
+      color: Colors.green,
+    );
+  }
+}
+
+/// Rebuilds on every pixel of a resize.
+class _WidthReadCounter extends StatelessWidget {
+  const _WidthReadCounter();
+
+  static int builds = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = context.windowWidth;
+    builds++;
+    return _counterTile(
+      context,
+      label: 'context.windowWidth',
+      value: '${width.toInt()}dp',
+      builds: builds,
+      color: Colors.deepOrange,
+    );
+  }
+}
+
+Widget _counterTile(
+  BuildContext context, {
+  required String label,
+  required String value,
+  required int builds,
+  required Color color,
+}) =>
+    [
+          label.labelSmall(context).textColor(color),
+          value.titleMedium(context).fontWeight(FontWeight.w700),
+          '$builds builds'
+              .bodySmall(context)
+              .textColor(Theme.of(context).colorScheme.onSurfaceVariant),
+        ]
+        .column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2)
+        .box(
+          padding: const EdgeInsets.all(12),
+          color: color.withValues(alpha: 0.08),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+          radius: 10,
+        );
 
 /// Two identical cards in differently-sized slots, proving each adapts to the
 /// space it was given rather than to the window.
