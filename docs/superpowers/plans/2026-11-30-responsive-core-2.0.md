@@ -2007,6 +2007,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'rebuild_harness.dart';
+
 Widget _at(double width, Widget child) => MediaQuery(
   data: MediaQueryData(size: Size(width, 900)),
   child: Directionality(
@@ -2084,27 +2086,63 @@ void main() {
     expect(find.byType(Opacity), findsOneWidget);
   });
 
+  testWidgets('the harness itself forces no rebuilds', (tester) async {
+    expect(await noDependencyRebuildCount(tester), 0);
+  });
+
   testWidgets('these extensions keep the class-only dependency',
       (tester) async {
-    var builds = 0;
-
-    Widget app(double w) => _at(
-      w,
-      Builder(
-        builder: (context) {
-          builds++;
-          return const Text('x').visibleFrom(WindowSize.expanded);
+    // Counted inside the transform, because the transform runs on every
+    // build of the `Builder` the extension inserts — and that `Builder` is
+    // the thing holding the dependency, so it is the only place a probe can
+    // observe it. Counting an enclosing `Builder` instead would read 0
+    // whatever the extension did, since nothing above it depends on
+    // anything.
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => const Text('x').onAtLeast(
+        WindowSize.expanded,
+        (child) {
+          onBuild();
+          return Opacity(opacity: 0.5, child: child);
         },
       ),
+      // expanded spans 840-1199, so 20 one-pixel steps from 1000 stay
+      // inside one class.
+      start: 1000,
     );
 
-    await tester.pumpWidget(app(700));
-    final base = builds;
-    for (var w = 701; w <= 710; w++) {
-      await tester.pumpWidget(app(w.toDouble()));
-    }
+    expect(
+      rebuilds,
+      0,
+      reason: 'a pixel of resize inside one class must not rebuild',
+    );
+  });
 
-    expect(builds - base, 0);
+  testWidgets('but crossing a class boundary does rebuild them',
+      (tester) async {
+    // The 0 above only means something if this is not 0. An extension that
+    // depended on nothing at all would satisfy that assertion just as well,
+    // and two assertions in this plan already turned out to be of exactly
+    // that kind.
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) => const Text('x').onAtLeast(
+        WindowSize.expanded,
+        (child) {
+          onBuild();
+          return Opacity(opacity: 0.5, child: child);
+        },
+      ),
+      // 835 is medium; ten one-pixel steps cross 840 into expanded exactly
+      // once. The transform does not run at 835, so the baseline is 0.
+      start: 835,
+      frames: 10,
+    );
+
+    expect(rebuilds, 1, reason: 'one crossing, so exactly one build');
   });
 }
 ```
@@ -2182,9 +2220,23 @@ export 'src/responsive/responsive_visibility.dart';
 
 Run: `flutter test test/responsive/responsive_visibility_test.dart`
 
-Expected: `+5: All tests passed!`
+Expected: `+7: All tests passed!`
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Two mutations**
+
+Revert after each and confirm an empty diff.
+
+1. **The dependency must be the class, not the width.** In `onAtLeast`, read
+   `context.windowWidth;` as a discarded statement before the ternary.
+   Expected: `these extensions keep the class-only dependency` fails with 20
+   instead of 0.
+2. **`atLeast` must not be `atMost`.** In `visibleFrom`, swap
+   `atLeast(min)` for `atMost(min)`. Expected: `visibleFrom shows at or above
+   the class` and `hiddenFrom is the complement of visibleFrom` both fail.
+
+If either mutation leaves the suite green, stop and report.
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add lib/src/responsive/responsive_visibility.dart test/responsive/responsive_visibility_test.dart lib/flutter_dsl.dart
