@@ -4219,6 +4219,47 @@ becomes:
 for hot paths use the `Responsive.value` / `Responsive.widget` static helpers — they take a `BuildContext` and add no nodes, and reading the window class does not rebuild them until a breakpoint is actually crossed.
 ```
 
+- [ ] **Step 10.5: Three gaps this task's own cross-check will find**
+
+Step 10's inventory was built by grepping for the device words, which is why
+these three slipped it. Fix them here.
+
+**(a)** Two more bullets in `## ✨ What's new in v1.0`, one either side of the
+marker bullet, present removed APIs in the present tense. Append a
+parenthetical to each:
+
+- To the `**Responsive primitives**` bullet: "(Everything here but
+  `ResponsiveScope` and `Responsive.value` was removed in 2.0, and the two
+  survivors changed shape — see the [migration
+  table](#1x--20-window-size-classes).)"
+- To the `**Material 3 windowing**` bullet: "(2.0 renamed the enum to
+  `WindowSize` and dropped the three flags — three device names cannot express
+  `medium` versus `expanded`.)"
+
+**(b)** The CHANGELOG's removal list names seven things the migration table
+has no row for. A reader who checks both — which the next step's grep invites
+— finds them with no stated replacement. Add these rows at the end of the
+table:
+
+```markdown
+| `Breakpoints.resolve(width, [...])` | `WindowSizeBreakpoints.resolve(width, [...])` — now returns a `WindowSize` and takes `List<double>` |
+| `Breakpoints.material3` | `WindowSizeBreakpoints.material3` |
+| `ResponsiveScope.maybeOf(context)` | no successor. `context.windowSize` never returns null: with no scope above it, it classifies `MediaQuery` width against the Material 3 defaults. |
+| `ResponsiveData` | no successor — see the `dataOf` row above |
+```
+
+and replace the single `onDesktop` row with:
+
+```markdown
+| `widget.hideOnDesktop()` | `widget.visibleUpTo(WindowSize.expanded)` |
+| `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
+| `widget.onMobile(f)`, `.onTablet(f)`, `.hideOnTablet()` | No one-call successor, deliberately. These meant "only at this size" — a *bounded* range — while `visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast` are all open-ended. Express a band with `size.atLeast(a) && size.atMost(b)` on `context.windowSize`, which also makes the band visible at the call site instead of hiding it behind a device name. |
+```
+
+**(c)** The second `## 🤔 Why flutter_dsl?` bullet says "a runtime
+`InheritedWidget`". It is an `InheritedModel`, and that distinction is the
+entire basis of the rebuild claim two bullets below it. Change the word.
+
 - [ ] **Step 11: Verify**
 
 Run: `flutter analyze`
@@ -4260,9 +4301,15 @@ owner's call.
 - [ ] **Step 12: Commit**
 
 ```bash
-git add pubspec.yaml CHANGELOG.md README.md
+git add pubspec.yaml CHANGELOG.md README.md example/pubspec.lock
 git commit -m "docs: release 2.0.0 with the window-class responsive core"
 ```
+
+`example/pubspec.lock` is tracked and records the path dependency's resolved
+version, which Step 1 moves from `1.2.0` to `2.0.0`. Any `pub get` — and
+`analyze`, `test` and `publish --dry-run` all run one — rewrites it. It
+belongs in the release commit; leaving it dirty makes the next
+`publish --dry-run` report a "checked-in files are modified" warning.
 
 ---
 
