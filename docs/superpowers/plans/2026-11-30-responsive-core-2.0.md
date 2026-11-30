@@ -2655,6 +2655,26 @@ const _allowedLegacyMaterialImports = <String>{};
 
 Then delete the whole `test('no allowlist entry outlives its need for legacy Material', ...)` block — with an empty allowlist it iterates nothing and asserts nothing.
 
+Two pieces of prose in the same file go stale with this change and must be
+updated in the same edit:
+
+1. The file's opening doc comment begins "`package:flutter/material.dart` is
+   deprecated as of Flutter 3.50. Reading the ambient Material theme is the
+   only thing flutter_dsl still needs it for, so the import stays confined to
+   the theme resolver — which is also the single file v2.0 edits to drop
+   legacy support." That is now history. Replace it with:
+
+   ```dart
+   /// Nothing in `lib/` may import `package:flutter/material.dart` or
+   /// `package:flutter/cupertino.dart`. 2.0 reads themes only from
+   /// `package:material_ui`, so the allowlist that used to carve out the theme
+   /// resolver is empty and stays empty.
+   ```
+
+2. The reason strings of the last two tests both say "exposing TextThemeSlot
+   and MaterialThemeSource as API". `MaterialThemeSource` ceases to exist in
+   Step 3. Say "exposing TextThemeSlot as API" in both.
+
 - [ ] **Step 2: Run it to make sure it fails**
 
 Run: `flutter test test/no_legacy_material_imports_test.dart`
@@ -2724,9 +2744,190 @@ TextStyle? _fromModern(modern.TextTheme theme, TextThemeSlot slot) =>
 git rm test/theme/legacy_material_notice_test.dart
 ```
 
-In `test/theme/material_theme_resolver_test.dart`, delete: both `legacy` imports and their ignores, the `_legacyApp` helper, `_legacyDistinctTextTheme`, and every test whose name mentions `legacy` (the legacy source test, the legacy distinctness test, the nested-legacy test, the legacy-Cupertino test, the legacy rebuild test, and the fallback-parity test, which has no second implementation left to compare against). From the surviving modern tests, delete every `expect(source, ...)` line and the `MaterialThemeSource` local variables they used, since `detectMaterialThemeSource` no longer exists.
+All six of that file's tests concern the one-time notice, which Step 3
+deletes. Nothing else references `resetLegacyMaterialWarningForTesting`.
 
-In `test/text_extensions_test.dart`, delete the `legacy` import and its ignore, `_legacyTextTheme`, and the test named `every extension reads its slot from a legacy Material theme`.
+**`test/theme/material_theme_resolver_test.dart`.** Eight of its thirteen
+tests exercise the legacy library and go with it; the five that remain lose
+their `MaterialThemeSource` captures, since `detectMaterialThemeSource` no
+longer exists. The deletions are not mechanical — one test named for
+`material_ui` ("a nested material_ui theme wins over an outer legacy app")
+still needs a legacy app to be the outer one, and so goes too. Replace the
+whole file:
+
+```dart
+import 'package:cupertino_ui/cupertino_ui.dart' as modern_cupertino;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+
+/// Pumps [builder] under a `package:material_ui` app whose `titleLarge` is
+/// marked with a recognizable font size.
+Widget _modernApp(WidgetBuilder builder) => modern.MaterialApp(
+  theme: modern.ThemeData(
+    textTheme: const modern.TextTheme(titleLarge: TextStyle(fontSize: 11)),
+  ),
+  home: Builder(builder: builder),
+);
+
+/// A distinct font size per slot, so a transposed mapping cannot hide behind a
+/// non-null assertion.
+final _slotSizes = <TextThemeSlot, double>{
+  for (final slot in TextThemeSlot.values) slot: (101 + slot.index).toDouble(),
+};
+
+const _modernDistinctTextTheme = modern.TextTheme(
+  headlineLarge: TextStyle(fontSize: 101),
+  headlineMedium: TextStyle(fontSize: 102),
+  headlineSmall: TextStyle(fontSize: 103),
+  titleLarge: TextStyle(fontSize: 104),
+  titleMedium: TextStyle(fontSize: 105),
+  titleSmall: TextStyle(fontSize: 106),
+  bodyLarge: TextStyle(fontSize: 107),
+  bodyMedium: TextStyle(fontSize: 108),
+  bodySmall: TextStyle(fontSize: 109),
+  labelLarge: TextStyle(fontSize: 110),
+  labelMedium: TextStyle(fontSize: 111),
+  labelSmall: TextStyle(fontSize: 112),
+);
+
+Widget _themedApp(double titleSize) => modern.MaterialApp(
+  theme: modern.ThemeData(
+    textTheme: modern.TextTheme(titleLarge: TextStyle(fontSize: titleSize)),
+  ),
+  home: Builder(
+    builder: (context) => Text(
+      '${resolveTextThemeStyle(context, TextThemeSlot.titleLarge)?.fontSize}',
+      textDirection: TextDirection.ltr,
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('resolves through material_ui when it supplies the theme', (
+    tester,
+  ) async {
+    TextStyle? style;
+
+    await tester.pumpWidget(
+      _modernApp((context) {
+        style = resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+        return const SizedBox();
+      }),
+    );
+
+    expect(style?.fontSize, 11);
+  });
+
+  testWidgets('falls back to default typography without a Theme ancestor', (
+    tester,
+  ) async {
+    TextStyle? style;
+
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) {
+          style = resolveTextThemeStyle(context, TextThemeSlot.bodyLarge);
+          return const SizedBox();
+        },
+      ),
+    );
+
+    // `material_ui`'s `Theme.of` yields `ThemeData.fallback()` rather than
+    // null with no Theme ancestor, which is what keeps this non-null.
+    expect(style, isNotNull);
+  });
+
+  testWidgets('each slot resolves to its own material_ui style', (
+    tester,
+  ) async {
+    final resolved = <TextThemeSlot, double?>{};
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modern.ThemeData(textTheme: _modernDistinctTextTheme),
+        home: Builder(
+          builder: (context) {
+            for (final slot in TextThemeSlot.values) {
+              resolved[slot] = resolveTextThemeStyle(context, slot)?.fontSize;
+            }
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(resolved, _slotSizes);
+  });
+
+  testWidgets('a cupertino_ui CupertinoApp resolves through material_ui', (
+    tester,
+  ) async {
+    TextStyle? resolvedStyle;
+    TextStyle? modernStyle;
+
+    await tester.pumpWidget(
+      modern_cupertino.CupertinoApp(
+        theme: const modern_cupertino.CupertinoThemeData(
+          brightness: Brightness.dark,
+        ),
+        home: Builder(
+          builder: (context) {
+            resolvedStyle = resolveTextThemeStyle(
+              context,
+              TextThemeSlot.titleLarge,
+            );
+            modernStyle = modern.Theme.of(context).textTheme.titleLarge;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    // A bare cupertino_ui app carries no material_ui Theme, and needs no
+    // branch of its own: `modern.Theme.of` derives a Material theme from the
+    // ambient Cupertino theme itself.
+    expect(resolvedStyle, modernStyle);
+    // The assertion that earns this test: prove that derivation actually
+    // happened, rather than quietly dropping to bare fallback typography —
+    // which is the failure mode that cost a legacy CupertinoApp its text
+    // colors during the 1.2.0 migration.
+    expect(
+      resolvedStyle?.color,
+      isNot(modern.ThemeData.fallback().textTheme.titleLarge?.color),
+    );
+  });
+
+  testWidgets('a theme data change rebuilds dependents', (tester) async {
+    await tester.pumpWidget(_themedApp(10));
+    expect(find.text('10.0'), findsOneWidget);
+
+    await tester.pumpWidget(_themedApp(40));
+    await tester.pumpAndSettle();
+    expect(find.text('40.0'), findsOneWidget);
+  });
+}
+```
+
+**`test/text_extensions_test.dart`.** Four surgical deletions, no rewrite:
+
+1. The two lines `// ignore: deprecated_member_use` and
+   `import 'package:flutter/material.dart' as legacy;`.
+2. The `_legacyTextTheme` declaration and the `// ignore:` line above it.
+3. The whole `testWidgets('every extension reads its slot from a legacy
+   Material theme', ...)` block.
+4. The `_sizes` doc comment names `_legacyTextTheme`. It reads "The same
+   101–112 values are repeated below in [_modernTextTheme] and
+   [_legacyTextTheme]." — drop the second name: "The same 101–112 values are
+   repeated below in [_modernTextTheme]. They cannot be generated from this
+   map because that is a `const` construction, which Dart requires to be
+   written out literally rather than built from a runtime loop."
+
+Everything else in that file — `_sizes`, `_modernTextTheme`, `_extensions`,
+and the three surviving tests — stays exactly as it is. `lib/src/text_extensions.dart`
+itself needs no edits; all twelve call sites keep working.
 
 - [ ] **Step 5: Run everything**
 
@@ -2740,11 +2941,20 @@ Expected: `No issues found!`
 
 Run: `flutter test`
 
-Expected: all green. Report the count.
+Expected: **107 passed** — 123 after Task 12, minus 8 resolver tests, 1 text
+extension test, the 6 in `legacy_material_notice_test.dart`, and the 1
+allowlist test deleted in Step 1.
 
-Run: `grep -rln "^import 'package:flutter/material.dart\|^import 'package:flutter/cupertino.dart" lib/`
+Run: `dart format --output=none --show=changed lib test`
 
-Expected: no output — zero deprecated design library imports remain.
+Expected: `0 changed`
+
+Run: `grep -rn "package:flutter/material.dart\|package:flutter/cupertino.dart" lib/`
+
+Expected: no output — zero mentions of either deprecated design library
+remain, in a directive or in prose. Deliberately unanchored: an indented
+`export` slipped past an anchored pattern earlier in this plan, and the
+guard test is the real check anyway.
 
 - [ ] **Step 6: Commit**
 
