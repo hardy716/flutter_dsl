@@ -12,6 +12,13 @@ const _allowedLegacyMaterialImports = <String>{
   'lib/src/text_extensions.dart',
 };
 
+/// `package:material_ui` is not deprecated, so the analyzer will never flag a
+/// stray import of it. Confining it to the resolver anyway is what keeps
+/// dropping legacy Material support in v2.0 a single-file edit.
+const _allowedMaterialUiImports = <String>{
+  'lib/src/theme/material_theme_resolver.dart',
+};
+
 void main() {
   test('no lib/ file outside the allowlist imports package:flutter/material.dart', () {
     final offenders = <String>[];
@@ -58,5 +65,32 @@ void main() {
             '_allowedLegacyMaterialImports so the guard covers it again.',
       );
     }
+  });
+
+  test('no lib/ file outside the allowlist imports package:material_ui', () {
+    final offenders = <String>[];
+
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) {
+        continue;
+      }
+      final path = entity.path.replaceAll(r'\', '/');
+      if (_allowedMaterialUiImports.contains(path)) {
+        continue;
+      }
+      if (entity.readAsStringSync().contains('package:material_ui/')) {
+        offenders.add(path);
+      }
+    }
+
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'These lib/ files import package:material_ui directly. Route '
+          'ambient-theme reads through '
+          'lib/src/theme/material_theme_resolver.dart instead, so the Material '
+          'dependency stays confined to one file.',
+    );
   });
 }
