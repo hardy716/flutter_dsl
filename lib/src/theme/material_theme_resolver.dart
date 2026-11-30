@@ -126,6 +126,7 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
 TextStyle? resolveTextThemeStyle(BuildContext context, TextThemeSlot slot) {
   switch (detectMaterialThemeSource(context)) {
     case MaterialThemeSource.legacyFramework:
+      _warnLegacyMaterialOnce();
       // ignore: deprecated_member_use
       return _fromLegacy(legacy.Theme.of(context).textTheme, slot);
     case MaterialThemeSource.materialUi || MaterialThemeSource.none:
@@ -165,3 +166,30 @@ TextStyle? _fromLegacy(legacy.TextTheme theme, TextThemeSlot slot) =>
       TextThemeSlot.labelMedium => theme.labelMedium,
       TextThemeSlot.labelSmall => theme.labelSmall,
     };
+
+bool _warnedLegacyMaterial = false;
+
+/// Re-arms the one-time legacy-Material notice so each test observes it.
+@visibleForTesting
+void resetLegacyMaterialWarningForTesting() => _warnedLegacyMaterial = false;
+
+/// Tells the developer, once per run and only in debug builds, that their app
+/// is on the Material path that flutter_dsl drops in v2.0.
+void _warnLegacyMaterialOnce() {
+  if (_warnedLegacyMaterial) {
+    return;
+  }
+  // The flag is set inside the assert so this is wholly absent from release
+  // builds — a diagnostic for the developer, never a cost for their users.
+  assert(() {
+    _warnedLegacyMaterial = true;
+    debugPrint(
+      'flutter_dsl: this app supplies its Material theme through the '
+      'deprecated package:flutter/material.dart. Theme-aware text extensions '
+      "(e.g. 'Title'.titleLarge(context)) keep working, but support for the "
+      'in-framework Material library is removed in flutter_dsl v2.0. '
+      'Migrate with: dart fix --apply --code=migrate_design_widgets',
+    );
+    return true;
+  }());
+}
