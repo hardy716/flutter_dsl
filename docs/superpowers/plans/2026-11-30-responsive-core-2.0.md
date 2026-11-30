@@ -54,6 +54,10 @@ The same mistake then recurred one level up, inside the helper built to prevent 
 
 The lesson generalises past this plan: a rebuild-count assertion is only meaningful if the widget being counted is the same instance across frames, and the cheapest way to know you have that is a sanity row that must read 0.
 
+A third artifact, from the same family, showed up in Task 8's tests: a `SizedBox(width: 320)` placed near the root of a pumped tree **does not narrow to 320**. `tester.pumpWidget` lays the tree out under `RenderView` with tight constraints at the 800×600 test surface, and `RenderConstrainedBox` clamps a requested width by what it is given — so `LayoutBuilder` sees 800. Two slot-resolution tests were passing on a width they never had, and a third passed by coincidence because 800 and the intended 700 both fell under the same custom threshold. Wrap every narrowing `SizedBox` in `Align(alignment: Alignment.topLeft, …)` to loosen the incoming constraint, and choose widths so that the intended and the artifact answers differ.
+
+So the generalised rule has two halves, and both must hold before a count or a classification means anything: **the widget being measured must be the same instance across frames, and the input you think you are supplying must be the input it actually receives.**
+
 **Consequences, all applied below:** every rebuild count in this plan is measured through the shared `test/responsive/rebuild_harness.dart` helper, which carries both explanations and a mandatory sanity row; `MediaQuery.widthOf` is still adopted in Task 6, but described as saving the scope's own build rather than its dependents' rebuilds; and Task 16 makes **no** keyboard claim in the CHANGELOG or README. Shipping that claim would have been a false statement in a published release — the fourth in this project, and the one that would have been hardest to catch, because it was backed by a number.
 
 **What the official guidance says**, which this plan follows (quotes from docs.flutter.dev):
