@@ -207,12 +207,17 @@ Have the walk return it (`({MaterialThemeSource source, _LegacyPath? legacyPath}
 **Do not call either library deprecated.** Verified in the Flutter SDK's own history: the `@Deprecated` annotation on `library material;` arrived in commit `b959896321d` (2026-10-02) and `git tag --contains` lists only `3.50.0` and `3.50.1` — tag `3.47.0` has zero occurrences. This package's floor is `flutter: ">=3.47.0"`, so an unqualified "deprecated" is **false for 3.47 through 3.49**. An earlier draft of this plan prescribed exactly that wording and asserted it was true on every supported SDK; that assertion was wrong, and it was the third false claim this one string had carried. Add a guard test requiring any deprecation claim to name the version it became true:
 
 ```dart
-    if (notice.toLowerCase().contains('deprecat')) {
-      expect(notice, contains('3.50'),
-          reason: 'a deprecation claim in this notice must name the version '
-              'it became true, because the package supports 3.47 onwards');
-    }
+    // A flat prohibition on purpose. The obvious alternative — require
+    // "deprecated" to appear near "3.50" — was tried and was vacuous: the
+    // message already says "Flutter 3.50+" in its dart fix clause, so such a
+    // check passes however the deprecation claim is worded. Proven by
+    // mutation: inserting "a deprecated library" left it green. If you do
+    // want to claim deprecation, name the version it became true and change
+    // this test deliberately; having to touch it is the point.
+    expect(notices.single.toLowerCase(), isNot(contains('deprecat')));
 ```
+
+A guard that cannot fail is worse than no guard, because it reads as protection. Mutation-check every guard in this plan by breaking the thing it watches and confirming it goes red.
 
 - [ ] **Step 4: Run the test to verify it passes**
 
