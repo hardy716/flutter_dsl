@@ -17,6 +17,16 @@ enum ResponsiveAspect {
 
   /// The raw width in logical pixels. Changes every frame of a resize.
   width,
+
+  /// The threshold list itself. Changes only if the app reconfigures it.
+  ///
+  /// Separate from [windowSize] because the two are genuinely independent: a
+  /// new threshold list can leave the resolved class untouched (700dp is
+  /// `medium` under both `[600, 840, …]` and `[650, 900, …]`). Folding this
+  /// into [windowSize] made [ResponsiveModel.breakpointsOf] read a stale
+  /// list in exactly that case, and widening the [windowSize] arm instead
+  /// would rebuild every class consumer for a change none of them can see.
+  breakpoints,
 }
 
 /// Publishes a resolved [WindowSize] and the width it came from.
@@ -52,8 +62,15 @@ class ResponsiveModel extends InheritedModel<ResponsiveAspect> {
   /// The nearest [WindowSize], depending only on the class.
   ///
   /// The caller rebuilds when the class changes and **not** when the width
-  /// changes within a class. Falls back to `MediaQuery` with the Material 3
-  /// thresholds when no publisher is present, so the DSL works with no setup.
+  /// changes within a class.
+  ///
+  /// Falls back to `MediaQuery` with the Material 3 thresholds when no
+  /// publisher is present, so the DSL works with no setup — but **that
+  /// fallback costs the optimization**. `MediaQuery.widthOf` depends on the
+  /// width, so without a `ResponsiveScope` above it the caller rebuilds on
+  /// every frame of a resize: measured, 20 rebuilds across 20 one-pixel
+  /// frames against 0 with a scope. The scope is what buys the zero; the
+  /// enum alone does not.
   static WindowSize windowSizeOf(BuildContext context) {
     final data = InheritedModel.inheritFrom<ResponsiveModel>(
       context,
@@ -81,7 +98,7 @@ class ResponsiveModel extends InheritedModel<ResponsiveAspect> {
   static List<double> breakpointsOf(BuildContext context) {
     final data = InheritedModel.inheritFrom<ResponsiveModel>(
       context,
-      aspect: ResponsiveAspect.windowSize,
+      aspect: ResponsiveAspect.breakpoints,
     );
     return data?.breakpoints ?? WindowSizeBreakpoints.material3;
   }
@@ -100,6 +117,10 @@ class ResponsiveModel extends InheritedModel<ResponsiveAspect> {
     (dependency) => switch (dependency) {
       ResponsiveAspect.windowSize => windowSize != oldWidget.windowSize,
       ResponsiveAspect.width => width != oldWidget.width,
+      ResponsiveAspect.breakpoints => !listEquals(
+        breakpoints,
+        oldWidget.breakpoints,
+      ),
     },
   );
 }

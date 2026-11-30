@@ -15,7 +15,7 @@ An **internal DSL for Flutter** that optimizes for everyday developer experience
 - **One toolkit, not five.** Responsive branching, a Material 3 `WindowSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
 - **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedModel`. Nothing to generate, no pipeline to maintain.
 - **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
-- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
+- **Responsive reads are nearly free — with one `ResponsiveScope`.** Asking for the window class depends on the *class*, not the pixel width, so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero. Without a scope the helpers still work, falling back to `MediaQuery`, but that read depends on the width and rebuilds every frame — so wrap once at the root.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
 - **Shallow trees by default.** `.box(...)` collapses several decorations into one node, and `Responsive.value(...)` adds zero wrappers on hot paths.
 
@@ -96,7 +96,7 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 
 ## 🚀 Quick Start
 
-Wrap your app once in a `ResponsiveScope` (typically via `MaterialApp.builder`). This is the **single source of truth** for breakpoints — set them here, once:
+Wrap your app once in a `ResponsiveScope` (typically via `MaterialApp.builder`). This is the **single source of truth** for breakpoints — set them here, once. It is also what makes the reads cheap: the helpers work without it, but then they depend on the raw width and rebuild on every frame of a resize instead of only when the class changes.
 
 ```dart
 MaterialApp(
@@ -177,7 +177,7 @@ SizedBox(
 |---|---|
 | `ResponsiveScope({breakpoints, child})` | Publishes the app window's `WindowSize` to the subtree via `InheritedModel`. Default breakpoints are Material 3 `[600, 840, 1200, 1600]`, as `List<double>`. |
 | `ConstraintScope({breakpoints, builder})` | The same data, resolved from the constraints the widget was *given* rather than from the window — so a card in a 280dp slot reports `compact` on a 1800dp screen. Nests inside `ResponsiveScope`; the nearer one wins. |
-| `context.windowSize` | The resolved `WindowSize`. Depends on the **class**, so it does not rebuild until a threshold is crossed. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes. |
+| `context.windowSize` | The resolved `WindowSize`. Depends on the **class**, so it does not rebuild until a threshold is crossed. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes — but that fallback depends on the width and rebuilds every frame. Measured: 0 rebuilds over a 20-frame resize with a scope, 20 without. |
 | `context.windowWidth` | The resolved width in logical pixels. Depends on the width, so it rebuilds on every pixel — reach for it only when you genuinely need the number. |
 | `WindowSize.atLeast(min)` / `.atMost(max)` | Ranges over the five classes. |
 | `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` | Base classes; implement `buildResponsive(context, size)`. They resolve the class from the nearest scope. |

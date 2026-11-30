@@ -216,4 +216,92 @@ void main() {
     expect(fromScope, const <double>[900, 1200, 1500, 1800]);
     expect(fromFallback, WindowSizeBreakpoints.material3);
   });
+
+  testWidgets('breakpointsOf sees a threshold change at a stable class', (
+    tester,
+  ) async {
+    // 700dp is `medium` under both lists, so `windowSize` never changes.
+    // While `breakpointsOf` subscribed to the windowSize aspect, that made
+    // this consumer read the old thresholds forever: updateShouldNotify saw
+    // the list differ and notified, but updateShouldNotifyDependent compared
+    // only windowSize, found it equal, and withheld the rebuild. The
+    // consumer is held as one widget instance so a rebuild can only come
+    // from a notification.
+    final key = GlobalKey<_ThresholdSwapState>();
+    final seen = <List<double>>[];
+
+    final consumer = Builder(
+      builder: (context) {
+        seen.add(ResponsiveModel.breakpointsOf(context));
+        return const SizedBox();
+      },
+    );
+
+    await tester.pumpWidget(_ThresholdSwap(key: key, child: consumer));
+    expect(seen.last, const <double>[600, 840, 1200, 1600]);
+
+    key.currentState!.swap();
+    await tester.pump();
+
+    expect(seen.last, const <double>[
+      650,
+      900,
+      1300,
+      1700,
+    ], reason: 'a breakpointsOf consumer must not read a stale threshold list');
+  });
+
+  testWidgets('a windowSize consumer ignores a threshold-only change', (
+    tester,
+  ) async {
+    // The other half of the contract: the fix must not make every class
+    // consumer rebuild for a change none of them can observe. 700dp is
+    // `medium` before and after, so there is nothing for this one to see.
+    final key = GlobalKey<_ThresholdSwapState>();
+    var builds = 0;
+
+    final consumer = Builder(
+      builder: (context) {
+        context.windowSize;
+        builds++;
+        return const SizedBox();
+      },
+    );
+
+    await tester.pumpWidget(_ThresholdSwap(key: key, child: consumer));
+    final base = builds;
+
+    key.currentState!.swap();
+    await tester.pump();
+
+    expect(builds - base, 0);
+  });
+}
+
+/// Swaps the threshold list while holding [child] as one widget instance, so
+/// any rebuild of it must have come from an inherited-model notification.
+class _ThresholdSwap extends StatefulWidget {
+  const _ThresholdSwap({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ThresholdSwap> createState() => _ThresholdSwapState();
+}
+
+class _ThresholdSwapState extends State<_ThresholdSwap> {
+  List<double> _breakpoints = const <double>[600, 840, 1200, 1600];
+
+  /// Moves every threshold without moving 700dp out of `medium`.
+  void swap() =>
+      setState(() => _breakpoints = const <double>[650, 900, 1300, 1700]);
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    data: const MediaQueryData(size: Size(700, 900)),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(breakpoints: _breakpoints, child: widget.child),
+    ),
+  );
 }

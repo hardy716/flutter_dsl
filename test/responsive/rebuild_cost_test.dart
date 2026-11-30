@@ -89,6 +89,36 @@ void main() {
     expect(rebuilds, 0, reason: 'was 20/20 before 2.0');
   });
 
+  testWidgets('without a ResponsiveScope the same read costs 20', (
+    tester,
+  ) async {
+    // The honest other half of the claim above. `context.windowSize` works
+    // with no publisher in the tree — it classifies `MediaQuery.widthOf`
+    // against the Material 3 defaults — but that read depends on the width,
+    // so the class consumer rebuilds on every frame of a resize and the
+    // aspect split buys nothing. Asserted as 20 rather than 0 on purpose:
+    // this is a documented limitation, and the number should fail loudly if
+    // anyone ever makes the no-setup path cheap enough to claim otherwise.
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => child,
+      consumer: (onBuild) => Builder(
+        builder: (context) {
+          context.windowSize;
+          onBuild();
+          return const SizedBox();
+        },
+      ),
+      start: 700,
+    );
+
+    expect(
+      rebuilds,
+      20,
+      reason: 'a ResponsiveScope is what buys the zero, not the enum',
+    );
+  });
+
   testWidgets('crossing a threshold costs exactly one rebuild', (tester) async {
     final rebuilds = await countRebuilds(
       tester,
