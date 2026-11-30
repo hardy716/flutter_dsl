@@ -123,6 +123,10 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
 /// The return is nullable because that is what `Text(style:)` accepts; in
 /// practice a resolved `TextTheme` always supplies every slot, since
 /// `ThemeData` merges a partial `textTheme` over typography defaults.
+///
+/// Resolving through the legacy branch also has a one-time side effect: it
+/// emits a debug-build-only notice the first time it runs, naming the v2.0
+/// removal. See [_warnLegacyMaterialOnce].
 TextStyle? resolveTextThemeStyle(BuildContext context, TextThemeSlot slot) {
   switch (detectMaterialThemeSource(context)) {
     case MaterialThemeSource.legacyFramework:
@@ -179,8 +183,11 @@ void _warnLegacyMaterialOnce() {
   if (_warnedLegacyMaterial) {
     return;
   }
-  // The flag is set inside the assert so this is wholly absent from release
-  // builds — a diagnostic for the developer, never a cost for their users.
+  // The flag write and the print both live inside the assert, so the
+  // *diagnostic* is wholly absent from release builds: the function still
+  // runs (the call, the flag load, the branch all remain), but with the
+  // assert stripped it can do nothing but return — never printing and never
+  // setting the flag, never a cost for the app's users.
   assert(() {
     _warnedLegacyMaterial = true;
     debugPrint(
