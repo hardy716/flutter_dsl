@@ -149,4 +149,32 @@ void main() {
           'resolver is an implementation detail; keep src/theme/ private.',
     );
   });
+
+  test('nothing under lib/src re-exports, so the barrel is the whole surface', () {
+    final exportDirective = RegExp('^export [\'"]', multiLine: true);
+    final offenders = <String>[];
+
+    for (final entity in Directory('lib/src').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) {
+        continue;
+      }
+      if (exportDirective.hasMatch(entity.readAsStringSync())) {
+        offenders.add(entity.path.replaceAll(r'\', '/'));
+      }
+    }
+
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'These files under lib/src/ re-export something, which means '
+          "lib/flutter_dsl.dart's export list is no longer the whole public "
+          'surface. A file could then publish '
+          'lib/src/theme/material_theme_resolver.dart without the barrel ever '
+          'mentioning it — exposing TextThemeSlot and MaterialThemeSource as '
+          'API and turning a minor release into a breaking major, with the '
+          'barrel guard above none the wiser. Export only from '
+          'lib/flutter_dsl.dart.',
+    );
+  });
 }

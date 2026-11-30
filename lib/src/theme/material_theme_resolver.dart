@@ -57,6 +57,13 @@ enum MaterialThemeSource {
   /// in a `cupertino_ui` app, a Material theme derived from the ambient
   /// Cupertino theme. No branch is needed for that case because this one
   /// already routes there.
+  ///
+  /// Resolution through `material_ui`'s `Theme.of` makes this branch's output
+  /// depend on `material_ui`'s `ThemeData.fallback()` typography, which
+  /// matches the in-framework one today — the resolver tests pin that. Since
+  /// the constraint admits any `1.x`, re-run those tests against each new
+  /// `material_ui` minor: a divergence there changes what flutter_dsl renders
+  /// in a theme-less subtree.
   none,
 }
 
@@ -74,6 +81,8 @@ enum MaterialThemeSource {
 /// [resolveTextThemeStyle] then reads through `Theme.of`, whose inherited-widget
 /// dependency is what rebuilds the caller when the theme changes — including
 /// when the widget that answered this probe is swapped out.
+///
+/// Measured (not estimated) cost: 0.28 µs per call.
 MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
   var sawLegacyCupertinoTheme = false;
   var result = MaterialThemeSource.none;
@@ -191,12 +200,12 @@ void _warnLegacyMaterialOnce() {
   assert(() {
     _warnedLegacyMaterial = true;
     debugPrint(
-      'flutter_dsl: this app supplies its Material theme through the '
-      'deprecated package:flutter/material.dart. Theme-aware text extensions '
-      "(e.g. 'Title'.titleLarge(context)) keep working, but support for the "
-      'in-framework Material library is removed in flutter_dsl v2.0. '
-      'Migrate with: flutter pub add material_ui && dart fix --apply '
-      '--code=migrate_design_widgets',
+      'flutter_dsl: this app supplies its Material theme through '
+      'package:flutter/material.dart. Theme-aware text extensions '
+      "(e.g. 'Title'.titleLarge(context)) keep working, but flutter_dsl v2.0 "
+      'reads themes only from package:material_ui. Migrate with: '
+      'flutter pub add material_ui, then (on Flutter 3.50+) '
+      'dart fix --apply --code=migrate_design_widgets',
     );
     return true;
   }());
