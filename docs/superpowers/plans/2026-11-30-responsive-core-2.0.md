@@ -4327,9 +4327,24 @@ Expected: `No issues found!` then all green.
 
 - [ ] **Step 2: Confirm the device vocabulary is gone from the public API**
 
-Run: `grep -rniE "\bisMobile\b|\bisTablet\b|\bisDesktop\b|onMobile|onTablet|onDesktop|hideOn(Mobile|Tablet|Desktop)|ScreenSize|BreakpointOverride" lib/`
+Run:
 
-Expected: no output.
+```bash
+grep -rnE "\bisMobile\b|\bisTablet\b|\bisDesktop\b|onMobile|onTablet|onDesktop|hideOn(Mobile|Tablet|Desktop)|ScreenSize|BreakpointOverride" lib/ \
+  | grep -vE ':[0-9]+:\s*//'
+```
+
+Expected: no output — the device vocabulary appears nowhere in **code**.
+
+The second `grep -v` is not a loophole, and dropping it is not a stricter
+check. Two doc comments name these APIs in order to explain their absence:
+`window_size.dart` says "There is deliberately no `isMobile` / `isTablet` /
+`isDesktop` here", and `responsive_visibility.dart` says the range extensions
+"replace the device-named `hideOnMobile` / `onDesktop` family". Those
+sentences are the point of the rename, and a check that forbids saying so out
+loud is a check that rewards silence. Read the prose hits once (drop the
+filter), confirm each is an explanation rather than a leftover, then rely on
+the code-only form.
 
 - [ ] **Step 3: Confirm all five classes are consumed, not just produced**
 
