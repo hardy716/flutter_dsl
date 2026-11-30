@@ -2493,25 +2493,63 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  test('2.0 ships no @Deprecated members and no src/deprecated directory', () {
-    expect(Directory('lib/src/deprecated').existsSync(), isFalse,
-        reason: 'the 0.1.x APIs were promised for removal in 2.0');
+/// The members 1.0's CHANGELOG and README promised to remove in 2.0.
+///
+/// Checked by name rather than by scanning for `@Deprecated(` at large. A
+/// blanket ban on that annotation would pass today and then fail the suite
+/// the first time 2.x wants to deprecate anything — and deprecate-then-remove
+/// is this package's stated migration policy, so the guard would be
+/// forbidding the very thing it is modelled on. These names are the actual
+/// invariant: they appear nowhere in `lib/` except the four files this task
+/// deletes.
+///
+/// `String.text(...)` is deliberately absent: `text` is too common a word to
+/// search for. It is declared in the same file as [_removedIn2]'s
+/// `withStyle`, so that entry covers it.
+const _removedIn2 = <String>[
+  'marginAll',
+  'marginSymmetric',
+  'marginOnly',
+  'withStyle',
+  'gapRight',
+  'gapLeft',
+  'gapBottom',
+  'gapTop',
+  'ifTrue',
+  'ifFalse',
+];
 
+void main() {
+  test('src/deprecated is gone', () {
+    expect(
+      Directory('lib/src/deprecated').existsSync(),
+      isFalse,
+      reason: 'the 0.1.x APIs were promised for removal in 2.0',
+    );
+  });
+
+  test('no 0.1.x deprecated member survives anywhere in lib/', () {
     final offenders = <String>[];
+
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) {
         continue;
       }
-      if (entity.readAsStringSync().contains('@Deprecated(')) {
-        offenders.add(entity.path.replaceAll(r'\', '/'));
+      final content = entity.readAsStringSync();
+      final found = _removedIn2.where(content.contains).toList();
+      if (found.isNotEmpty) {
+        offenders.add('${entity.path.replaceAll(r'\', '/')}: $found');
       }
     }
 
-    expect(offenders, isEmpty,
-        reason: 'These files still carry @Deprecated members. 2.0 is where '
-            'they go; shipping a major with deprecations carried over makes '
-            'the next removal a second breaking release.');
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'These files still mention a member 1.0 promised to remove in 2.0. '
+          'Shipping a major with the promised removals carried over makes the '
+          'next removal a second breaking release.',
+    );
   });
 }
 ```
@@ -2520,7 +2558,8 @@ void main() {
 
 Run: `flutter test test/no_deprecated_apis_test.dart`
 
-Expected: FAIL — `lib/src/deprecated` exists and four files carry `@Deprecated(`.
+Expected: FAIL, both tests — `lib/src/deprecated` exists, and its four files
+account for all ten names.
 
 - [ ] **Step 3: Delete them**
 
@@ -2558,7 +2597,7 @@ with:
 
 Run: `flutter test test/no_deprecated_apis_test.dart`
 
-Expected: `+1: All tests passed!`
+Expected: `+2: All tests passed!`
 
 Run: `flutter analyze lib test`
 
@@ -2566,7 +2605,12 @@ Expected: `No issues found!`
 
 Run: `flutter test`
 
-Expected: all green. Report the count.
+Expected: **123 passed** — 121 after Task 11, plus these two guards. No
+existing test exercises any of the removed members; verified before dispatch.
+
+Run: `dart format --output=none --show=changed lib test`
+
+Expected: `0 changed`
 
 - [ ] **Step 5: Commit**
 
