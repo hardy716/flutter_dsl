@@ -545,16 +545,28 @@ class _ResponsiveTab extends StatelessWidget {
               'Direct readouts. windowSize depends on the class, so it does '
               'not rebuild until a threshold is crossed. windowWidth depends '
               'on the width and rebuilds on every pixel — reach for it only '
-              'when you genuinely need the number.',
+              'when you genuinely need the number. The thresholds come from '
+              'ResponsiveModel.breakpointsOf, in a Builder of its own: '
+              'reading all three in one widget is what 1.x '
+              'ResponsiveScope.dataOf did, and depending on everything at '
+              'once is what the aspect split exists to avoid.',
         ),
         Builder(
           builder: (ctx) => _DemoCard(
             code:
                 'final size = context.windowSize;\n'
-                'final width = context.windowWidth;',
+                'final width = context.windowWidth;\n'
+                'final thresholds = ResponsiveModel.breakpointsOf(context);',
             child: [
               'windowSize: ${ctx.windowSize.name}'.bodyMedium(ctx),
               'windowWidth: ${ctx.windowWidth.toInt()}px'.bodyMedium(ctx),
+              // Its own Builder, so the one line that needs the thresholds is
+              // the only thing subscribed to them.
+              Builder(
+                builder: (c) =>
+                    'breakpoints: ${ResponsiveModel.breakpointsOf(c)}'
+                        .bodyMedium(c),
+              ),
             ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
           ),
         ),

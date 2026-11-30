@@ -185,6 +185,12 @@ void main() {
         await _pumpApp(tester, width);
         expect(find.text('windowSize: $cls'), findsOneWidget);
         expect(find.text('windowWidth: ${width.toInt()}px'), findsOneWidget);
+        // breakpointsOf is the only way to read the thresholds in force, and
+        // it is the accessor whose stale-read bug this release fixed.
+        expect(
+          find.text('breakpoints: [600.0, 840.0, 1200.0, 1600.0]'),
+          findsOneWidget,
+        );
       });
     }
   });
