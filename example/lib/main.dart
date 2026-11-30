@@ -68,7 +68,7 @@ class FlutterDslShowcase extends StatelessWidget {
 
 /// `@ResponsiveView` is a documentation-only marker; pairing it with
 /// [ResponsiveStatelessWidget] makes the subtree resolve the current
-/// [ScreenSize] from the ambient [ResponsiveScope] (configured once at the app
+/// [WindowSize] from the ambient [ResponsiveScope] (configured once at the app
 /// level) and forward it to [buildResponsive].
 @ResponsiveView()
 @DesignSystemComponent(name: 'ShowcasePage', category: 'screens')
@@ -76,14 +76,14 @@ class ShowcasePage extends ResponsiveStatelessWidget {
   const ShowcasePage({super.key});
 
   @override
-  Widget buildResponsive(BuildContext context, ScreenSize size) {
+  Widget buildResponsive(BuildContext context, WindowSize size) {
     return DefaultTabController(
       length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('flutter_dsl • Core APIs'),
           actions: [
-            _ScreenSizeChip(size: size),
+            _WindowSizeChip(size: size),
             const SizedBox(width: 12),
           ],
           bottom: const TabBar(
@@ -176,18 +176,18 @@ class _CodeBlock extends StatelessWidget {
   }
 }
 
-class _ScreenSizeChip extends StatelessWidget {
-  final ScreenSize size;
-  const _ScreenSizeChip({required this.size});
+class _WindowSizeChip extends StatelessWidget {
+  final WindowSize size;
+  const _WindowSizeChip({required this.size});
 
   @override
   Widget build(BuildContext context) {
     final (color, icon) = switch (size) {
-      ScreenSize.compact => (Colors.green, Icons.smartphone),
-      ScreenSize.medium => (Colors.cyan, Icons.tablet_mac),
-      ScreenSize.expanded => (Colors.blue, Icons.tablet),
-      ScreenSize.large => (Colors.indigo, Icons.laptop),
-      ScreenSize.extraLarge => (Colors.purple, Icons.desktop_windows),
+      WindowSize.compact => (Colors.green, Icons.smartphone),
+      WindowSize.medium => (Colors.cyan, Icons.tablet_mac),
+      WindowSize.expanded => (Colors.blue, Icons.tablet),
+      WindowSize.large => (Colors.indigo, Icons.laptop),
+      WindowSize.extraLarge => (Colors.purple, Icons.desktop_windows),
     };
     return Chip(
       avatar: Icon(icon, color: color, size: 18),
@@ -231,24 +231,28 @@ class _ResponsiveTab extends StatelessWidget {
           ),
         ),
         const _SectionHeader(
-          title: 'v1.1.0 · design tokens + .box + responsive',
-          description: 'A single .box() driven by DesignTokensScope and Responsive.value — resize to watch the token-based padding adapt.',
+          title: 'design tokens + .box + Responsive.value',
+          description:
+              'A single .box() driven by DesignTokensScope and '
+              'Responsive.value — resize to watch the token-based padding '
+              'change as you cross a class boundary.',
         ),
         Builder(
           builder: (context) {
             final t = DesignTokensScope.of(context);
-            final pad = Responsive.value(
+            final pad = Responsive.value<double>(
               context,
-              mobile: t.space.sm,
-              tablet: t.space.lg,
-              desktop: t.space.xl,
+              compact: t.space.sm,
+              medium: t.space.lg,
+              expanded: t.space.xl,
             );
             return _DemoCard(
               code:
                   'final t = DesignTokensScope.of(context);\n'
                   'content.box(\n'
-                  '  padding: EdgeInsets.all(Responsive.value(context,\n'
-                  '    mobile: t.space.sm, tablet: t.space.lg, desktop: t.space.xl)),\n'
+                  '  padding: EdgeInsets.all(Responsive.value<double>(context,\n'
+                  '    compact: t.space.sm, medium: t.space.lg,\n'
+                  '    expanded: t.space.xl)),\n'
                   '  color: surface, radius: t.radius.lg)',
               child: 'token-driven padding = $pad (resize me)'
                   .bodyMedium(context)
@@ -261,43 +265,62 @@ class _ResponsiveTab extends StatelessWidget {
           },
         ),
         const _SectionHeader(
-          title: 'ResponsiveBuilder',
-          description: 'Picks a builder per ScreenSize with desktop → tablet → mobile fallback.',
+          title: 'Responsive.widget',
+          description:
+              'A builder per class, cascading down to the nearest class you '
+              'supplied. Takes builders, not widgets, so only the selected '
+              'branch is ever constructed.',
         ),
-        _DemoCard(
-          code:
-              'ResponsiveBuilder(\n'
-              '  mobile:  (_) => MobileLayout(),\n'
-              '  tablet:  (_) => TabletLayout(),\n'
-              '  desktop: (_) => DesktopLayout(),\n'
-              ')',
-          child: ResponsiveBuilder(
-            mobile: (_) =>
-                const _LabeledBox(label: 'mobile layout', color: Colors.green),
-            tablet: (_) =>
-                const _LabeledBox(label: 'tablet layout', color: Colors.blue),
-            desktop: (_) => const _LabeledBox(
-              label: 'desktop layout',
-              color: Colors.purple,
+        Builder(
+          builder: (context) => _DemoCard(
+            code:
+                'Responsive.widget(\n'
+                '  context,\n'
+                '  compact:  () => CompactLayout(),\n'
+                '  medium:   () => MediumLayout(),\n'
+                '  expanded: () => ExpandedLayout(),\n'
+                ')',
+            child: Responsive.widget(
+              context,
+              compact: () => const _LabeledBox(
+                label: 'compact layout',
+                color: Colors.green,
+              ),
+              medium: () =>
+                  const _LabeledBox(label: 'medium layout', color: Colors.cyan),
+              expanded: () => const _LabeledBox(
+                label: 'expanded layout',
+                color: Colors.blue,
+              ),
+              large: () => const _LabeledBox(
+                label: 'large layout',
+                color: Colors.indigo,
+              ),
+              extraLarge: () => const _LabeledBox(
+                label: 'extraLarge layout',
+                color: Colors.purple,
+              ),
             ),
           ),
         ),
         const _SectionHeader(
           title: 'Responsive.value<T>',
-          description: 'Picks any value (here padding) per screen size — no wrapper widget added.',
+          description:
+              'Picks any value — here a padding — per class. Eager, because a '
+              'thunk around a double would allocate a closure to save nothing.',
         ),
         Builder(
           builder: (ctx) {
-            final padding = Responsive.value(
+            final padding = Responsive.value<double>(
               ctx,
-              mobile: 8.0,
-              tablet: 16.0,
-              desktop: 32.0,
+              compact: 8,
+              medium: 16,
+              expanded: 32,
             );
             return _DemoCard(
               code:
-                  'Responsive.value(context,\n'
-                  '  mobile: 8.0, tablet: 16.0, desktop: 32.0,\n'
+                  'Responsive.value<double>(context,\n'
+                  '  compact: 8, medium: 16, expanded: 32,\n'
                   ')',
               child: 'padding = ${padding.toInt()}px'
                   .bodyMedium(ctx)
@@ -308,122 +331,161 @@ class _ResponsiveTab extends StatelessWidget {
           },
         ),
         const _SectionHeader(
-          title: 'Responsive.when + isMobile/Tablet/Desktop',
-          description: 'Context-aware widget picker and screen-size flags. Zero wrappers.',
-        ),
-        _DemoCard(
-          code:
-              'Responsive.isMobile(context)\n'
-              'Responsive.when(\n'
-              '  context,\n'
-              '  mobile: …, tablet: …, desktop: …,\n'
-              ')',
-          child: [
-            'isMobile = ${Responsive.isMobile(context)}'.bodyMedium(context),
-            'isTablet = ${Responsive.isTablet(context)}'.bodyMedium(context),
-            'isDesktop = ${Responsive.isDesktop(context)}'.bodyMedium(context),
-            const Spacing(h: 8),
-            Responsive.when(
-              context,
-              mobile: const Icon(
-                Icons.smartphone,
-                size: 48,
-                color: Colors.green,
-              ),
-              tablet: const Icon(Icons.tablet, size: 48, color: Colors.blue),
-              desktop: const Icon(
-                Icons.desktop_windows,
-                size: 48,
-                color: Colors.purple,
-              ),
-            ),
-          ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
-        ),
-        const _SectionHeader(
-          title: '.onMobile / .onTablet / .onDesktop',
-          description: 'Chainable transforms applied only on matching size.',
-        ),
-        _DemoCard(
-          code:
-              'widget\n'
-              '  .onMobile((w) => w.paddingAll(16))\n'
-              '  .onDesktop((w) => w.constrained(maxWidth: 320))',
-          child: 'I transform per size'
-              .bodyMedium(context)
-              .paddingAll(8)
-              .backgroundColor(Theme.of(context).colorScheme.secondaryContainer)
-              .rounded(8)
-              .onMobile((w) => w.paddingAll(16))
-              .onDesktop((w) => w.constrained(maxWidth: 320)),
-        ),
-        const _SectionHeader(
-          title: '.hideOnMobile / .hideOnTablet / .hideOnDesktop',
-          description: 'Shrink to SizedBox.shrink on matching size.',
-        ),
-        _DemoCard(
-          code:
-              'widget.hideOnMobile()\n'
-              'widget.hideOnTablet()\n'
-              'widget.hideOnDesktop()',
-          child: [
-            'Always visible'.bodyMedium(context),
-            'Hidden on mobile'
-                .bodyMedium(context)
-                .textColor(Colors.green)
-                .hideOnMobile(),
-            'Hidden on tablet'
-                .bodyMedium(context)
-                .textColor(Colors.blue)
-                .hideOnTablet(),
-            'Hidden on desktop'
-                .bodyMedium(context)
-                .textColor(Colors.purple)
-                .hideOnDesktop(),
-          ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
-        ),
-        const _SectionHeader(
-          title: '.responsive({mobile, tablet, desktop})',
+          title: 'context.windowSize + atLeast / atMost',
           description:
-              'Pick a wrap function per size in a single chained call.',
-        ),
-        _DemoCard(
-          code:
-              'widget.responsive(\n'
-              '  mobile:  (w) => w.backgroundColor(green),\n'
-              '  tablet:  (w) => w.backgroundColor(blue),\n'
-              '  desktop: (w) => w.backgroundColor(purple),\n'
-              ')',
-          child: 'background follows current ScreenSize'
-              .bodyMedium(context)
-              .paddingAll(12)
-              .rounded(8)
-              .responsive(
-                mobile: (w) => w.backgroundColor(Colors.green.shade100),
-                tablet: (w) => w.backgroundColor(Colors.blue.shade100),
-                desktop: (w) => w.backgroundColor(Colors.purple.shade100),
-              ),
-        ),
-        const _SectionHeader(
-          title: 'ResponsiveScope.dataOf(context)',
-          description:
-              'Direct readout of the current ScreenSize / width / breakpoints.',
+              'The class itself, and ranges over it. There is deliberately no '
+              'isMobile / isTablet / isDesktop: official guidance is that '
+              'device type and window size are not strongly connected, and '
+              'three device names cannot express medium versus expanded.',
         ),
         Builder(
-          builder: (ctx) {
-            final data = ResponsiveScope.dataOf(ctx);
+          builder: (context) {
+            final size = context.windowSize;
             return _DemoCard(
-              code: 'final data = ResponsiveScope.dataOf(context);',
+              code:
+                  'final size = context.windowSize;\n'
+                  'size.atLeast(WindowSize.expanded)\n'
+                  'size.atMost(WindowSize.medium)',
               child:
                   [
-                    'size: ${data.size.name}'.bodyMedium(ctx),
-                    'width: ${data.width.toInt()}px'.bodyMedium(ctx),
-                    'breakpoints: ${data.breakpoints}'.bodyMedium(ctx),
+                    'windowSize = ${size.name}'.bodyMedium(context),
+                    'atLeast(expanded) = ${size.atLeast(WindowSize.expanded)}'
+                        .bodyMedium(context),
+                    'atMost(medium) = ${size.atMost(WindowSize.medium)}'
+                        .bodyMedium(context),
+                    const Spacing(h: 8),
+                    Responsive.widget(
+                      context,
+                      compact: () => const Icon(
+                        Icons.smartphone,
+                        size: 48,
+                        color: Colors.green,
+                      ),
+                      medium: () => const Icon(
+                        Icons.tablet_mac,
+                        size: 48,
+                        color: Colors.cyan,
+                      ),
+                      expanded: () => const Icon(
+                        Icons.tablet,
+                        size: 48,
+                        color: Colors.blue,
+                      ),
+                      large: () => const Icon(
+                        Icons.laptop,
+                        size: 48,
+                        color: Colors.indigo,
+                      ),
+                      extraLarge: () => const Icon(
+                        Icons.desktop_windows,
+                        size: 48,
+                        color: Colors.purple,
+                      ),
+                    ),
                   ].column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                   ),
             );
           },
+        ),
+        const _SectionHeader(
+          title: '.onAtLeast',
+          description:
+              'A chainable transform applied only at a class and wider. No '
+              'BuildContext argument: the extension inserts its own Builder.',
+        ),
+        _DemoCard(
+          code:
+              'widget\n'
+              '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+              '  .onAtLeast(WindowSize.large,\n'
+              '      (w) => w.constrained(maxWidth: 320))',
+          child: 'I transform per class'
+              .bodyMedium(context)
+              .paddingAll(8)
+              .backgroundColor(Theme.of(context).colorScheme.secondaryContainer)
+              .rounded(8)
+              .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))
+              .onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 320)),
+        ),
+        const _SectionHeader(
+          title: '.visibleFrom / .hiddenFrom / .visibleUpTo',
+          description:
+              'Ranges over the classes, replacing the hideOnMobile family. '
+              'Each inserts one Builder that depends on the class only, so a '
+              'resize inside a class costs nothing.',
+        ),
+        _DemoCard(
+          code:
+              'widget.visibleFrom(WindowSize.expanded)\n'
+              'widget.hiddenFrom(WindowSize.large)\n'
+              'widget.visibleUpTo(WindowSize.medium)',
+          child: [
+            'Always visible'.bodyMedium(context),
+            'Visible from expanded'
+                .bodyMedium(context)
+                .textColor(Colors.blue)
+                .visibleFrom(WindowSize.expanded),
+            'Hidden from large'
+                .bodyMedium(context)
+                .textColor(Colors.purple)
+                .hiddenFrom(WindowSize.large),
+            'Visible up to medium'
+                .bodyMedium(context)
+                .textColor(Colors.green)
+                .visibleUpTo(WindowSize.medium),
+          ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
+        ),
+        const _SectionHeader(
+          title: 'Responsive.value<Color>',
+          description:
+              'The same picker, for a value that is not a widget. This '
+              'replaces the old .responsive({mobile, tablet, desktop}) chain, '
+              'which named devices and could only wrap.',
+        ),
+        Builder(
+          builder: (context) => _DemoCard(
+            code:
+                'widget.backgroundColor(\n'
+                '  Responsive.value<Color>(context,\n'
+                '    compact: green, medium: cyan, expanded: blue,\n'
+                '    large: indigo, extraLarge: purple),\n'
+                ')',
+            child: 'background follows the window class'
+                .bodyMedium(context)
+                .paddingAll(12)
+                .backgroundColor(
+                  Responsive.value<Color>(
+                    context,
+                    compact: Colors.green.shade100,
+                    medium: Colors.cyan.shade100,
+                    expanded: Colors.blue.shade100,
+                    large: Colors.indigo.shade100,
+                    extraLarge: Colors.purple.shade100,
+                  ),
+                )
+                .rounded(8),
+          ),
+        ),
+        const _SectionHeader(
+          title: 'context.windowSize / context.windowWidth',
+          description:
+              'Direct readouts. windowSize depends on the class, so it does '
+              'not rebuild until a threshold is crossed. windowWidth depends '
+              'on the width and rebuilds on every pixel — reach for it only '
+              'when you genuinely need the number.',
+        ),
+        Builder(
+          builder: (ctx) => _DemoCard(
+            code:
+                'final size = context.windowSize;\n'
+                'final width = context.windowWidth;',
+            child: [
+              'windowSize: ${ctx.windowSize.name}'.bodyMedium(ctx),
+              'windowWidth: ${ctx.windowWidth.toInt()}px'.bodyMedium(ctx),
+            ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4),
+          ),
         ),
         const _SectionHeader(
           title: 'Marker annotations',
@@ -438,7 +500,7 @@ class _ResponsiveTab extends StatelessWidget {
               '}',
           child:
               ('This very page uses `ResponsiveStatelessWidget` as its base, so '
-                      'it resolves the current `ScreenSize` from the app-level '
+                      'it resolves the current `WindowSize` from the app-level '
                       '`ResponsiveScope` (the single source of truth for '
                       'breakpoints). A `ResponsiveStatefulWidget` + '
                       '`ResponsiveState<T>` pair is also available for stateful '
@@ -1005,7 +1067,76 @@ class _LayoutTab extends StatelessWidget {
             ].row(),
           ),
         ),
+        const _SectionHeader(
+          title: 'ConstraintScope — a component adapting to its own slot',
+          description:
+              'ResponsiveScope answers for the app window; ConstraintScope '
+              'answers for the space a widget was handed. Both publish the '
+              'same inherited model, so every helper below re-resolves '
+              'against the nearer one. The two cards here are the same '
+              'widget in a 280dp slot and in the rest of the row.',
+        ),
+        const _DemoCard(
+          code:
+              'SizedBox(\n'
+              '  width: 280,\n'
+              '  child: ConstraintScope(\n'
+              '    // compact in here, however wide the window is\n'
+              '    builder: (context) => Responsive.widget(\n'
+              '      context,\n'
+              "      compact: () => const Stacked(),\n"
+              "      medium: () => const SideBySide(),\n"
+              '    ),\n'
+              '  ),\n'
+              ')',
+          child: _SlotAwareDemo(),
+        ),
       ],
     );
   }
+}
+
+/// Two identical cards in differently-sized slots, proving each adapts to the
+/// space it was given rather than to the window.
+class _SlotAwareDemo extends StatelessWidget {
+  const _SlotAwareDemo();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // A narrow slot: this card reports `compact` however wide the window is.
+      SizedBox(width: 280, child: ConstraintScope(builder: _card)),
+      const SizedBox(width: 16),
+      // A wide slot: the same card, more room, a different layout.
+      Expanded(child: ConstraintScope(builder: _card)),
+    ],
+  );
+
+  static Widget _card(BuildContext context) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('slot class: ${context.windowSize.name}'),
+          const SizedBox(height: 8),
+          Responsive.widget(
+            context,
+            compact: () => const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text('stacked'), Text('because the slot is narrow')],
+            ),
+            medium: () => const Row(
+              children: [
+                Text('side by side'),
+                SizedBox(width: 8),
+                Text('wider slot'),
+              ],
+            ),
+          ),
+        ],
+      ).box(
+        padding: const EdgeInsets.all(12),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        radius: 12,
+      );
 }
