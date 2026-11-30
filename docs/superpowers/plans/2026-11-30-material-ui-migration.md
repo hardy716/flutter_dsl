@@ -623,6 +623,54 @@ Widget _themedApp(double titleSize) => modern.MaterialApp(
       ),
     );
 
+/// A distinct font size per slot, so a transposed mapping cannot hide behind a
+/// non-null assertion.
+const _slotSizes = <TextThemeSlot, double>{
+  TextThemeSlot.headlineLarge: 101,
+  TextThemeSlot.headlineMedium: 102,
+  TextThemeSlot.headlineSmall: 103,
+  TextThemeSlot.titleLarge: 104,
+  TextThemeSlot.titleMedium: 105,
+  TextThemeSlot.titleSmall: 106,
+  TextThemeSlot.bodyLarge: 107,
+  TextThemeSlot.bodyMedium: 108,
+  TextThemeSlot.bodySmall: 109,
+  TextThemeSlot.labelLarge: 110,
+  TextThemeSlot.labelMedium: 111,
+  TextThemeSlot.labelSmall: 112,
+};
+
+const _modernDistinctTextTheme = modern.TextTheme(
+  headlineLarge: TextStyle(fontSize: 101),
+  headlineMedium: TextStyle(fontSize: 102),
+  headlineSmall: TextStyle(fontSize: 103),
+  titleLarge: TextStyle(fontSize: 104),
+  titleMedium: TextStyle(fontSize: 105),
+  titleSmall: TextStyle(fontSize: 106),
+  bodyLarge: TextStyle(fontSize: 107),
+  bodyMedium: TextStyle(fontSize: 108),
+  bodySmall: TextStyle(fontSize: 109),
+  labelLarge: TextStyle(fontSize: 110),
+  labelMedium: TextStyle(fontSize: 111),
+  labelSmall: TextStyle(fontSize: 112),
+);
+
+// ignore: deprecated_member_use
+const _legacyDistinctTextTheme = legacy.TextTheme(
+  headlineLarge: TextStyle(fontSize: 101),
+  headlineMedium: TextStyle(fontSize: 102),
+  headlineSmall: TextStyle(fontSize: 103),
+  titleLarge: TextStyle(fontSize: 104),
+  titleMedium: TextStyle(fontSize: 105),
+  titleSmall: TextStyle(fontSize: 106),
+  bodyLarge: TextStyle(fontSize: 107),
+  bodyMedium: TextStyle(fontSize: 108),
+  bodySmall: TextStyle(fontSize: 109),
+  labelLarge: TextStyle(fontSize: 110),
+  labelMedium: TextStyle(fontSize: 111),
+  labelSmall: TextStyle(fontSize: 112),
+);
+
 void main() {
   testWidgets('resolves through material_ui when it supplies the theme',
       (tester) async {
@@ -696,6 +744,50 @@ void main() {
     expect(resolved.values.whereType<TextStyle>(), hasLength(12));
   });
 
+  testWidgets('each slot resolves to its own material_ui style',
+      (tester) async {
+    final resolved = <TextThemeSlot, double?>{};
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modern.ThemeData(textTheme: _modernDistinctTextTheme),
+        home: Builder(
+          builder: (context) {
+            for (final slot in TextThemeSlot.values) {
+              resolved[slot] = resolveTextThemeStyle(context, slot)?.fontSize;
+            }
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(resolved, _slotSizes);
+  });
+
+  testWidgets('each slot resolves to its own legacy Material style',
+      (tester) async {
+    final resolved = <TextThemeSlot, double?>{};
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        // ignore: deprecated_member_use
+        theme: legacy.ThemeData(textTheme: _legacyDistinctTextTheme),
+        home: Builder(
+          builder: (context) {
+            for (final slot in TextThemeSlot.values) {
+              resolved[slot] = resolveTextThemeStyle(context, slot)?.fontSize;
+            }
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(resolved, _slotSizes);
+  });
+
   testWidgets('a theme data change rebuilds dependents', (tester) async {
     await tester.pumpWidget(_themedApp(10));
     expect(find.text('10.0'), findsOneWidget);
@@ -706,6 +798,10 @@ void main() {
   });
 }
 ```
+
+The two distinctness tests are the ones that matter most in this file, and they exist because of a demonstrated failure: with only the non-null `'every slot resolves to a style'` assertion, swapping `titleMedium` ↔ `titleSmall` in `_fromModern` kept **all** tests green. A transposed mapping compiles, tests clean, and renders the wrong style forever. Comparing the whole map in one `expect` is deliberate — on failure the diff names every slot that resolved wrong instead of stopping at the first.
+
+They belong here rather than relying on Task 6's extension tests to catch it indirectly: a failure there could not distinguish "the resolver maps the wrong getter" from "the extension asks for the wrong slot". Both layers get their own test.
 
 - [ ] **Step 2: Run it to make sure it fails**
 
@@ -834,11 +930,15 @@ TextStyle? _fromLegacy(legacy.TextTheme theme, TextThemeSlot slot) =>
 
 Do **not** add `import 'package:flutter/foundation.dart';` or `import 'package:meta/meta.dart';` — `widgets.dart` already provides everything this file and Task 5 need, and adding them trips `unnecessary_import`.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [ ] **Step 4: Run the test to verify it passes, then prove it catches a transposition**
 
 Run: `flutter test test/theme/material_theme_resolver_test.dart`
 
-Expected: `+5: All tests passed!`
+Expected: `+7: All tests passed!`
+
+Then mutation-check both helpers, because a test that cannot fail is not protection. Swap two mappings in `_fromModern` (`titleMedium => theme.titleSmall` and `titleSmall => theme.titleMedium`), run the test file, and confirm the **modern** distinctness test fails naming those slots. Revert. Repeat the same swap in `_fromLegacy` and confirm the **legacy** distinctness test fails. Revert, and confirm `git diff lib/src/theme/material_theme_resolver.dart` is empty and the file is back to `+7`.
+
+If either mutation passes, the test is not doing its job — fix the test, not the mapping.
 
 - [ ] **Step 5: Verify the analyzer stays clean**
 
@@ -1378,7 +1478,7 @@ Expected: `+3: All tests passed!` — including the self-cleaning allowlist test
 
 Run: `flutter test`
 
-Expected: `+107: All tests passed!` (93 baseline + 3 guard + 5 resolver + 2 notice + 4 text extensions)
+Expected: `+109: All tests passed!` (93 baseline + 3 guard + 7 resolver + 2 notice + 4 text extensions)
 
 Run: `flutter analyze`
 
@@ -1620,7 +1720,7 @@ git commit -m "docs: release 1.2.0 with material_ui support and the new SDK floo
 flutter clean && flutter pub get && flutter analyze && flutter test
 ```
 
-Expected: `No issues found!` followed by `+107: All tests passed!`
+Expected: `No issues found!` followed by `+109: All tests passed!`
 
 - [ ] **Step 2: Confirm the deprecation is fully cleared**
 
@@ -1711,7 +1811,7 @@ Do **not** run `flutter pub publish` as part of executing this plan — publishi
 - `detectMaterialThemeSource(BuildContext) → MaterialThemeSource` and `resolveTextThemeStyle(BuildContext, TextThemeSlot) → TextStyle?` — defined Task 4, used Tasks 4, 5, 6.
 - `resetLegacyMaterialWarningForTesting()` — the name the Task 5 test expects and the Task 5 implementation defines. `_warnLegacyMaterialOnce()` is private and only called inside the resolver.
 - `lib/src/theme/material_theme_resolver.dart` — the same path in the Task 1 allowlist, the Task 4 creation, the Task 4 `material_ui` allowlist, and both Task 9 greps.
-- Test counts chain consistently: 93 → 95 (Task 1) → 101 (Task 4) → 103 (Task 5) → 107 (Task 6) → 107 (Task 9).
+- Test counts chain consistently: 93 → 95 (Task 1) → 103 (Task 4) → 105 (Task 5) → 109 (Task 6) → 109 (Task 9).
 - Analyzer issue counts chain consistently: 8 → 3 (Task 1) → 2 (Task 3) → 1 (Task 6) → 0 (Task 7).
 
 **Post-review amendments (applied after Task 1's code quality review)**
@@ -1732,5 +1832,11 @@ Task 3 surfaced two errors in this plan and one missing disclosure:
 5. Nothing disclosed that the package had *gained a dependency at all*. The `intl ^0.20` transitive is the one upgrade path that fails loudly (apps pinned to `intl ^0.19` cannot solve), so Task 8 now states the new dependency and that hazard in both the CHANGELOG and the README.
 
 Also added at review suggestion: a best-effort binary-size measurement in Task 9, so the dependency's real cost is recorded rather than assumed, and a fourth rejected alternative in the Decision record (companion package + registration hook) so a future maintainer need not re-derive it.
+
+**Post-review amendment (applied after Task 4's spec review)**
+
+6. The resolver's tests asserted only that each slot resolves *non-null*. The reviewer proved this insufficient by mutation: swapping `titleMedium` ↔ `titleSmall` in `_fromModern` left all 101 tests green. A transposed slot mapping is the highest-risk defect in this file — it compiles, tests clean, and silently renders the wrong style forever. Task 4 now pins every slot to a distinct value in **both** helpers, and requires a mutation check proving those tests actually fail when a mapping is swapped. This deliberately does not wait for Task 6's extension tests to catch it indirectly: a failure there could not distinguish a wrong mapping in the resolver from a wrong slot requested by the extension.
+
+The same review also confirmed, again by mutation, that the probe/dependency split is genuinely tested — rewriting the `materialUi` branch to read `textTheme` off the probed widget instead of through `Theme.of` makes the rebuild test fail. That test is load-bearing, not decorative.
 
 **Known gap, out of scope:** this repo has no CI. Every verification in this plan is a local run by whoever executes it, so the new guard tests only guard when someone remembers to run them. A minimal workflow running `flutter analyze && flutter test` would be worth more to a published package than any single item here — recommended as a follow-up, not part of this plan.
