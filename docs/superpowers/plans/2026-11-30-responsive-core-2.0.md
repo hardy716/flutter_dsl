@@ -4,7 +4,7 @@
 
 **Goal:** Rebuild flutter_dsl's responsive core so that it is the fastest and most honest way to do responsive layout in Flutter — rebuilding only when the window size *class* changes, expressible entirely inside the DSL, and aligned with official Flutter guidance — and ship it as `2.0.0` alongside the deprecation cleanup already promised for that version.
 
-**Architecture:** `ResponsiveModel` becomes an `InheritedModel<ResponsiveAspect>` so a consumer that asks for the window size class rebuilds only when the *class* changes, not on every pixel of a resize; the scope reads `MediaQuery.widthOf` so height changes (the soft keyboard) do not touch it at all. The same inherited type is published by two sources — `ResponsiveScope` (window) and `ConstraintScope` (the parent's constraints, via `LayoutBuilder`) — so one set of helpers serves both the page skeleton and individual components, which is exactly the split official Flutter guidance recommends. Every device-flavoured name (`isMobile`, `onDesktop`, `mobile:`/`tablet:`/`desktop:`) is replaced by the five Material 3 window size classes, because official guidance is explicit that device type and available space are not connected.
+**Architecture:** `ResponsiveModel` becomes an `InheritedModel<ResponsiveAspect>` so a consumer that asks for the window size class rebuilds only when the *class* changes, not on every pixel of a resize; the scope reads `MediaQuery.widthOf` so a height change does not rebuild the scope widget itself (its dependents were already protected — see the correction below). The same inherited type is published by two sources — `ResponsiveScope` (window) and `ConstraintScope` (the parent's constraints, via `LayoutBuilder`) — so one set of helpers serves both the page skeleton and individual components, which is exactly the split official Flutter guidance recommends. Every device-flavoured name (`isMobile`, `onDesktop`, `mobile:`/`tablet:`/`desktop:`) is replaced by the five Material 3 window size classes, because official guidance is explicit that device type and available space are not connected.
 
 **Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.4.0`, `flutter_test`, `flutter_lints 6.0`. No codegen, no `dart:mirrors` — const data plus `InheritedModel` only.
 
@@ -16,8 +16,8 @@ Four things were measured on the current code before writing this. They are the 
 
 | Observation | Measurement |
 |---|---|
-| `ResponsiveScope` gives **zero** rebuild savings over raw `MediaQuery` | A 20-frame resize that never left the `medium` bucket rebuilt a `ResponsiveScope.of` consumer **20/20 times** — identical to a raw `MediaQuery.sizeOf` consumer |
-| Height-only changes rebuild bucket consumers | 4 height changes (i.e. the soft keyboard opening) rebuilt the consumer **4/4 times**, though width and bucket never changed |
+| `ResponsiveScope` gives **zero** rebuild savings over raw `MediaQuery` | A 20-frame resize that never left the `medium` bucket rebuilt a `ResponsiveScope.of` consumer **20/20 times**. Re-measured with a valid harness — still 20/20. The defect is real. |
+| `MediaQuery.widthOf` saves the scope's **own** build on a height change | A body reading `sizeOf` rebuilds **4 times** over 4 height-only frames; reading `widthOf`, **0**. That is one `StatelessWidget` build — see the correction below for what it is *not*. |
 | The two Material 3-specific buckets are unreachable | `expanded` and `extraLarge` appear in `lib/` **only** where `breakpoints.dart` produces them. `Responsive.value` returns the same value for `medium` and `expanded`, and the same for `large` and `extraLarge` |
 | Branch construction is eager | `Responsive.when(mobile: A(), desktop: B())` constructs **both** widgets every build and discards one |
 
@@ -30,6 +30,27 @@ Widget build(context) {
   final width = MediaQuery.sizeOf(context).width;
   //                       ^ size aspect: height changes rebuild the scope too
 ```
+
+### Correction: one premise was a measurement artifact, and how to avoid repeating it
+
+An earlier draft of this plan claimed a third defect — *"4 height changes (the soft keyboard opening) rebuilt the consumer 4/4 times"*. **That was false.** Re-measured properly, the old code rebuilds a bucket consumer **0 times** on a height-only change, and so does the new one. There was nothing to fix on that axis.
+
+The cause was the measurement harness, and it nearly invalidated the whole plan. The original numbers were taken by calling `tester.pumpWidget(app(w))` with a freshly constructed tree on every frame. That builds new widget instances, so `Element.updateChild`'s identity fast path never fires and `ComponentElement.update` calls `rebuild(force: true)` — **every consumer rebuilds regardless of any `InheritedWidget` notification.** Such a count measures tree reconciliation, not notification, and cannot distinguish a perfect `InheritedModel` from a plain `InheritedWidget`. Proof: that same shape run against `MediaQuery.sizeOf` itself, with the width held *unchanged*, reports 5 rebuilds over 5 pumps.
+
+The honest numbers, from a harness that drives the width via `setState` and holds the consumer subtree as one widget instance:
+
+```
+sanity: a consumer with no dependency, 20 frames   ->  0   (harness valid)
+OLD ResponsiveScope.of, 20 frames inside `medium`  -> 20   <- the defect, confirmed
+NEW windowSizeOf,       20 frames inside `medium`  ->  0   <- the fix
+NEW widthOf,            20 frames inside `medium`  -> 20   <- width consumers still update
+OLD ResponsiveScope.of, 4 height-only frames       ->  0   <- the false premise
+NEW windowSizeOf,       4 height-only frames       ->  0   <- nothing to improve
+```
+
+Why the old code was already fine on height: `ResponsiveScope` rebuilding with an unchanged size and width makes its `updateShouldNotify` return `false`, and its `child` is passed by reference, so the subtree is never force-rebuilt.
+
+**Consequences, all applied below:** every rebuild count in this plan is measured through the shared `test/responsive/rebuild_harness.dart` helper, which carries this explanation and a mandatory sanity row; `MediaQuery.widthOf` is still adopted in Task 6, but described as saving the scope's own build rather than its dependents' rebuilds; and Task 16 makes **no** keyboard claim in the CHANGELOG or README. Shipping that claim would have been a false statement in a published release — the fourth in this project, and the one that would have been hardest to catch, because it was backed by a number.
 
 **What the official guidance says**, which this plan follows (quotes from docs.flutter.dev):
 
@@ -958,7 +979,9 @@ having a WindowSize at all. Same mechanism MediaQuery itself uses."
 - Create: `lib/src/responsive/responsive_scope.dart` (replacing the current file wholesale)
 - Test: `test/responsive/responsive_scope_test.dart` (replacing the current file wholesale)
 
-The second half of the performance story: read `MediaQuery.widthOf`, not `sizeOf`. The SDK's `_MediaQueryAspect` enum has separate `width` and `height` members, so depending on width alone means a height change — the soft keyboard opening, a vertical window drag — does not rebuild the scope, and therefore cannot reach its dependents. Measured on the old code: 4 height changes caused 4/4 rebuilds of a bucket consumer.
+Read `MediaQuery.widthOf`, not `sizeOf`. The SDK's `_MediaQueryAspect` enum has separate `width` and `height` members, so depending on width alone means a height change — the soft keyboard opening, a vertical window drag — does not rebuild **this widget**. Measured: a body reading `sizeOf` rebuilds 4 times over 4 height-only frames, reading `widthOf` 0 times.
+
+Be precise about the size of this win. It saves the scope's own `build`, nothing more: a bucket consumer below it was **already** at 0 rebuilds on a height change in the old code, because an unchanged size and width make `updateShouldNotify` return `false` and the `child` passes through by reference. The plan originally claimed 4/4 dependent rebuilds here; that was a measurement artifact. Adopt `widthOf` because it is free and strictly more correct, not because it fixes a defect.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1024,13 +1047,15 @@ void main() {
     await tester.pumpWidget(app(900));
     final base = builds;
 
-    // The soft keyboard opening, or a vertical window drag.
+    // The soft keyboard opening, or a vertical window drag. Note this
+    // passes against the old code too — it pins a property rather than
+    // proving a fix. See the correction near the top of the plan.
     for (final h in <double>[800, 700, 600, 500]) {
       await tester.pumpWidget(app(h));
     }
 
     expect(builds - base, 0,
-        reason: 'width and class never changed; the keyboard must be free');
+        reason: 'width and class never changed, so nothing may rebuild');
   });
 
   testWidgets('custom thresholds reach a deeply nested reader',
@@ -1114,7 +1139,8 @@ import 'window_size_breakpoints.dart';
 ///
 /// Reads `MediaQuery.widthOf` rather than `sizeOf`, so a height change — the
 /// soft keyboard opening, a vertical window drag — does not rebuild this
-/// widget and therefore cannot reach its dependents.
+/// widget. Its dependents are separately protected by the aspect split in
+/// [ResponsiveModel], so this saves one build rather than a subtree.
 class ResponsiveScope extends StatelessWidget {
   /// Creates a scope. [breakpoints] must be four strictly ascending values.
   const ResponsiveScope({
@@ -1148,7 +1174,7 @@ Run: `flutter test test/responsive/responsive_scope_test.dart`
 
 Expected: `+4: All tests passed!`
 
-- [ ] **Step 5: Prove `widthOf` is what makes the keyboard free**
+- [ ] **Step 5: Prove `widthOf` is what stops this widget rebuilding**
 
 Temporarily change the implementation to `MediaQuery.sizeOf(context).width`. Run the test file.
 
@@ -1160,10 +1186,14 @@ Expected: FAIL — `a height-only change rebuilds nothing` now reports 4 rebuild
 git add lib/src/responsive/responsive_scope.dart test/responsive/responsive_scope_test.dart
 git commit -m "feat: resolve the window class from width alone
 
-Reading MediaQuery.sizeOf made every height change rebuild the scope and
-everything under it -- so opening the soft keyboard rebuilt every bucket
-consumer in the tree, four out of four times, with the width unchanged.
-widthOf depends on the width aspect only, taking that to zero."
+Reading MediaQuery.sizeOf rebuilt this widget on every height change --
+four out of four height-only frames -- though only the width can change
+the class. widthOf depends on the width aspect alone, taking that to zero.
+
+This saves the scope's own build, not a subtree: dependents were already
+protected, because an unchanged size and width make updateShouldNotify
+return false and the child passes through by reference. The plan first
+claimed four dependent rebuilds here; that was a harness artifact."
 ```
 
 ---
@@ -2669,7 +2699,9 @@ collapses to a single read. text_extensions.dart needs no edits."
 **Files:**
 - Create: `test/responsive/rebuild_cost_test.dart`
 
-Tasks 5 and 6 each proved their own mechanism, but the properties that matter to a consumer are end-to-end: *using the public API*, a resize within a class and a keyboard opening must cost nothing. This file is the contract, stated in the numbers that were measured on the old code.
+Tasks 5 and 6 each proved their own mechanism, but the property that matters to a consumer is end-to-end: *using the public API*, a resize within a class must cost nothing. This file is the contract.
+
+Every count goes through `test/responsive/rebuild_harness.dart`. Do not measure by pumping a fresh tree per frame — that reports tree reconciliation rather than notification, and returns 20 even for a perfect implementation. The harness carries the full explanation and a mandatory sanity row.
 
 - [ ] **Step 1: Write the test**
 
@@ -2682,10 +2714,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The rebuild contract, measured through the public API only.
 ///
-/// Before 2.0 each of these cost one rebuild per frame: a class consumer
-/// rebuilt 20/20 times across a resize that never left its class, and 4/4
-/// times when only the height changed. Converting a continuous width into a
-/// discrete class is only worth something if these stay at zero.
+/// Before 2.0 a class consumer rebuilt 20/20 times across a resize that
+/// never left its class. Converting a continuous width into a discrete class
+/// is only worth something if that stays at zero.
+///
+/// The height row is **not** a fix — the old code was already 0 there. It is
+/// pinned anyway so a future change cannot quietly introduce the problem the
+/// plan once mistakenly believed existed.
+///
+/// Every count here goes through `rebuild_harness.dart`. Measuring with a
+/// fresh `pumpWidget` tree per frame reports tree reconciliation instead and
+/// returns 20 even for a perfect implementation.
 void main() {
   testWidgets('a resize within one class costs nothing', (tester) async {
     var builds = 0;
@@ -2719,7 +2758,7 @@ void main() {
     expect(builds - base, 0, reason: 'was 20/20 before 2.0');
   });
 
-  testWidgets('the soft keyboard costs nothing', (tester) async {
+  testWidgets('the soft keyboard still costs nothing', (tester) async {
     var builds = 0;
 
     Widget app(double keyboardInset) => MediaQuery(
@@ -2748,7 +2787,8 @@ void main() {
     }
 
     expect(builds - base, 0,
-        reason: 'viewInsets is a different MediaQuery aspect than width');
+        reason: 'viewInsets is a different MediaQuery aspect than width. '
+            'This held before 2.0 too; it is pinned, not fixed.');
   });
 
   testWidgets('crossing a threshold costs exactly one rebuild',
@@ -2822,7 +2862,7 @@ Expected: `+4: All tests passed!`
 For each of the three mechanisms, break it, confirm the matching test fails, then revert and confirm green:
 
 1. In `lib/src/responsive/responsive_model.dart`, make `updateShouldNotifyDependent` return `true` → `a resize within one class costs nothing` and `crossing a threshold costs exactly one rebuild` must fail.
-2. In `lib/src/responsive/responsive_scope.dart`, use `MediaQuery.of(context).size.width` → `the soft keyboard costs nothing` must fail.
+2. In `lib/src/responsive/responsive_scope.dart`, use `MediaQuery.of(context).size.width` → `the soft keyboard still costs nothing` must fail. Note this one guards a property the old code already had, not a fix.
 3. In `lib/src/responsive/responsive.dart`, make `widget` invoke every supplied builder → `an unselected widget branch is never constructed` must fail.
 
 Report the output of each. Confirm `git status` is clean afterwards.
@@ -2833,10 +2873,14 @@ Report the output of each. Confirm `git status` is clean afterwards.
 git add test/responsive/rebuild_cost_test.dart
 git commit -m "test: pin the rebuild contract through the public API
 
-A resize within one class, and the soft keyboard, must each cost zero
-rebuilds; crossing a threshold must cost exactly one; an unselected
-branch must never be constructed. Each number is what the old code
-measured at, so a regression reads as the defect it is."
+A resize within one class must cost zero rebuilds, crossing a threshold
+exactly one, and an unselected branch must never be constructed. The
+keyboard row pins a property the old code already had rather than a fix.
+
+Counts go through a shared harness that drives the width via setState and
+holds the consumer as one widget instance; measuring with a fresh
+pumpWidget tree per frame reports reconciliation instead and returns 20
+even when the implementation is perfect."
 ```
 
 ---
@@ -2984,7 +3028,7 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.2.0]`. Leading with the b
 
 ### Changed
 
-- **Responsive reads cost almost nothing now.** `ResponsiveModel` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. The scope also reads `MediaQuery.widthOf` rather than `sizeOf`, so a height change — the soft keyboard opening, a vertical window drag — no longer reaches responsive consumers at all. Both properties are pinned by rebuild-count tests.
+- **Responsive reads cost almost nothing now.** `ResponsiveModel` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. Pinned by rebuild-count tests. (The scope also now reads `MediaQuery.widthOf` rather than `sizeOf`, which saves its own rebuild on a height change; consumers below it were already unaffected.)
 - **`Responsive.widget` takes builders.** Only the selected branch is constructed; the old `Responsive.when` built every branch each frame and discarded all but one.
 
 ### Added
@@ -3048,7 +3092,7 @@ The current bullet claims *"`ScreenSize` … is an exhaustive enum — the compi
 
 ```markdown
 - **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
-- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, so a resize that does not cross a threshold rebuilds nothing, and the soft keyboard rebuilds nothing. Rebuild-count tests hold both at zero.
+- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
 ```
 
 - [ ] **Step 5: Verify**
@@ -3128,7 +3172,7 @@ Expected: `material_ui 1.4.0` selected; analyzer and suite green there. Restore 
 
 - [ ] **Step 6: Measure the rebuild win end to end**
 
-Write a throwaway test that counts rebuilds of a `context.windowSize` consumer across a 20-frame resize within one class and across four keyboard insets, print both numbers, then delete the test. Report the numbers against the pre-2.0 baseline of 20/20 and 4/4.
+Using `test/responsive/rebuild_harness.dart`, write a throwaway test that counts rebuilds of a `context.windowSize` consumer across a 20-frame resize within one class, print the number, then delete the test. Report it against the pre-2.0 baseline of **20/20** — measured with the same harness, so the comparison is valid. Do not re-report a keyboard figure: the old code was already at 0 there.
 
 - [ ] **Step 7: Review the diff**
 
