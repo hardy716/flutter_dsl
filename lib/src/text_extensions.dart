@@ -6,10 +6,10 @@ import 'theme/material_theme_resolver.dart';
 /// nearest Material theme's `textTheme`. Pair with the chainable per-property
 /// overrides in `text_styling_extensions.dart` for compact overrides.
 ///
-/// Works whether the surrounding app themes itself with `package:material_ui`
-/// or with the deprecated in-framework `package:flutter/material.dart`;
-/// support for the latter is removed in v2.0 and logs a one-time notice in
-/// debug builds.
+/// Reads the theme through `package:material_ui`. Support for the
+/// in-framework Material library was removed in 2.0. With no `Theme`
+/// ancestor these still return a `Text` — `ThemeData.fallback()` typography —
+/// rather than throwing.
 ///
 /// ```dart
 /// 'Heading'.titleLarge(context).fontSize(28).textColor(Theme.of(context).colorScheme.primary);
