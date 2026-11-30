@@ -6,7 +6,7 @@
 
 **Architecture:** Five of the six `lib/` files that import `package:flutter/material.dart` use zero Material symbols — they move to `package:flutter/widgets.dart`, which is not deprecated. The one genuine Material dependency (`Theme.of(context).textTheme` in `lib/src/text_extensions.dart`) is isolated behind a new single-responsibility resolver that imports **both** Material implementations under prefixes, walks ancestors to find the **nearest** theme-providing widget, and reads the style through that generation's `Theme.of`. The guiding rule throughout is that the resolver reproduces what `Theme.of` would have done — never invents its own precedence. Consumers on either side of the split get correct theming; the legacy path emits a one-time debug-mode notice announcing removal in v2.0.
 
-**Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.0.0` (resolves 1.11.1), `flutter_test`, `flutter_lints 6.0`.
+**Tech Stack:** Flutter 3.50.1 / Dart 3.14.0, `material_ui ^1.4.0` (resolves 1.11.1), `cupertino_ui ^1.1.1` (dev only), `flutter_test`, `flutter_lints 6.0`.
 
 ---
 
@@ -51,6 +51,17 @@ The usual plugin pattern — migrate, keep the old path working, warn that it go
 - flutter_dsl's **public API exposes zero Material types.** Every signature uses `String`, `BuildContext`, `Widget`, `Text`, `TextStyle`, `Color` — all shared between the two packages (`material_ui` re-exports `package:flutter/widgets.dart`). The official guide's "treat this as a major version bump" advice exists because of Material types *in public API signatures*; that trigger does not apply to this package.
 - Therefore the migration changes **no API and no behavior** for existing consumers, and a minor bump is correct.
 - **Unavoidable cost:** importing `material_ui` makes it a hard dependency, and from 1.4.0 onward its own constraints are `flutter: ">=3.47.0"` / `sdk: ^3.13.0` (1.0.0–1.3.x declared the lower `flutter: ">=3.44.0"` / `sdk: ^3.12.0`). Dart has no optional or conditional package dependencies, so the floor must rise from `flutter: ">=3.10.0"` / `sdk: ">=3.0.0"`. This is a *soft* break: pub keeps resolving Flutter 3.10–3.46 users to `1.1.0` rather than erroring.
+- **Measured cost of the dependency.** The plan originally reserved this slot and left it empty; it is now filled. Built with `flutter build web --release` against a *minimal unmigrated consumer* — an app importing `package:flutter/material.dart` that uses exactly one theme-aware extension and never touches `material_ui`:
+
+  | | 1.1.0 | 1.2.0 | delta |
+  |---|---|---|---|
+  | `main.dart.js` | 1,746,661 B | 1,791,750 B | **+45,089 B (+2.58%)** |
+  | total web output | 41,270,873 B | 41,339,751 B | **+68,878 B (~+67 KB)** |
+
+  Against a ~26 MB source package, that is tree shaking doing its job, and it vindicates the "lightweight" framing rather than contradicting it. Measure against a minimal consumer, **not** the example app — the example migrated to `material_ui` itself, which confounds the comparison and inflates it to +72,718 B.
+
+  One component is *not* tree-shaken: every 1.2.0 consumer now ships **two copies of `ink_sparkle.frag`** — the SDK's at `assets/shaders/` and `material_ui`'s at `assets/packages/material_ui/shaders/` — because assets are not shaken. That 8,890 B is permanent, and applies even to an unmigrated consumer who will never render an InkSparkle.
+
 - **One upgrade path fails loudly, not softly.** `material_ui` pulls `intl ^0.20.2`, and the Flutter 3.50 SDK's `flutter_localizations` pins `intl ^0.20.3`. An app that depends directly on `intl ^0.19.0` — a common pin, since 0.19 → 0.20 broke date/number formatting APIs — gets a hard version-solving failure when offered `flutter_dsl 1.2.0`. Task 8 discloses this in both the CHANGELOG and the README; it is the one consequence a consumer cannot discover by just upgrading.
 
 **Why not the alternatives:**
@@ -1969,13 +1980,15 @@ Expected: `0 deprecated_member_use`
 
 - [ ] **Step 3: Confirm the legacy import is quarantined**
 
-Run: `grep -rln "package:flutter/material.dart" lib/`
+Anchor the greps to **import directives**, not bare paths — `lib/src/text_extensions.dart` names `package:flutter/material.dart` in a doc comment, so an unanchored grep reports two files and looks like a regression. (This is the same prose-matching trap that once made the guard tests vacuous.)
 
-Expected exactly one line: `lib/src/theme/material_theme_resolver.dart`
+```bash
+grep -rln "^import 'package:flutter/material.dart" lib/
+grep -rln "^import 'package:flutter/cupertino.dart" lib/
+grep -rln "^import 'package:material_ui/" lib/
+```
 
-Run: `grep -rln "package:material_ui/" lib/`
-
-Expected exactly one line: `lib/src/theme/material_theme_resolver.dart` — both Material libraries are confined to the same single file, which is what makes the v2.0 cleanup a one-file edit.
+Each must return exactly one line: `lib/src/theme/material_theme_resolver.dart`. All three Material libraries confined to one file is what makes the v2.0 cleanup a one-`lib/`-file edit.
 
 - [ ] **Step 4: Confirm formatting**
 
@@ -2105,3 +2118,21 @@ Also corrected: `detectMaterialThemeSource`'s doc comment claimed "which *packag
 10. *The guards matched prose, which made the self-cleaning test vacuous.* `content.contains('package:flutter/material.dart')` is satisfied by the resolver's own doc comments, so removing every import from that file left the test green. The flaw predated the Task 4 generalization. All three guards now match `import '<uri>` / `export '<uri>` directives instead, and the fix is verified in both directions: a prose-only mention must not trip a guard, and a removed import must.
 
 **Known gap, out of scope:** this repo has no CI. Every verification in this plan is a local run by whoever executes it, so the new guard tests only guard when someone remembers to run them. A minimal workflow running `flutter analyze && flutter test` would be worth more to a published package than any single item here — recommended as a follow-up, not part of this plan.
+
+---
+
+## What a maintainer should know
+
+Facts established during execution that live nowhere else in the repo.
+
+**There is no CI.** This branch adds six carefully built guards — two import-confinement tests, the barrel/export-surface tests, the mutation-proven per-slot mapping tests, and the cross-package fallback-parity test — and every one of them guards nothing unless a human remembers to run `flutter test`. For a published package this is the single highest-leverage follow-up: a workflow running `flutter analyze && flutter test`, plus a `pub downgrade` leg, would have caught the wrong `material_ui` constraint for free.
+
+**The no-theme branch depends on a third party's future releases.** `MaterialThemeSource.none` resolves through `material_ui`'s `Theme.of`, so a bare widget tree gets `material_ui`'s `ThemeData.fallback()` typography where 1.1.0 got the SDK's. They agree today and a test pins that, but the constraint admits any `1.x`. Re-run the resolver tests against each new `material_ui` minor — a divergence there silently changes what flutter_dsl renders in a theme-less subtree. This is the only place an external release can change this package's rendering.
+
+**Flutter 3.47–3.49 is supported by constraint but was never executed.** The floor is 3.47 because that is `material_ui 1.4.0`'s floor, and `pub downgrade` proves the package constraints resolve — but every analyze and test run during this work was on Flutter 3.50.1. Nothing has run on an SDK where `package:flutter/material.dart` is not yet deprecated. One known consequence was found and fixed (the notice's wording and its `dart fix` advice); others may exist.
+
+**`.git-blame-ignore-revs` needs local opt-in.** It lists both mechanical reformat commits, and GitHub honors it automatically in its blame view, but a contributor working locally sees those reformats in `git blame` until they run `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The file documents this in its own header.
+
+**`test/` ships in the published archive** (~60 KB uncompressed, roughly half of it). Pre-existing — 1.1.0 shipped tests too — and pub.dev does not penalize it. Left alone deliberately; `.pubignore` is where to change it if that ever matters.
+
+**v2.0's Material cleanup is a one-`lib/`-file reduction, but not purely deletions outside `lib/`.** In `lib/` only the resolver changes, and only by removal: drop the two legacy imports and their ignores, delete `_fromLegacy`, `MaterialThemeSource`, `detectMaterialThemeSource` and the notice machinery, and collapse `resolveTextThemeStyle` to one line over `modern.Theme.of`. `TextThemeSlot` and `_fromModern` survive untouched and `lib/src/text_extensions.dart` needs **zero** edits — all twelve call sites keep working. Outside `lib/`: `test/theme/legacy_material_notice_test.dart` goes entirely; `test/text_extensions_test.dart` and `test/no_legacy_material_imports_test.dart` shed their legacy halves; but `test/theme/material_theme_resolver_test.dart` must be *edited*, not just trimmed — deleting `detectMaterialThemeSource` means the surviving modern tests also lose their `expect(source, …)` assertions. The `cupertino_ui` dev dependency stays, since the `none`-path test outlives the legacy branch.
