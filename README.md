@@ -200,7 +200,16 @@ content.paddingAll(12).backgroundColor(surface).rounded(8);
 content.box(padding: const EdgeInsets.all(12), color: surface, radius: 8);
 ```
 
-> **`.box` does not give you a shallower tree.** Measured, with a bare `Text` as the baseline: the chain above adds 3 widgets and 3 render objects; `.box` with the same three decorations adds **4** of each. `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and — when a radius is set — a clip, so you pay for the `Container` element on top of the nodes it inflates to. The reason to use `.box` is that it is one call site holding one decoration, which is easier to read and to change; if depth is what you are optimising, write a `DecoratedBox` yourself, which does all five decorations in 2 nodes. Earlier versions of this README and of `.box`'s own doc claimed the opposite.
+> **`.box` does not give you a shallower tree.** Measured against a bare `Text`, comparing only forms that clip the child the same way:
+>
+> | form | nodes | clips | border / gradient / shadow |
+> |---|---|---|---|
+> | `.paddingAll(12).backgroundColor(c).rounded(8)` | 3 | yes | cannot express them |
+> | `.box(padding:, color:, radius:)` | **4** | yes | yes |
+> | `DecoratedBox` > `ClipRRect` > `Padding`, by hand | 3 | yes | yes |
+> | `DecoratedBox` > `Padding`, by hand | 2 | **no** | yes |
+>
+> `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and — when a radius is set — a `ClipPath`, so `.box` pays for the `Container` element on top of the nodes it inflates to: one more than either alternative that clips. Use it because it is one call site holding one decoration, and because it is the only styling extension here that can express a border, a gradient or a shadow at all. If depth is what you are optimising, write the `DecoratedBox` yourself — and note that the two-node form is two nodes because it does not clip, not because it is cleverer. Earlier versions of this README and of `.box`'s own doc claimed `.box` was the shallowest of these.
 
 > Caveat: `.width(...)` / `.height(...)` are shadowed by `SizedBox` and `Image` because those types expose `width`/`height` as instance fields. Wrap them once (e.g. in `Padding`, `Center`) before chaining.
 

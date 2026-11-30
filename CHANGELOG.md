@@ -12,7 +12,7 @@
 
 ### Fixed (documentation)
 
-- **`.box(...)` was documented as producing a shallower tree than the equivalent chain. It produces a deeper one.** Measured against a bare `Text`: `.paddingAll(12).backgroundColor(c).rounded(8)` adds 3 widgets and 3 render objects; `.box(padding:, color:, radius:)` adds **4** of each, because `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and a clip. The 1.1.0 entry below, the README and `.box`'s own dartdoc all claimed the opposite — "1 node, same result". The real argument for `.box` is that it is one call site, and that it can express a border, a gradient and a shadow, which no other styling extension can. For tree depth, a hand-rolled `DecoratedBox` does all five decorations in 2 nodes. No behaviour changed; only the claim.
+- **`.box(...)` was documented as producing a shallower tree than the equivalent chain. It produces a deeper one.** Measured against a bare `Text`: `.paddingAll(12).backgroundColor(c).rounded(8)` adds 3 widgets and 3 render objects; `.box(padding:, color:, radius:)` adds **4** of each, because `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and a clip. The 1.1.0 entry below, the README and `.box`'s own dartdoc all claimed the opposite — "1 node, same result". The real argument for `.box` is that it is one call site, and that it can express a border, a gradient and a shadow, which no other styling extension can. For tree depth, a hand-rolled `DecoratedBox` > `ClipRRect` > `Padding` is 3 — the same as the chain; the 2-node form drops the clip. No behaviour changed; only the claim.
 
 ### Deprecated
 
