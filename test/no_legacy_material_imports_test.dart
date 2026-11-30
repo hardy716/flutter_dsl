@@ -24,6 +24,26 @@ const _legacyDesignLibraries = <String>{
   'package:flutter/cupertino.dart',
 };
 
+/// Needles matching a real `import` or `export` directive whose URI starts
+/// with [uriPrefix].
+///
+/// Matching the directive rather than the bare path is what keeps a mention
+/// of the same library in prose or a doc comment from tripping the guard —
+/// and, more importantly, from satisfying it: the theme resolver names both
+/// deprecated libraries in its own documentation, which made a substring
+/// check pass even with every import removed. The repo enforces
+/// `prefer_single_quotes`, so single-quoted directives are the only form that
+/// occurs.
+Set<String> _directiveNeedles(String uriPrefix) => {
+  "import '$uriPrefix",
+  "export '$uriPrefix",
+};
+
+bool _hasDirectiveFor(String content, Iterable<String> uriPrefixes) =>
+    uriPrefixes.any(
+      (prefix) => _directiveNeedles(prefix).any(content.contains),
+    );
+
 /// `package:material_ui` is not deprecated, so the analyzer will never flag a
 /// stray import of it. Confining it to the resolver anyway is what keeps
 /// dropping legacy Material support in v2.0 a single-file edit.
@@ -43,8 +63,7 @@ void main() {
       if (_allowedLegacyMaterialImports.contains(path)) {
         continue;
       }
-      final content = entity.readAsStringSync();
-      if (_legacyDesignLibraries.any(content.contains)) {
+      if (_hasDirectiveFor(entity.readAsStringSync(), _legacyDesignLibraries)) {
         offenders.add(path);
       }
     }
@@ -71,9 +90,8 @@ void main() {
         // Not yet created; the entry is reserved for it by design.
         continue;
       }
-      final content = file.readAsStringSync();
       expect(
-        _legacyDesignLibraries.any(content.contains),
+        _hasDirectiveFor(file.readAsStringSync(), _legacyDesignLibraries),
         isTrue,
         reason:
             '$allowed no longer imports legacy Material — drop it from '
@@ -93,7 +111,9 @@ void main() {
       if (_allowedMaterialUiImports.contains(path)) {
         continue;
       }
-      if (entity.readAsStringSync().contains('package:material_ui/')) {
+      if (_hasDirectiveFor(entity.readAsStringSync(), const {
+        'package:material_ui/',
+      })) {
         offenders.add(path);
       }
     }
