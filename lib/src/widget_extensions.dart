@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Provides chainable extension methods for `Widget` to write Flutter UI in a more declarative and readable way.
 extension WidgetExtensions on Widget {
@@ -78,8 +78,8 @@ extension WidgetExtensions on Widget {
 
   /// Paints a solid background color behind the widget using a [ColoredBox].
   ///
-  /// For richer surfaces (gradients, borders, shadows) compose a
-  /// [DecoratedBox] or [Material] directly.
+  /// For richer surfaces (gradients, borders, shadows) use `.box(...)` or
+  /// compose a [DecoratedBox] directly.
   Widget backgroundColor(Color color) => ColoredBox(color: color, child: this);
 
   /// Wraps the widget in a [GestureDetector] to handle tap events.

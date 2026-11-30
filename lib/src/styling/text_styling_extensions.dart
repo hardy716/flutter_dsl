@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Chainable per-property styling for [Text]. Each call returns a new [Text]
 /// with the additional [TextStyle] property merged onto any existing style.

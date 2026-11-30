@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Deprecated margin helpers extracted from the original `WidgetExtensions`.
 /// These wrap the widget in a [Container] just to apply a margin, which is

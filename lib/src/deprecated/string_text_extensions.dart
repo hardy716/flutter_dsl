@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Deprecated `String → Text` helpers that bypass the design-system tokens.
 ///
@@ -19,7 +19,7 @@ extension DeprecatedStringTextExtensions on String {
   Text text({
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.normal,
-    Color color = Colors.black,
+    Color color = const Color(0xFF000000),
     TextAlign textAlign = TextAlign.start,
     int? maxLines,
     TextOverflow? overflow,
