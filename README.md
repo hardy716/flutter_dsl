@@ -286,13 +286,18 @@ dart fix --apply --code=migrate_design_widgets
 
 Until you do, flutter_dsl prints a one-time debug notice. Support for the in-framework Material library is removed in **v2.0**.
 
-### What v2.0 removes
+### What v2.0 changes
 
-One list, so you can plan in a single read:
+One list, so you can plan in a single read. The first item is by far the largest, and it is the reason 2.0 is a major.
 
+- **The device-named responsive API goes away.** `ScreenSize` becomes `WindowSize`, and the three device buckets become the five Material 3 window size classes — reachable through every helper, not just the enum. Removed: `ScreenSize` (and its `isMobile` / `isTablet` / `isDesktop` getters), `Breakpoints`, `ResponsiveBuilder`, `Responsive.when`, `Responsive.isMobile` / `isTablet` / `isDesktop`, `ResponsiveScope.of` / `maybeOf` / `dataOf` together with the `ResponsiveData` class, the `onMobile` / `onTablet` / `onDesktop`, `hideOnMobile` / `hideOnTablet` / `hideOnDesktop` and `.responsive(...)` extensions, and the `@BreakpointOverride` marker. `Responsive.value(mobile:, tablet:, desktop:)` becomes `Responsive.value(compact:, medium:, expanded:, large:, extraLarge:)`, and breakpoint lists become `List<double>` rather than `List<int>`.
+
+  The reason is not tidiness. Official Flutter guidance is explicit that *"device type and app window size aren't really strongly connected"*, and three device buckets cannot express the difference between `medium` and `expanded` — which is exactly what Material 3 windowing adds. 2.0 ships a row-by-row migration table for every name above.
 - Support for reading themes from the in-framework `package:flutter/material.dart` (deprecated in 1.2.0).
 - The 0.1.x APIs under `@Deprecated` — `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop` and the `ifTrue` / `ifFalse` family.
 - The `breakpoints` parameter on `@ResponsiveView(...)` and on the `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` constructors — configure them once on the app-level `ResponsiveScope`.
+
+**What arrives with them:** `WindowSize` with `atLeast` / `atMost` for ranges, `context.windowSize` and `context.windowWidth`, `Responsive.value` / `.widget` / `.bucket`, `visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast`, and **`ConstraintScope`** — which resolves a class from the space a widget was *given* rather than from the window, so a card in a 300dp sidebar stops believing it is on an 1800dp screen. Reading the class also stops costing a rebuild on every frame of a window drag: with a scope in the tree, a resize that does not cross a breakpoint rebuilds nothing, where 1.x rebuilt every consumer on every frame.
 
 ---
 
