@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' as legacy_cupertino;
 import 'package:flutter_dsl/src/theme/material_theme_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
@@ -9,7 +11,7 @@ import 'package:material_ui/material_ui.dart' as modern;
 /// marked with a recognizable font size.
 Widget _modernApp(WidgetBuilder builder) => modern.MaterialApp(
   theme: modern.ThemeData(
-    textTheme: const modern.TextTheme(titleLarge: TextStyle(fontSize: 111)),
+    textTheme: const modern.TextTheme(titleLarge: TextStyle(fontSize: 11)),
   ),
   home: Builder(builder: builder),
 );
@@ -28,19 +30,8 @@ Widget _legacyApp(WidgetBuilder builder) =>
 
 /// A distinct font size per slot, so a transposed mapping cannot hide behind a
 /// non-null assertion.
-const _slotSizes = <TextThemeSlot, double>{
-  TextThemeSlot.headlineLarge: 101,
-  TextThemeSlot.headlineMedium: 102,
-  TextThemeSlot.headlineSmall: 103,
-  TextThemeSlot.titleLarge: 104,
-  TextThemeSlot.titleMedium: 105,
-  TextThemeSlot.titleSmall: 106,
-  TextThemeSlot.bodyLarge: 107,
-  TextThemeSlot.bodyMedium: 108,
-  TextThemeSlot.bodySmall: 109,
-  TextThemeSlot.labelLarge: 110,
-  TextThemeSlot.labelMedium: 111,
-  TextThemeSlot.labelSmall: 112,
+final _slotSizes = <TextThemeSlot, double>{
+  for (final slot in TextThemeSlot.values) slot: (101 + slot.index).toDouble(),
 };
 
 const _modernDistinctTextTheme = modern.TextTheme(
@@ -86,6 +77,25 @@ Widget _themedApp(double titleSize) => modern.MaterialApp(
   ),
 );
 
+/// Same as [_themedApp], but under the legacy in-framework Material app —
+/// pins that rebuilds flow through `Theme.of` on this branch too, not just
+/// the material_ui one.
+Widget _legacyThemedApp(double titleSize) =>
+    // ignore: deprecated_member_use
+    legacy.MaterialApp(
+      // ignore: deprecated_member_use
+      theme: legacy.ThemeData(
+        // ignore: deprecated_member_use
+        textTheme: legacy.TextTheme(titleLarge: TextStyle(fontSize: titleSize)),
+      ),
+      home: Builder(
+        builder: (context) => Text(
+          '${resolveTextThemeStyle(context, TextThemeSlot.titleLarge)?.fontSize}',
+          textDirection: TextDirection.ltr,
+        ),
+      ),
+    );
+
 void main() {
   testWidgets('resolves through material_ui when it supplies the theme', (
     tester,
@@ -102,7 +112,7 @@ void main() {
     );
 
     expect(source, MaterialThemeSource.materialUi);
-    expect(style?.fontSize, 111);
+    expect(style?.fontSize, 11);
   });
 
   testWidgets(
@@ -145,22 +155,6 @@ void main() {
     // Matches the pre-migration behavior, where Theme.of returned
     // ThemeData.fallback() rather than null.
     expect(style, isNotNull);
-  });
-
-  testWidgets('every slot resolves to a style', (tester) async {
-    final resolved = <TextThemeSlot, TextStyle?>{};
-
-    await tester.pumpWidget(
-      _modernApp((context) {
-        for (final slot in TextThemeSlot.values) {
-          resolved[slot] = resolveTextThemeStyle(context, slot);
-        }
-        return const SizedBox();
-      }),
-    );
-
-    expect(resolved.keys, hasLength(TextThemeSlot.values.length));
-    expect(resolved.values.whereType<TextStyle>(), hasLength(12));
   });
 
   testWidgets('each slot resolves to its own material_ui style', (
@@ -209,6 +203,115 @@ void main() {
     expect(resolved, _slotSizes);
   });
 
+  testWidgets('a nested legacy theme wins over an outer material_ui app', (
+    tester,
+  ) async {
+    MaterialThemeSource? source;
+    double? titleLargeSize;
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modern.ThemeData(textTheme: _modernDistinctTextTheme),
+        home:
+            // ignore: deprecated_member_use
+            legacy.Theme(
+              // ignore: deprecated_member_use
+              data: legacy.ThemeData(
+                // ignore: deprecated_member_use
+                textTheme: const legacy.TextTheme(
+                  titleLarge: TextStyle(fontSize: 999),
+                ),
+              ),
+              child: Builder(
+                builder: (context) {
+                  source = detectMaterialThemeSource(context);
+                  titleLargeSize = resolveTextThemeStyle(
+                    context,
+                    TextThemeSlot.titleLarge,
+                  )?.fontSize;
+                  return const SizedBox();
+                },
+              ),
+            ),
+      ),
+    );
+
+    expect(source, MaterialThemeSource.legacyFramework);
+    expect(titleLargeSize, 999);
+  });
+
+  testWidgets('a nested material_ui theme wins over an outer legacy app', (
+    tester,
+  ) async {
+    MaterialThemeSource? source;
+    double? titleLargeSize;
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy.MaterialApp(
+        // ignore: deprecated_member_use
+        theme: legacy.ThemeData(textTheme: _legacyDistinctTextTheme),
+        home: modern.Theme(
+          data: modern.ThemeData(
+            textTheme: const modern.TextTheme(
+              titleLarge: TextStyle(fontSize: 888),
+            ),
+          ),
+          child: Builder(
+            builder: (context) {
+              source = detectMaterialThemeSource(context);
+              titleLargeSize = resolveTextThemeStyle(
+                context,
+                TextThemeSlot.titleLarge,
+              )?.fontSize;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(source, MaterialThemeSource.materialUi);
+    expect(titleLargeSize, 888);
+  });
+
+  testWidgets('a legacy CupertinoApp keeps its Cupertino-derived text color', (
+    tester,
+  ) async {
+    MaterialThemeSource? source;
+    Color? resolvedColor;
+    Color? legacyColor;
+
+    await tester.pumpWidget(
+      // ignore: deprecated_member_use
+      legacy_cupertino.CupertinoApp(
+        // ignore: deprecated_member_use
+        theme: const legacy_cupertino.CupertinoThemeData(
+          brightness: Brightness.dark,
+        ),
+        home: Builder(
+          builder: (context) {
+            source = detectMaterialThemeSource(context);
+            resolvedColor = resolveTextThemeStyle(
+              context,
+              TextThemeSlot.titleLarge,
+            )?.color;
+            // ignore: deprecated_member_use
+            legacyColor = legacy.Theme.of(context).textTheme.titleLarge?.color;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(source, MaterialThemeSource.legacyFramework);
+    expect(resolvedColor, legacyColor);
+    expect(
+      resolvedColor,
+      isNot(modern.ThemeData.fallback().textTheme.titleLarge?.color),
+    );
+  });
+
   testWidgets('a theme data change rebuilds dependents', (tester) async {
     await tester.pumpWidget(_themedApp(10));
     expect(find.text('10.0'), findsOneWidget);
@@ -217,4 +320,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('40.0'), findsOneWidget);
   });
+
+  testWidgets(
+    'a theme data change rebuilds dependents through the legacy library',
+    (tester) async {
+      await tester.pumpWidget(_legacyThemedApp(10));
+      expect(find.text('10.0'), findsOneWidget);
+
+      await tester.pumpWidget(_legacyThemedApp(40));
+      await tester.pumpAndSettle();
+      expect(find.text('40.0'), findsOneWidget);
+    },
+  );
+
+  test(
+    'legacy and modern fallback TextThemes agree on size, weight and color',
+    () {
+      // ignore: deprecated_member_use
+      final legacyTheme = legacy.ThemeData.fallback().textTheme;
+      final modernTheme = modern.ThemeData.fallback().textTheme;
+
+      final pairs = <String, (TextStyle?, TextStyle?)>{
+        'headlineLarge': (legacyTheme.headlineLarge, modernTheme.headlineLarge),
+        'headlineMedium': (
+          legacyTheme.headlineMedium,
+          modernTheme.headlineMedium,
+        ),
+        'headlineSmall': (legacyTheme.headlineSmall, modernTheme.headlineSmall),
+        'titleLarge': (legacyTheme.titleLarge, modernTheme.titleLarge),
+        'titleMedium': (legacyTheme.titleMedium, modernTheme.titleMedium),
+        'titleSmall': (legacyTheme.titleSmall, modernTheme.titleSmall),
+        'bodyLarge': (legacyTheme.bodyLarge, modernTheme.bodyLarge),
+        'bodyMedium': (legacyTheme.bodyMedium, modernTheme.bodyMedium),
+        'bodySmall': (legacyTheme.bodySmall, modernTheme.bodySmall),
+        'labelLarge': (legacyTheme.labelLarge, modernTheme.labelLarge),
+        'labelMedium': (legacyTheme.labelMedium, modernTheme.labelMedium),
+        'labelSmall': (legacyTheme.labelSmall, modernTheme.labelSmall),
+      };
+
+      for (final MapEntry(key: slotName, value: (legacyStyle, modernStyle))
+          in pairs.entries) {
+        expect(
+          modernStyle?.fontSize,
+          legacyStyle?.fontSize,
+          reason: '$slotName fontSize mismatch',
+        );
+        expect(
+          modernStyle?.fontWeight,
+          legacyStyle?.fontWeight,
+          reason: '$slotName fontWeight mismatch',
+        );
+        expect(
+          modernStyle?.color,
+          legacyStyle?.color,
+          reason: '$slotName color mismatch',
+        );
+      }
+    },
+  );
 }

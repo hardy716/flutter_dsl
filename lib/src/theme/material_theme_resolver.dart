@@ -11,9 +11,14 @@ import 'package:flutter/widgets.dart';
 // The legacy branch is removed in flutter_dsl v2.0.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy;
+// A legacy CupertinoApp carries no Material Theme, but legacy Theme.of
+// derives one from the ambient CupertinoTheme. Detecting that case needs
+// this import too; see detectMaterialThemeSource.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' as legacy_cupertino;
 import 'package:material_ui/material_ui.dart' as modern;
 
-/// A slot in Material's `TextTheme`.
+/// The `TextTheme` slots the `String` text extensions expose.
 ///
 /// Lets callers name a text style without naming a package-specific type:
 /// `TextTheme` from `package:material_ui` and from
@@ -48,26 +53,51 @@ enum MaterialThemeSource {
   none,
 }
 
-/// Reports which Material implementation provides the theme above [context].
+/// Reports which Material implementation provides the nearest theme above
+/// [context].
 ///
-/// This is a probe only — it deliberately does not create a dependency, since
-/// which *package* supplies the theme cannot change over a tree's lifetime.
-/// [resolveTextThemeStyle] reads the actual style through `Theme.of`, which
-/// does create the dependency that drives rebuilds.
+/// Walks ancestors and stops at the first theme-providing widget, so a nested
+/// theme override wins over an outer one of the other flavor — the shape a
+/// partially migrated app has.
+///
+/// This walk registers no dependency of its own, which would normally make it
+/// unsafe to branch on during build. It is safe here because
+/// [resolveTextThemeStyle] then reads through `Theme.of`, whose inherited-widget
+/// dependency is what rebuilds the caller when the theme changes — including
+/// when the widget that answered this probe is swapped out.
 MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
-  if (context.findAncestorWidgetOfExactType<modern.Theme>() != null) {
-    return MaterialThemeSource.materialUi;
-  }
-  // ignore: deprecated_member_use
-  if (context.findAncestorWidgetOfExactType<legacy.Theme>() != null) {
-    return MaterialThemeSource.legacyFramework;
-  }
-  return MaterialThemeSource.none;
+  var result = MaterialThemeSource.none;
+  context.visitAncestorElements((element) {
+    final widget = element.widget;
+    if (widget is modern.Theme) {
+      result = MaterialThemeSource.materialUi;
+      return false;
+    }
+    // ignore: deprecated_member_use
+    if (widget is legacy.Theme) {
+      result = MaterialThemeSource.legacyFramework;
+      return false;
+    }
+    // A legacy CupertinoApp carries no Material Theme, but the legacy
+    // `Theme.of` derives one from the ambient CupertinoTheme. material_ui's
+    // `Theme.of` looks for cupertino_ui's CupertinoTheme instead and finds
+    // nothing, so without this branch such an app silently drops to fallback
+    // typography — near-black text on a dark Cupertino background.
+    // ignore: deprecated_member_use
+    if (widget is legacy_cupertino.CupertinoTheme) {
+      result = MaterialThemeSource.legacyFramework;
+      return false;
+    }
+    return true;
+  });
+  return result;
 }
 
 /// Resolves [slot] against whichever Material implementation is in the tree.
 ///
-/// Returns `null` only if the resolved `TextTheme` leaves the slot unset.
+/// The return is nullable because that is what `Text(style:)` accepts; in
+/// practice a resolved `TextTheme` always supplies every slot, since
+/// `ThemeData` merges a partial `textTheme` over typography defaults.
 TextStyle? resolveTextThemeStyle(BuildContext context, TextThemeSlot slot) {
   switch (detectMaterialThemeSource(context)) {
     case MaterialThemeSource.legacyFramework:
