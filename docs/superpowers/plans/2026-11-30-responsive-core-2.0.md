@@ -3772,9 +3772,21 @@ into one read is the over-subscription this release removes."
 **Files:**
 - Modify: `pubspec.yaml`, `CHANGELOG.md`, `README.md`
 
+The README documents the old responsive API in **nine** places, not one. An
+inventory before dispatch found: the "Why flutter_dsl?" bullets, the whole
+Quick Start, the `### Responsive` API table, the chainable-transforms block,
+`### Annotations (markers)`, the migration guide's closing line, the
+`### Flutter 3.50` section, the forward-looking `### What v2.0 removes`
+section, the `## 🧪 Example` blurb, and two bullets under
+`## ⚠️ Trade-offs`. Every one of them is listed below with its replacement.
+Leave `### Styling chains`, `### Design tokens`, `### Functional
+conditionals`, `### Kept from 0.x.x` and the `0.x.x → 1.0.0` table alone —
+none of them changed.
+
 - [ ] **Step 1: Bump the version**
 
-In `pubspec.yaml`, replace `version: 1.2.0` with `version: 2.0.0`.
+In `pubspec.yaml`, replace `version: 1.2.0` with `version: 2.0.0`. Leave the
+SDK constraints and the `material_ui: ^1.4.0` dependency as they are.
 
 - [ ] **Step 2: Write the changelog entry**
 
@@ -3785,10 +3797,11 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.2.0]`. Leading with the b
 
 ### Breaking
 
-- **The responsive API now names Material 3 window size classes, not devices.** `ScreenSize` is now `WindowSize`; `Responsive.value(mobile:, tablet:, desktop:)` is now `Responsive.value(compact:, medium:, expanded:, large:, extraLarge:)`. Removed: `ScreenSize`, `Breakpoints`, `ResponsiveBuilder`, `Responsive.when`, `isMobile` / `isTablet` / `isDesktop`, the `onMobile` / `onTablet` / `onDesktop` and `hideOnMobile` / `hideOnTablet` / `hideOnDesktop` extensions, the `breakpoints` parameter on `@ResponsiveView` and on the responsive widget constructors, and the `@BreakpointOverride` marker. See the migration table in the README.
+- **The responsive API now names Material 3 window size classes, not devices.** `ScreenSize` is now `WindowSize`; `Responsive.value(mobile:, tablet:, desktop:)` is now `Responsive.value(compact:, medium:, expanded:, large:, extraLarge:)`. Removed: `ScreenSize`, `Breakpoints`, `ResponsiveBuilder`, `Responsive.when`, `isMobile` / `isTablet` / `isDesktop`, `ResponsiveScope.of` / `maybeOf` / `dataOf` and the `ResponsiveData` value class, the `onMobile` / `onTablet` / `onDesktop`, `hideOnMobile` / `hideOnTablet` / `hideOnDesktop` and `.responsive(...)` extensions, the `breakpoints` parameter on `@ResponsiveView` and on the responsive widget constructors, and the `@BreakpointOverride` marker. See the migration table in the README.
   The reason is not tidiness. Official Flutter guidance is explicit that *"device type and app window size aren't really strongly connected"*, and the three device buckets could not express the difference between `medium` and `expanded` — which is exactly what Material 3 windowing adds. Two vocabularies living side by side would have made that worse, so this is one rename rather than a permanent split.
 - **The 0.1.x deprecated APIs are gone**, as promised since 1.0: `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop`, and `ifTrue` / `ifFalse`.
 - **Themes are read only from `package:material_ui`**, as promised in 1.2.0. If your app still themes itself through the in-framework `package:flutter/material.dart`, run `flutter pub add material_ui` and then `dart fix --apply --code=migrate_design_widgets` before upgrading.
+- **Breakpoints are now `List<double>`**, not `List<int>` — `ResponsiveScope(breakpoints: const [600.0, 840.0, 1200.0, 1600.0])`. A `const [600, 840, …]` literal no longer type-checks.
 
 ### Changed
 
@@ -3803,11 +3816,212 @@ Insert at the very top of `CHANGELOG.md`, above `## [1.2.0]`. Leading with the b
 - **`visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast`** on `Widget`, replacing the device-named visibility extensions.
 ```
 
-- [ ] **Step 3: Update the README installation block and add the migration table**
+- [ ] **Step 3: Installation and the "Why" bullets**
 
-In `README.md`, change the `## 📦 Installation` snippet to `flutter_dsl: ^2.0.0`, and keep the Flutter 3.47+ / Dart 3.13+ note.
+In `README.md`, change the `## 📦 Installation` snippet to `flutter_dsl: ^2.0.0`. Leave the "**Requires Flutter 3.47+ / Dart 3.13+.** On older Flutter, use `flutter_dsl: ^1.1.0`." line as it is — it is about older Flutter, and is still true.
 
-At the end of the `## 🔁 Migration Guide` section, add:
+Under `## 🤔 Why flutter_dsl?`, the first bullet names the old enum:
+
+```markdown
+- **One toolkit, not five.** Responsive branching, a Material 3 `ScreenSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
+```
+
+Change `ScreenSize` to `WindowSize` in it. Then replace the third bullet
+entirely — it claimed an exhaustiveness the DSL did not actually offer:
+
+```markdown
+- **Material 3 windowing, first-class.** `ScreenSize { compact, medium, expanded, large, extraLarge }` is an exhaustive enum — the compiler won't let you forget a bucket.
+```
+
+with these two:
+
+```markdown
+- **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
+- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
+```
+
+- [ ] **Step 4: Add a "What's new in v2.0" section**
+
+Insert immediately above `## ✨ What's new in v1.2`:
+
+```markdown
+## ✨ What's new in v2.0
+
+- **The responsive API names window size classes, not devices.** `WindowSize` replaces `ScreenSize`, and every helper takes `compact` / `medium` / `expanded` / `large` / `extraLarge`. The device names are gone — see the [migration table](#1x--20-window-size-classes).
+- **A resize inside one class now rebuilds nothing.** Reading the class creates a dependency on the class, not the width. Previously every consumer rebuilt on every frame of a drag.
+- **`ConstraintScope`** lets a component respond to its own slot instead of the window — the `LayoutBuilder` half of official responsive guidance, which the package had been missing.
+- **Removals:** the 0.1.x deprecated APIs, and theme support for the in-framework `package:flutter/material.dart`. Both were announced for 2.0 in advance.
+
+---
+```
+
+- [ ] **Step 5: Rewrite the Quick Start**
+
+Replace everything from `## 🚀 Quick Start` down to (but not including)
+`## 🧱 Core APIs` with:
+
+```markdown
+## 🚀 Quick Start
+
+Wrap your app once in a `ResponsiveScope` (typically via `MaterialApp.builder`). This is the **single source of truth** for breakpoints — set them here, once:
+
+```dart
+MaterialApp(
+  // Omit `breakpoints` to use the Material 3 defaults [600, 840, 1200, 1600].
+  builder: (context, child) => ResponsiveScope(child: child!),
+  home: const DashboardPage(),
+);
+```
+
+Then write responsive widgets with the base class. Mark them with `@ResponsiveView()` for readability/tooling — the marker has no runtime effect on its own:
+
+```dart
+@ResponsiveView()
+class DashboardPage extends ResponsiveStatelessWidget {
+  const DashboardPage({super.key});
+
+  @override
+  Widget buildResponsive(BuildContext context, WindowSize size) {
+    return Scaffold(
+      appBar: AppBar(title: 'Dashboard — ${size.name}'.titleLarge(context)),
+      body: Responsive.widget(
+        context,
+        compact: () => const OnePane(),
+        expanded: () => const TwoPane(),
+        large: () => const ThreePane(),
+      ),
+    );
+  }
+}
+```
+
+Or chain transforms inline:
+
+```dart
+'Shown from medium up, roomier from large'
+  .bodyMedium(context)
+  .paddingAll(16)
+  .backgroundColor(Theme.of(context).colorScheme.surfaceContainerHigh)
+  .rounded(12)
+  .onAtLeast(WindowSize.large, (w) => w.paddingAll(32))
+  .visibleFrom(WindowSize.medium);
+```
+
+Or pick raw values with zero tree depth:
+
+```dart
+Padding(
+  padding: EdgeInsets.all(
+    Responsive.value<double>(context, compact: 16, medium: 24, expanded: 40),
+  ),
+  child: ...,
+);
+```
+
+And when a *component* should respond to its own space rather than the window:
+
+```dart
+SizedBox(
+  width: 280,
+  child: ConstraintScope(
+    // `context.windowSize` is `compact` in here, however wide the window is.
+    builder: (context) => Responsive.widget(
+      context,
+      compact: () => const Stacked(),
+      medium: () => const SideBySide(),
+    ),
+  ),
+);
+```
+
+---
+```
+
+Note the breakpoints argument is **omitted** in the first snippet rather than
+spelled out. The old snippet passed `const [600, 840, 1200, 1600]`, which is a
+`List<int>` and no longer type-checks against `List<double>` — a copied-and-
+pasted README snippet that does not compile is worse than no snippet. The
+comment above it still states the defaults.
+
+- [ ] **Step 6: Rewrite the `### Responsive` table and the transforms block**
+
+Under `## 🧱 Core APIs`, replace the whole `### Responsive` subsection —
+table and the `Chainable transforms` code block — with:
+
+```markdown
+### Responsive
+
+| API | Purpose |
+|---|---|
+| `ResponsiveScope({breakpoints, child})` | Publishes the app window's `WindowSize` to the subtree via `InheritedModel`. Default breakpoints are Material 3 `[600, 840, 1200, 1600]`, as `List<double>`. |
+| `ConstraintScope({breakpoints, builder})` | The same data, resolved from the constraints the widget was *given* rather than from the window — so a card in a 280dp slot reports `compact` on a 1800dp screen. Nests inside `ResponsiveScope`; the nearer one wins. |
+| `context.windowSize` | The resolved `WindowSize`. Depends on the **class**, so it does not rebuild until a threshold is crossed. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes. |
+| `context.windowWidth` | The resolved width in logical pixels. Depends on the width, so it rebuilds on every pixel — reach for it only when you genuinely need the number. |
+| `WindowSize.atLeast(min)` / `.atMost(max)` | Ranges over the five classes. |
+| `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` | Base classes; implement `buildResponsive(context, size)`. They resolve the class from the nearest scope. |
+| `Responsive.value<T>(context, {compact, medium?, expanded?, large?, extraLarge?})` | Picks a value per class, cascading down to the nearest class you supplied. Adds no widget nodes. |
+| `Responsive.widget(context, {compact, medium?, …})` | The same, for widgets. Takes builders, so only the selected branch is ever constructed. |
+| `Responsive.bucket<T>(context, {compact, medium, expanded, large, extraLarge})` | Requires an answer for all five classes. |
+
+Chainable transforms (extensions on `Widget`):
+
+```dart
+widget.visibleFrom(WindowSize.expanded)
+widget.hiddenFrom(WindowSize.large)
+widget.visibleUpTo(WindowSize.medium)
+widget.onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 1080))
+```
+```
+
+- [ ] **Step 7: Fix the annotations section**
+
+In `### Annotations (markers)`, delete the `@BreakpointOverride([200, 500, 900, 1400])` line from the code block, drop `@BreakpointOverride` and the `ScreenSize` reference from the explanatory quote, and delete the trailing deprecation note entirely. The quote becomes:
+
+```markdown
+> **How the markers work.** `@ResponsiveView` and `@DesignSystemComponent` document intent — for readers, IDE search, and inventory tooling — and pair with a runtime counterpart: `@ResponsiveView()` with `extends ResponsiveStatelessWidget` to resolve a `WindowSize`, and `@DesignSystemComponent` with `DesignSystemCatalog.register(...)` to enumerate components at runtime. There's no `build_runner` and no `dart:mirrors` by design, so configuration stays explicit — set breakpoints **once** on the app-level `ResponsiveScope` (one source of truth).
+```
+
+The removed note read "The `breakpoints` parameter on `@ResponsiveView(...)` / `super(breakpoints: ...)` is **deprecated** (it duplicates the scope config and is removed in 2.0)." It has no successor: the parameter is gone, and the migration table records that.
+
+- [ ] **Step 8: Update the migration guide**
+
+Three edits in `## 🔁 Migration Guide`.
+
+**(a)** The line closing the `0.x.x → 1.0.0` table:
+
+```markdown
+Deprecated 0.1.x APIs are still functional and marked with `@Deprecated`. They will be removed in **v2.0**.
+```
+
+becomes:
+
+```markdown
+These 0.1.x APIs were **removed in 2.0**. If you are still on them, apply the table above before upgrading.
+```
+
+**(b)** Replace the whole `### Flutter 3.50: material.dart → material_ui`
+subsection with:
+
+```markdown
+### Themes: `material.dart` → `material_ui`
+
+2.0 reads the ambient theme only from [`material_ui`](https://pub.dev/packages/material_ui). 1.2.0 read it from either implementation and printed a one-time debug notice on the in-framework path; that path is now gone. If your app still themes itself through `package:flutter/material.dart`, migrate before upgrading:
+
+```bash
+flutter pub add material_ui
+dart fix --apply --code=migrate_design_widgets   # Flutter 3.50+
+```
+
+This affects only the theme-aware text extensions (`'Hi'.bodyLarge(context)` and friends) — the only flutter_dsl APIs that read the ambient theme.
+```
+
+**(c)** Delete the whole `### What v2.0 removes` subsection. It was a
+forward-looking plan; the table added in the next step is the list now, and
+two overlapping removal lists is how one of them goes stale.
+
+- [ ] **Step 9: Add the 1.x → 2.0 migration table**
+
+At the end of the `## 🔁 Migration Guide` section — after the edits above — add:
 
 ```markdown
 ### 1.x → 2.0: window size classes
@@ -3818,6 +4032,8 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 |---|---|
 | `ScreenSize` | `WindowSize` |
 | `ResponsiveScope.of(context)` | `context.windowSize` |
+| `ResponsiveScope.dataOf(context)` | `context.windowSize` and `context.windowWidth` separately — depending on class, width and breakpoints at once is the over-subscription 2.0 removes |
+| `breakpoints: const [600, 840, 1200, 1600]` | `breakpoints: const [600.0, 840.0, 1200.0, 1600.0]` — now `List<double>` |
 | `size.isMobile` | `size == WindowSize.compact` |
 | `size.isTablet` | `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)` |
 | `size.isDesktop` | `size.atLeast(WindowSize.large)` |
@@ -3826,6 +4042,7 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 | `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
 | `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)` |
 | `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
+| `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, expanded: h)(widget)`, or just `Responsive.widget` |
 | `@ResponsiveView(breakpoints: [...])` | `@ResponsiveView()` — configure once on `ResponsiveScope` |
 | `@BreakpointOverride([...])` | removed; configure once on `ResponsiveScope` |
 
@@ -3850,16 +4067,27 @@ SizedBox(
 ```
 ```
 
-- [ ] **Step 4: Rewrite the "Why flutter_dsl?" responsive bullet**
+- [ ] **Step 10: The last two stale spots**
 
-The current bullet claims *"`ScreenSize` … is an exhaustive enum — the compiler won't let you forget a bucket"*, which was only true if you bypassed the DSL. Replace that bullet with:
+**(a)** Under `## 🧪 Example`, "A full v1.0 demo lives in …" — drop `v1.0`:
+"A full demo lives in …".
+
+**(b)** Under `## ⚠️ Trade-offs`, the first bullet ends "Breakpoints live on
+the app-level `ResponsiveScope` (one source of truth)." — keep it, but remove
+`@BreakpointOverride` from the same bullet's list of markers if it appears.
+The second bullet names a removed API:
 
 ```markdown
-- **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
-- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
+for hot paths use the `Responsive.value` / `Responsive.when` static helpers — they take a `BuildContext` and add no nodes.
 ```
 
-- [ ] **Step 5: Verify**
+becomes:
+
+```markdown
+for hot paths use the `Responsive.value` / `Responsive.widget` static helpers — they take a `BuildContext` and add no nodes, and reading the window class does not rebuild them until a breakpoint is actually crossed.
+```
+
+- [ ] **Step 11: Verify**
 
 Run: `flutter analyze`
 
@@ -3869,27 +4097,35 @@ Run: `flutter test`
 
 Expected: **113 passed**, unchanged — this task touches no Dart source.
 
-Run: `dart format --output=none --show=changed lib test` and `cd example && dart format --output=none --show=changed lib`
+Run: `dart format --output=none --show=changed lib test` and
+`cd example && dart format --output=none --show=changed lib`
 
 Expected: `0 changed` for both.
 
 Run: `grep -niE "mobile|tablet|desktop" README.md`
 
-Expected: every hit is inside the `1.x → 2.0` migration table — the rows that
-name the old API on their left-hand side. Any hit outside that table is a
-stale claim; fix it.
+Expected: every hit is inside the `1.x → 2.0` migration table or the
+`0.x.x → 1.0.0` table — rows that name an old API on their left-hand side.
+Any hit outside those tables is a stale claim; fix it.
 
-The earlier form of this check piped through
+An earlier form of this check piped through
 `grep -v "1.x\|Migration\|^README.md:[0-9]*:|"`. That pattern ends in `|`,
 which is an empty alternative and therefore matches every line, so the guard
-printed nothing no matter what the README said. Read the hits yourself
-instead of filtering them.
+printed nothing no matter what the README said. Read the hits yourself.
+
+Run: `grep -niE "ScreenSize|ResponsiveBuilder|BreakpointOverride|Responsive\.when|isMobile|isTablet|isDesktop|hideOn|onMobile|onTablet|onDesktop" README.md CHANGELOG.md`
+
+Expected: hits only in migration tables, in the `## [2.0.0]` changelog entry's
+removal list, and in older changelog entries describing their own releases.
+Nothing in prose that presents them as current API.
 
 Run: `flutter pub publish --dry-run`
 
-Expected: version `2.0.0` and `Package has 0 warnings.` Read the file list and confirm `docs/` is still excluded.
+Expected: version `2.0.0` and `Package has 0 warnings.` Read the file list and
+confirm `docs/` is still excluded. **Do not publish** — that is the repo
+owner's call.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 12: Commit**
 
 ```bash
 git add pubspec.yaml CHANGELOG.md README.md
