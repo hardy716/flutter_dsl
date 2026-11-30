@@ -2250,185 +2250,60 @@ directly."
 
 ---
 
-## Task 11: Port the responsive base widgets, delete the old responsive surface
+## Task 11: Delete the device-named responsive surface
 
 **Files:**
-- Modify: `lib/src/responsive/responsive_widget.dart`
 - Modify: `lib/src/annotations/responsive_view.dart`
 - Modify: `lib/flutter_dsl.dart`
-- Modify: `test/responsive/responsive_widget_test.dart`
-- Delete: `lib/src/responsive/screen_size.dart`, `lib/src/responsive/breakpoints.dart`, `lib/src/responsive/responsive_helpers.dart`, `lib/src/responsive/responsive_builder.dart`, `lib/src/responsive/responsive_extensions.dart`, `lib/src/annotations/breakpoint_override.dart`
-- Delete: `test/responsive/screen_size_test.dart`, `test/responsive/responsive_helpers_test.dart`, `test/responsive/responsive_builder_test.dart`, `test/responsive/responsive_extensions_test.dart`
+- Modify: `test/annotations/annotation_metadata_test.dart`
+- Delete: `lib/src/responsive/screen_size.dart`, `lib/src/responsive/breakpoints.dart`, `lib/src/annotations/breakpoint_override.dart`
+- Delete: `test/responsive/screen_size_test.dart`
 
-`@BreakpointOverride` goes with them. It advertises per-member breakpoint overrides, has no runtime counterpart anywhere in the package, and contradicts the single-source-of-truth design that deprecated the `breakpoints` parameter for exactly that reason. Keeping a marker for a capability the architecture deliberately removed is worse than having no marker.
+**Already done, do not redo.** This task originally also ported
+`lib/src/responsive/responsive_widget.dart` and rewrote
+`test/responsive/responsive_widget_test.dart`. Task 6 did both. The base
+classes already take a `WindowSize`, the test file already reads the class
+through `ResponsiveScope`, and its rebuild assertion already runs through
+`rebuild_harness.dart`. Verified before dispatch; `responsive_widget.dart` and
+`responsive_widget_test.dart` are untouched by this task.
 
-- [ ] **Step 1: Write the failing test**
+`lib/src/responsive/responsive_helpers.dart`, `responsive_builder.dart`,
+`responsive_extensions.dart` and their three tests were likewise already
+deleted in Task 6. They are not in the delete list below; `git rm` on a path
+that no longer exists fails the whole command.
 
-Replace the whole contents of `test/responsive/responsive_widget_test.dart`:
+What is left is the surface nothing has removed yet:
 
-```dart
-import 'package:flutter/widgets.dart';
-import 'package:flutter_dsl/flutter_dsl.dart';
-import 'package:flutter_test/flutter_test.dart';
+- `ScreenSize` and `Breakpoints` — superseded by `WindowSize` and
+  `WindowSizeBreakpoints`. `ScreenSize` carries the `isMobile` / `isTablet` /
+  `isDesktop` getters that the 2.0 design exists to get rid of, and
+  `Breakpoints.resolve` takes `List<int>` where the new classifier takes
+  `List<double>`. Confirmed before dispatch that nothing outside these two
+  files, the dead `screen_size_test.dart`, and three doc comments in
+  `responsive_view.dart` refers to either name.
+- `@BreakpointOverride` — advertises per-member breakpoint overrides, has no
+  runtime counterpart anywhere in the package, and contradicts the
+  single-source-of-truth design that deprecated its sibling parameter. Keeping
+  a marker for a capability the architecture deliberately removed is worse
+  than having no marker.
+- The `breakpoints` parameter on `@ResponsiveView`, deprecated since 1.1 for
+  the same reason.
 
-class _Stateless extends ResponsiveStatelessWidget {
-  const _Stateless(this.onBuild);
-  final void Function(WindowSize) onBuild;
+- [ ] **Step 1: Confirm the starting state**
 
-  @override
-  Widget buildResponsive(BuildContext context, WindowSize size) {
-    onBuild(size);
-    return const SizedBox();
-  }
-}
-
-class _Stateful extends ResponsiveStatefulWidget {
-  const _Stateful(this.onBuild);
-  final void Function(WindowSize) onBuild;
-
-  @override
-  State<_Stateful> createState() => _StatefulState();
-}
-
-class _StatefulState extends ResponsiveState<_Stateful> {
-  @override
-  Widget buildResponsive(BuildContext context, WindowSize size) {
-    widget.onBuild(size);
-    return const SizedBox();
-  }
-}
-
-Widget _at(double width, Widget child, {List<double>? breakpoints}) => MediaQuery(
-  data: MediaQueryData(size: Size(width, 900)),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: ResponsiveScope(
-      breakpoints: breakpoints ?? WindowSizeBreakpoints.material3,
-      child: child,
-    ),
-  ),
-);
-
-void main() {
-  testWidgets('ResponsiveStatelessWidget receives the ambient class',
-      (tester) async {
-    late WindowSize seen;
-    await tester.pumpWidget(_at(1000, _Stateless((s) => seen = s)));
-    expect(seen, WindowSize.expanded);
-  });
-
-  testWidgets('ResponsiveStatefulWidget receives the ambient class',
-      (tester) async {
-    late WindowSize seen;
-    await tester.pumpWidget(_at(1400, _Stateful((s) => seen = s)));
-    expect(seen, WindowSize.large);
-  });
-
-  testWidgets('both honour the scope breakpoints, not Material 3 defaults',
-      (tester) async {
-    late WindowSize stateless;
-    late WindowSize stateful;
-
-    await tester.pumpWidget(
-      _at(
-        700,
-        Column(
-          children: [
-            _Stateless((s) => stateless = s),
-            _Stateful((s) => stateful = s),
-          ],
-        ),
-        breakpoints: const <double>[900, 1200, 1500, 1800],
-      ),
-    );
-
-    expect(stateless, WindowSize.compact);
-    expect(stateful, WindowSize.compact);
-  });
-
-  testWidgets('a resize within one class does not rebuild them',
-      (tester) async {
-    var builds = 0;
-
-    Widget app(double w) => _at(w, _Stateless((_) => builds++));
-
-    await tester.pumpWidget(app(700));
-    final base = builds;
-    for (var w = 701; w <= 710; w++) {
-      await tester.pumpWidget(app(w.toDouble()));
-    }
-
-    expect(builds - base, 0);
-  });
-}
+```bash
+ls lib/src/responsive/ lib/src/annotations/
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+Expected to exist (and to be deleted by this task): `screen_size.dart`,
+`breakpoints.dart`, `breakpoint_override.dart`.
+Expected to be absent already: `responsive_helpers.dart`,
+`responsive_builder.dart`, `responsive_extensions.dart`.
 
-Run: `flutter test test/responsive/responsive_widget_test.dart`
+If that does not hold, stop and report rather than adjusting the commands
+below.
 
-Expected: FAIL — `buildResponsive` is declared with `ScreenSize`, and `ResponsiveScope` has no `List<double>` breakpoints.
-
-- [ ] **Step 3: Port the base widgets**
-
-Replace the whole contents of `lib/src/responsive/responsive_widget.dart`:
-
-```dart
-import 'package:flutter/widgets.dart';
-
-import 'responsive_context.dart';
-import 'window_size.dart';
-
-/// A [StatelessWidget] handed the ambient [WindowSize].
-///
-/// Breakpoints are configured once on the enclosing `ResponsiveScope` — there
-/// is deliberately no per-widget override, because two sources of truth for
-/// the same thresholds is how layouts start disagreeing with each other.
-///
-/// ```dart
-/// class HomeScreen extends ResponsiveStatelessWidget {
-///   const HomeScreen({super.key});
-///
-///   @override
-///   Widget buildResponsive(BuildContext context, WindowSize size) =>
-///       switch (size) {
-///         WindowSize.compact || WindowSize.medium => const _OnePane(),
-///         _ => const _TwoPane(),
-///       };
-/// }
-/// ```
-abstract class ResponsiveStatelessWidget extends StatelessWidget {
-  /// Creates a responsive widget.
-  const ResponsiveStatelessWidget({super.key});
-
-  /// Builds with the resolved [size].
-  Widget buildResponsive(BuildContext context, WindowSize size);
-
-  @override
-  Widget build(BuildContext context) =>
-      buildResponsive(context, context.windowSize);
-}
-
-/// A [StatefulWidget] whose [ResponsiveState] is handed the ambient
-/// [WindowSize]. See [ResponsiveStatelessWidget] for the breakpoint rule.
-abstract class ResponsiveStatefulWidget extends StatefulWidget {
-  /// Creates a responsive stateful widget.
-  const ResponsiveStatefulWidget({super.key});
-}
-
-/// The [State] for a [ResponsiveStatefulWidget].
-abstract class ResponsiveState<T extends ResponsiveStatefulWidget>
-    extends State<T> {
-  /// Builds with the resolved [size].
-  Widget buildResponsive(BuildContext context, WindowSize size);
-
-  @override
-  Widget build(BuildContext context) =>
-      buildResponsive(context, context.windowSize);
-}
-```
-
-- [ ] **Step 4: Drop the `breakpoints` parameter from the marker**
+- [ ] **Step 2: Drop the `breakpoints` parameter from the marker**
 
 Replace the whole contents of `lib/src/annotations/responsive_view.dart`:
 
@@ -2445,8 +2320,18 @@ import 'package:meta/meta_meta.dart';
 /// `ResponsiveScope`.
 ///
 /// ```dart
+/// MaterialApp(
+///   builder: (context, child) => ResponsiveScope(child: child!),
+///   home: const Dashboard(),
+/// );
+///
 /// @ResponsiveView()
-/// class HomeScreen extends ResponsiveStatelessWidget { ... }
+/// class Dashboard extends ResponsiveStatelessWidget {
+///   const Dashboard({super.key});
+///
+///   @override
+///   Widget buildResponsive(BuildContext context, WindowSize size) { ... }
+/// }
 /// ```
 @immutable
 @Target({TargetKind.classType})
@@ -2456,22 +2341,30 @@ class ResponsiveView {
 }
 ```
 
-- [ ] **Step 5: Delete the old surface and update the barrel**
+The old doc comment named `ScreenSize` three times and showed a
+`breakpoints:` argument on the annotation. Both go with the parameter.
+
+- [ ] **Step 3: Delete the old surface**
 
 ```bash
 git rm lib/src/responsive/screen_size.dart \
        lib/src/responsive/breakpoints.dart \
-       lib/src/responsive/responsive_helpers.dart \
-       lib/src/responsive/responsive_builder.dart \
-       lib/src/responsive/responsive_extensions.dart \
        lib/src/annotations/breakpoint_override.dart \
-       test/responsive/screen_size_test.dart \
-       test/responsive/responsive_helpers_test.dart \
-       test/responsive/responsive_builder_test.dart \
-       test/responsive/responsive_extensions_test.dart
+       test/responsive/screen_size_test.dart
 ```
 
-In `lib/flutter_dsl.dart`, the responsive and annotation sections must read exactly:
+- [ ] **Step 4: Update the barrel**
+
+In `lib/flutter_dsl.dart`, drop these three lines:
+
+```dart
+export 'src/annotations/breakpoint_override.dart';
+export 'src/responsive/screen_size.dart';
+export 'src/responsive/breakpoints.dart';
+```
+
+Leave every other export exactly where it is. Afterwards the two sections
+must read:
 
 ```dart
 // Marker annotations.
@@ -2484,21 +2377,17 @@ export 'src/responsive/window_size_breakpoints.dart';
 export 'src/responsive/responsive_model.dart';
 export 'src/responsive/responsive_scope.dart';
 export 'src/responsive/constraint_scope.dart';
-export 'src/responsive/responsive.dart';
 export 'src/responsive/responsive_context.dart';
+export 'src/responsive/responsive.dart';
 export 'src/responsive/responsive_visibility.dart';
 export 'src/responsive/responsive_widget.dart';
 ```
 
-- [ ] **Step 6: Run the test and the analyzer**
+- [ ] **Step 5: Update the annotation test**
 
-Run: `flutter test test/responsive/responsive_widget_test.dart`
-
-Expected: `+4: All tests passed!`
-
-Run: `flutter analyze`
-
-Expected: errors only in `example/` (which Task 14 rewrites) and in `test/annotations/annotation_metadata_test.dart`, which still asserts the removed `breakpoints` parameter. Fix that test now by replacing the whole contents of `test/annotations/annotation_metadata_test.dart`:
+`test/annotations/annotation_metadata_test.dart` asserts the removed
+`ResponsiveView.breakpoints` and `BreakpointOverride`, so it stops compiling
+at Step 3. Replace its whole contents:
 
 ```dart
 import 'package:flutter_dsl/flutter_dsl.dart';
@@ -2511,28 +2400,78 @@ void main() {
   });
 
   test('DesignSystemComponent stores name and category', () {
-    const marker = DesignSystemComponent(name: 'PrimaryButton', category: 'actions');
+    const marker = DesignSystemComponent(
+      name: 'PrimaryButton',
+      category: 'actions',
+    );
     expect(marker.name, 'PrimaryButton');
     expect(marker.category, 'actions');
   });
+
+  test('DesignSystemComponent fields are nullable', () {
+    const marker = DesignSystemComponent();
+    expect(marker.name, isNull);
+    expect(marker.category, isNull);
+  });
 }
 ```
+
+Three of the five tests go: the two that pinned
+`ResponsiveView.breakpoints` and the one that pinned `BreakpointOverride`.
+The two `DesignSystemComponent` tests are both kept — that marker is
+unchanged, and dropping its nullability test would be an unrelated coverage
+regression.
+
+- [ ] **Step 6: Verify the names are actually gone**
+
+```bash
+grep -rn 'ScreenSize\|\bBreakpoints\b\|BreakpointOverride' lib test
+```
+
+Expected: only prose hits that do not name a removed symbol — a sentence
+beginning "Breakpoints are configured once…" in `responsive_widget.dart`.
+No `ScreenSize`, no `Breakpoints.`, no `BreakpointOverride` anywhere. If a
+real reference survives, report it.
+
+- [ ] **Step 7: Run the suite and the analyzer**
+
+Run: `flutter test`
+
+Expected: **121 passed** — 137 before this task, minus the 14 tests in
+`screen_size_test.dart` and the 2 net tests dropped from
+`annotation_metadata_test.dart`.
 
 Run: `flutter analyze lib test`
 
 Expected: `No issues found!`
 
-- [ ] **Step 7: Commit**
+Run: `flutter analyze`
+
+Expected: errors only in `example/lib/main.dart`, which Task 15 rewrites.
+Report the count; it rises as removals land and that is not a defect.
+
+Run: `dart format --output=none --show=changed lib test`
+
+Expected: `0 changed`
+
+- [ ] **Step 8: Commit**
 
 ```bash
 git add -A lib test
-git commit -m "feat!: replace the device-named responsive surface with window classes
+git commit -m "feat!: delete the device-named responsive surface
 
-Removes ScreenSize, Breakpoints, ResponsiveBuilder, the Responsive.value
-mobile/tablet/desktop helpers, the onMobile/hideOnDesktop extensions, the
-per-widget breakpoints parameter, and @BreakpointOverride -- a marker for
-per-member breakpoints that had no runtime counterpart and contradicted
-the single-source-of-truth design that deprecated its sibling parameter."
+Removes ScreenSize and its isMobile/isTablet/isDesktop getters, the
+Breakpoints classifier they were resolved through, @BreakpointOverride,
+and the deprecated breakpoints parameter on @ResponsiveView.
+
+@BreakpointOverride advertised per-member breakpoints with no runtime
+counterpart anywhere in the package, and contradicted the
+single-source-of-truth design that deprecated its sibling parameter. A
+marker for a capability the architecture deliberately removed is worse
+than no marker.
+
+WindowSize and WindowSizeBreakpoints replace the pair; breakpoints are
+configured once, on the app-level ResponsiveScope."
 ```
 
 ---
