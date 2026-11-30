@@ -50,7 +50,18 @@ class RebuildHarness extends StatefulWidget {
 }
 
 /// Which `MediaQuery` dimension a [RebuildHarness] varies.
-enum RebuildAxis { width, height }
+enum RebuildAxis {
+  /// `size.width`.
+  width,
+
+  /// `size.height`.
+  height,
+
+  /// `viewInsets.bottom`, the way a soft keyboard does. The size is held at
+  /// 700x900, so anything that rebuilds along this axis is depending on more
+  /// of `MediaQuery` than it needs.
+  keyboardInset,
+}
 
 class RebuildHarnessState extends State<RebuildHarness> {
   late double _value = widget.start;
@@ -60,12 +71,14 @@ class RebuildHarnessState extends State<RebuildHarness> {
 
   @override
   Widget build(BuildContext context) => MediaQuery(
-    data: MediaQueryData(
-      size: switch (widget.vary) {
-        RebuildAxis.width => Size(_value, 900),
-        RebuildAxis.height => Size(700, _value),
-      },
-    ),
+    data: switch (widget.vary) {
+      RebuildAxis.width => MediaQueryData(size: Size(_value, 900)),
+      RebuildAxis.height => MediaQueryData(size: Size(700, _value)),
+      RebuildAxis.keyboardInset => MediaQueryData(
+        size: const Size(700, 900),
+        viewInsets: EdgeInsets.only(bottom: _value),
+      ),
+    },
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: widget.child,
