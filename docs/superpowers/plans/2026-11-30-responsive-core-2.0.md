@@ -492,7 +492,10 @@ void main() {
   });
 
   test('classifies every bucket, and is inclusive at each lower bound', () {
-    const cases = <double, WindowSize>{
+    // `final`, not `const`: a const map key may not override `==`, and
+    // `double` does — `const` here is a compile error
+    // (const_map_key_not_primitive_equality).
+    final cases = <double, WindowSize>{
       0: WindowSize.compact,
       599.9: WindowSize.compact,
       600: WindowSize.medium,
@@ -518,8 +521,10 @@ void main() {
   });
 
   test('a non-finite width falls back to compact rather than throwing', () {
-    // An unbounded LayoutBuilder constraint yields infinity; classifying it as
-    // the narrowest class is safer than crashing a build.
+    // An unbounded LayoutBuilder constraint yields infinity. Without the
+    // guard this does not throw — it falls through every `<` check and lands
+    // on extraLarge, the *widest* class, which is the worst possible answer
+    // for a slot whose width is unknown. Verified by mutation.
     expect(WindowSizeBreakpoints.resolve(double.infinity), WindowSize.compact);
     expect(WindowSizeBreakpoints.resolve(double.nan), WindowSize.compact);
   });
