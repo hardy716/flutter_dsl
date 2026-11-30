@@ -72,6 +72,14 @@ void main() {
       ),
     );
     expect(find.byType(Opacity), findsNothing);
+    // onAtLeast promises the widget passes through *untouched* below the
+    // threshold. Without this, returning SizedBox.shrink() there — silently
+    // deleting the child — leaves the suite green.
+    expect(
+      find.text('x'),
+      findsOneWidget,
+      reason: 'below the threshold the widget must pass through unchanged',
+    );
 
     await tester.pumpWidget(
       _at(
@@ -83,6 +91,7 @@ void main() {
       ),
     );
     expect(find.byType(Opacity), findsOneWidget);
+    expect(find.text('x'), findsOneWidget, reason: 'and survives the wrap');
   });
 
   testWidgets('the harness itself forces no rebuilds', (tester) async {
