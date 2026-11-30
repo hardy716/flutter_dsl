@@ -32,6 +32,7 @@ export 'src/responsive/breakpoints.dart';
 export 'src/responsive/responsive_scope.dart';
 export 'src/responsive/constraint_scope.dart';
 export 'src/responsive/responsive_context.dart';
+export 'src/responsive/responsive.dart';
 export 'src/responsive/responsive_widget.dart';
 
 // Styling extensions.
