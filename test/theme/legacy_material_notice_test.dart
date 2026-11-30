@@ -145,9 +145,7 @@ void main() {
     },
   );
 
-  testWidgets('the notice makes no claim that is false below the SDK floor', (
-    tester,
-  ) async {
+  testWidgets('the notice makes no deprecation claim', (tester) async {
     final notices = _captureNotices();
 
     await tester.pumpWidget(
@@ -163,20 +161,18 @@ void main() {
     );
 
     // package:flutter/material.dart and package:flutter/cupertino.dart were
-    // only annotated @Deprecated in Flutter 3.50 (SDK commit b959896321d,
-    // first shipped in tag 3.50.0), while pubspec.yaml commits this package to
-    // flutter >=3.47.0. So the notice may only call them deprecated if it also
-    // says from when. An unqualified claim is false for 3.47-3.49, and has
-    // shipped wrong in this one string twice already.
-    final notice = notices.single;
-    if (notice.toLowerCase().contains('deprecat')) {
-      expect(
-        notice,
-        contains('3.50'),
-        reason:
-            'a deprecation claim in this notice must name the version '
-            'it became true, because the package supports 3.47 onwards',
-      );
-    }
+    // only annotated @Deprecated in Flutter 3.50 — SDK commit b959896321d,
+    // which `git tag --contains` places first in 3.50.0 — while pubspec.yaml
+    // commits this package to flutter >=3.47.0. An unqualified deprecation
+    // claim is therefore false for 3.47 through 3.49, and has shipped wrong
+    // in this one string three times.
+    //
+    // A flat prohibition on purpose. The obvious alternative — require
+    // "deprecated" to appear near "3.50" — was tried and was vacuous: the
+    // message already says "Flutter 3.50+" in its dart fix clause, so such a
+    // check passes however the deprecation claim is worded. If you do want to
+    // claim deprecation, name the version it became true and change this test
+    // deliberately; having to touch it is the point.
+    expect(notices.single.toLowerCase(), isNot(contains('deprecat')));
   });
 }
