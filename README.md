@@ -209,10 +209,21 @@ Measured by `benchmark/responsive_rebuild_benchmark.dart`: 300 widgets reading t
 
 `WindowSizeBreakpoints.resolve` itself costs 3.6 ns per call, so classification is never the bottleneck.
 
-Run it yourself:
+**And what that is worth in a real app, which is less.** The table above isolates build-and-notify work on a tree whose layout is trivial, so the saving is the whole frame. Measured on the example showcase instead — same A/B, five alternating pairs, medians:
+
+| Resizing the showcase app, per frame | 2.0 | Every consumer rebuilding |
+|---|---|---|
+| Inside one class | **3,447 µs** | 4,835 µs (1.47×, range 1.20–1.79) |
+| Crossing a breakpoint | 5,074 µs | 4,620 µs (**no measurable difference**) |
+| A full drag, 500 → 1700dp | **2,548 µs** | 3,204 µs (1.27×, range 1.15–1.46) |
+
+A window resize forces a layout pass over the visible tree whether or not a single widget rebuilds, and in a real app layout is most of the frame. So the rebuild *count* is exactly zero either way — that part is exact — while the share of frame time it accounts for is a minority. Quote **~1.3× for what a user feels**, 3.6× for what the mechanism saves where it is the bottleneck. Crossing a breakpoint is parity by construction: both rebuild everything on the frame that changes the class.
+
+Run either yourself:
 
 ```bash
-flutter test benchmark/responsive_rebuild_benchmark.dart
+flutter test benchmark/responsive_rebuild_benchmark.dart            # isolated
+cd example && flutter test benchmark/showcase_frame_cost.dart       # real app
 ```
 
 ### Annotations (markers)
