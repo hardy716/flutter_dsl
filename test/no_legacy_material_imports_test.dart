@@ -151,7 +151,12 @@ void main() {
   });
 
   test('nothing under lib/src re-exports, so the barrel is the whole surface', () {
-    final exportDirective = RegExp('^export [\'"]', multiLine: true);
+    // Leading whitespace before a directive is legal Dart, and an indented
+    // `export` evaded the anchored form entirely — it compiled, reached the
+    // public barrel, and left all five guards green. The four import guards
+    // are immune because they use unanchored substring matching; only this
+    // one needed the tolerance.
+    final exportDirective = RegExp('^[ \t]*export [\'"]', multiLine: true);
     final offenders = <String>[];
 
     for (final entity in Directory('lib/src').listSync(recursive: true)) {
