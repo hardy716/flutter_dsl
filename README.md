@@ -16,7 +16,7 @@ An **internal DSL for Flutter** that optimizes for everyday developer experience
 - **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedWidget`. Nothing to generate, no pipeline to maintain.
 - **Material 3 windowing, first-class.** `ScreenSize { compact, medium, expanded, large, extraLarge }` is an exhaustive enum — the compiler won't let you forget a bucket.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
-- **Shallow trees by default.** `.box(...)` collapses several decorations into one node, and `Responsive.value(...)` adds zero wrappers on hot paths.
+- **One call site per decision.** `.box(...)` sets padding, background, border, radius and shadow in one call instead of three chained wrappers, and `Responsive.value(...)` adds zero wrappers on hot paths. (`.box` is about the call site, not tree depth — see the note under Styling chains.)
 
 ---
 
@@ -190,15 +190,17 @@ widget.responsive(mobile: ..., tablet: ..., desktop: ...)
 myWidget.width(200).height(120).constrained(maxWidth: 400);
 ```
 
-Each styling wrapper adds one widget node. When you need several decorations at once, prefer **`.box(...)`** — it collapses padding, background, border, corner radius, and shadow into a single `Container`:
+Each styling wrapper adds one widget node. When you need several decorations at once, reach for **`.box(...)`** — it sets padding, background, gradient, border, corner radius and shadow in one call, and it is the only one of these that can express a border, a gradient or a shadow at all:
 
 ```dart
-// 3 wrapper nodes (Padding → ColoredBox → ClipRRect):
+// three calls, three nodes (ClipRRect → ColoredBox → Padding):
 content.paddingAll(12).backgroundColor(surface).rounded(8);
 
-// 1 node, same result:
+// one call, same result:
 content.box(padding: const EdgeInsets.all(12), color: surface, radius: 8);
 ```
+
+> **`.box` does not give you a shallower tree.** Measured, with a bare `Text` as the baseline: the chain above adds 3 widgets and 3 render objects; `.box` with the same three decorations adds **4** of each. `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and — when a radius is set — a clip, so you pay for the `Container` element on top of the nodes it inflates to. The reason to use `.box` is that it is one call site holding one decoration, which is easier to read and to change; if depth is what you are optimising, write a `DecoratedBox` yourself, which does all five decorations in 2 nodes. Earlier versions of this README and of `.box`'s own doc claimed the opposite.
 
 > Caveat: `.width(...)` / `.height(...)` are shadowed by `SizedBox` and `Image` because those types expose `width`/`height` as instance fields. Wrap them once (e.g. in `Padding`, `Center`) before chaining.
 
@@ -317,7 +319,7 @@ Try resizing your window to see the responsive transforms kick in.
 ## ⚠️ Trade-offs
 
 - **Annotations document intent; runtime behavior comes from their counterparts** (see above) — pair `@ResponsiveView` with `ResponsiveStatelessWidget`, and `@DesignSystemComponent` with `DesignSystemCatalog`. Breakpoints live on the app-level `ResponsiveScope` (one source of truth). No `build_runner` / `dart:mirrors`.
-- **Each styling/transform wrapper adds one widget node.** A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on. Keep chains short; for multiple decorations use **`.box(...)`** (one `Container`); for hot paths use the `Responsive.value` / `Responsive.when` static helpers — they take a `BuildContext` and add no nodes. Text styling (`.fontSize`, `.textColor`, …) and conditionals (`.onTrue`, `.when`, …) do **not** add nodes — they merge/return in place.
+- **Each styling/transform wrapper adds one widget node.** A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on. Keep chains short; for multiple decorations use **`.box(...)`** — one call site, though one node *deeper* than the equivalent chain, not shallower; for hot paths use the `Responsive.value` / `Responsive.when` static helpers — they take a `BuildContext` and add no nodes. Text styling (`.fontSize`, `.textColor`, …) and conditionals (`.onTrue`, `.when`, …) do **not** add nodes — they merge/return in place.
 - **`Text.rich` is not supported** by the text styling chains (`.fontSize`, `.textColor`, …). Construct a `TextSpan` with the style you want instead.
 - **0.1.x → 1.0.0** is a major version bump that signals the direction pivot. If you depend on `^0.1.x`, update the constraint and read the migration table.
 

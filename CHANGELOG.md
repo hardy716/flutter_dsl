@@ -10,6 +10,10 @@
 - **Flutter 3.50 `material_ui` support.** Flutter 3.50 deprecated the in-framework `package:flutter/material.dart` in favor of the standalone [`package:material_ui`](https://pub.dev/packages/material_ui), and Dart treats the two packages' `Theme` types as unrelated. The theme-aware text extensions (`'Hi'.bodyLarge(context)` and friends) now resolve styles from **whichever** Material implementation your app uses, so migrated and unmigrated apps both get their real theme instead of silently falling back to default typography. No API changed; no call site needs editing; no `MaterialUiCompatibilityBridge` is required for flutter_dsl.
 - Every `lib/` file now imports `package:flutter/widgets.dart` instead of the Material/Cupertino libraries; the one Material *value* that appeared in a public signature (`Colors.black` as a default parameter) was replaced by its value-identical literal. Both deprecated design libraries are now confined to a single file (`lib/src/theme/material_theme_resolver.dart`), enforced by a test.
 
+### Fixed (documentation)
+
+- **`.box(...)` was documented as producing a shallower tree than the equivalent chain. It produces a deeper one.** Measured against a bare `Text`: `.paddingAll(12).backgroundColor(c).rounded(8)` adds 3 widgets and 3 render objects; `.box(padding:, color:, radius:)` adds **4** of each, because `Container` is itself a widget that builds a `DecoratedBox`, a `Padding` and a clip. The 1.1.0 entry below, the README and `.box`'s own dartdoc all claimed the opposite — "1 node, same result". The real argument for `.box` is that it is one call site, and that it can express a border, a gradient and a shadow, which no other styling extension can. For tree depth, a hand-rolled `DecoratedBox` does all five decorations in 2 nodes. No behaviour changed; only the claim.
+
 ### Deprecated
 
 - Reading the ambient theme from the in-framework `package:flutter/material.dart` still works, but prints a one-time debug-build notice and is **removed in v2.0**. Migrate with `flutter pub add material_ui` followed by `dart fix --apply --code=migrate_design_widgets`. Release builds are unaffected.
