@@ -1,3 +1,25 @@
+## [2.0.0]
+
+### Breaking
+
+- **The responsive API now names Material 3 window size classes, not devices.** `ScreenSize` is now `WindowSize`; `Responsive.value(mobile:, tablet:, desktop:)` is now `Responsive.value(compact:, medium:, expanded:, large:, extraLarge:)`. Removed: `ScreenSize`, `Breakpoints`, `ResponsiveBuilder`, `Responsive.when`, `isMobile` / `isTablet` / `isDesktop`, `ResponsiveScope.of` / `maybeOf` / `dataOf` and the `ResponsiveData` value class, the `onMobile` / `onTablet` / `onDesktop`, `hideOnMobile` / `hideOnTablet` / `hideOnDesktop` and `.responsive(...)` extensions, the `breakpoints` parameter on `@ResponsiveView` and on the responsive widget constructors, and the `@BreakpointOverride` marker. See the migration table in the README.
+  The reason is not tidiness. Official Flutter guidance is explicit that *"device type and app window size aren't really strongly connected"*, and the three device buckets could not express the difference between `medium` and `expanded` — which is exactly what Material 3 windowing adds. Two vocabularies living side by side would have made that worse, so this is one rename rather than a permanent split.
+- **The 0.1.x deprecated APIs are gone**, as promised since 1.0: `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop`, and `ifTrue` / `ifFalse`.
+- **Themes are read only from `package:material_ui`**, as promised in 1.2.0. If your app still themes itself through the in-framework `package:flutter/material.dart`, run `flutter pub add material_ui` and then `dart fix --apply --code=migrate_design_widgets` before upgrading.
+- **Breakpoints are now `List<double>`**, not `List<int>` — `ResponsiveScope(breakpoints: const [600.0, 840.0, 1200.0, 1600.0])`. A `const [600, 840, …]` literal no longer type-checks.
+
+### Changed
+
+- **Responsive reads cost almost nothing now.** `ResponsiveModel` is an `InheritedModel`, so asking for the window size class creates a dependency on the *class* — not on the raw width. A resize that does not cross a threshold rebuilds **nothing**; previously it rebuilt every consumer on every frame, exactly as often as reading `MediaQuery` directly. Pinned by rebuild-count tests. (The scope also now reads `MediaQuery.widthOf` rather than `sizeOf`, which saves its own rebuild on a height change; consumers below it were already unaffected.)
+- **`Responsive.widget` takes builders.** Only the selected branch is constructed; the old `Responsive.when` built every branch each frame and discarded all but one.
+
+### Added
+
+- **`ConstraintScope`** resolves a window size class from the constraints a widget was *given*, via `LayoutBuilder`, and publishes the same data `ResponsiveScope` does — so every helper re-resolves against that slot. Official guidance uses `MediaQuery` for the page skeleton and `LayoutBuilder` for a component adapting to its own space; the package previously had only the former, so a card in a 300dp sidebar believed it was on a 1800dp window.
+- **`context.windowSize` and `context.windowWidth`**, and `WindowSize.atLeast` / `atMost` for ranges.
+- **`Responsive.bucket`**, which requires an answer for all five classes. A `switch` on `context.windowSize` is equally exhaustive and equally idiomatic; this form exists because named parameters read better inside a widget tree.
+- **`visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast`** on `Widget`, replacing the device-named visibility extensions.
+
 ## [1.2.0]
 
 ### Breaking (tooling only)

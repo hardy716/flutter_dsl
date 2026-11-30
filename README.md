@@ -12,9 +12,10 @@
 
 An **internal DSL for Flutter** that optimizes for everyday developer experience: responsive layout, design tokens, and styling chains in **one cohesive, codegen-free package** aligned to **Material 3 windowing**.
 
-- **One toolkit, not five.** Responsive branching, a Material 3 `ScreenSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
+- **One toolkit, not five.** Responsive branching, a Material 3 `WindowSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
 - **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedWidget`. Nothing to generate, no pipeline to maintain.
-- **Material 3 windowing, first-class.** `ScreenSize { compact, medium, expanded, large, extraLarge }` is an exhaustive enum — the compiler won't let you forget a bucket.
+- **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
+- **Responsive reads are nearly free.** Asking for the window class depends on the *class*, not the pixel width — so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
 - **Shallow trees by default.** `.box(...)` collapses several decorations into one node, and `Responsive.value(...)` adds zero wrappers on hot paths.
 
@@ -33,6 +34,15 @@ The other showcase tabs at a glance:
 | ![Styling tab](https://raw.githubusercontent.com/hardy716/flutter_dsl/master/doc/tab_styling.png) | ![Text tab](https://raw.githubusercontent.com/hardy716/flutter_dsl/master/doc/tab_text.png) |
 | **Conditional** | **Layout** |
 | ![Conditional tab](https://raw.githubusercontent.com/hardy716/flutter_dsl/master/doc/tab_conditional.png) | ![Layout tab](https://raw.githubusercontent.com/hardy716/flutter_dsl/master/doc/tab_layout.png) |
+
+---
+
+## ✨ What's new in v2.0
+
+- **The responsive API names window size classes, not devices.** `WindowSize` replaces `ScreenSize`, and every helper takes `compact` / `medium` / `expanded` / `large` / `extraLarge`. The device names are gone — see the [migration table](#1x--20-window-size-classes).
+- **A resize inside one class now rebuilds nothing.** Reading the class creates a dependency on the class, not the width. Previously every consumer rebuilt on every frame of a drag.
+- **`ConstraintScope`** lets a component respond to its own slot instead of the window — the `LayoutBuilder` half of official responsive guidance, which the package had been missing.
+- **Removals:** the 0.1.x deprecated APIs, and theme support for the in-framework `package:flutter/material.dart`. Both were announced for 2.0 in advance.
 
 ---
 
@@ -59,7 +69,7 @@ The other showcase tabs at a glance:
 v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI helpers" overlap with what Flutter now ships natively, so v1.0 focuses on the layer above: responsive layout and design-system DX.
 
 - **Responsive primitives**: `ResponsiveScope`, `ResponsiveBuilder`, `Responsive.value(...)`, `.onMobile/.onTablet/.onDesktop/.hideOn*/.responsive` chainable transforms.
-- **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent`, `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`.
+- **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent` and `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`. (`@BreakpointOverride` was removed in 2.0: it advertised per-member breakpoints that nothing in the package ever read.)
 - **Material 3 windowing**: `ScreenSize { compact, medium, expanded, large, extraLarge }` plus convenience `isMobile / isTablet / isDesktop`.
 - **Compact styling chains**: `.fontSize/.fontWeight/.textColor/.italic/.underline` on `Text`, `.width/.height/.square/.constrained/.aspectRatio` on `Widget`.
 - **Functional conditionals**: `.onTrue/.onFalse/.when` for transforms (separate from `.visible` for visibility), plus `WhenWidget<T>` for value-dispatched widgets.
@@ -73,7 +83,7 @@ v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI help
 
 ```yaml
 dependencies:
-  flutter_dsl: ^1.2.0
+  flutter_dsl: ^2.0.0
 ```
 
 ```dart
@@ -91,8 +101,7 @@ Wrap your app once in a `ResponsiveScope` (typically via `MaterialApp.builder`).
 ```dart
 MaterialApp(
   // Omit `breakpoints` to use the Material 3 defaults [600, 840, 1200, 1600].
-  builder: (context, child) =>
-      ResponsiveScope(breakpoints: const [600, 840, 1200, 1600], child: child!),
+  builder: (context, child) => ResponsiveScope(child: child!),
   home: const DashboardPage(),
 );
 ```
@@ -105,13 +114,14 @@ class DashboardPage extends ResponsiveStatelessWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget buildResponsive(BuildContext context, ScreenSize size) {
+  Widget buildResponsive(BuildContext context, WindowSize size) {
     return Scaffold(
       appBar: AppBar(title: 'Dashboard — ${size.name}'.titleLarge(context)),
-      body: ResponsiveBuilder(
-        mobile:  (c) => const MobileLayout(),
-        tablet:  (c) => const TabletLayout(),
-        desktop: (c) => const DesktopLayout(),
+      body: Responsive.widget(
+        context,
+        compact: () => const OnePane(),
+        expanded: () => const TwoPane(),
+        large: () => const ThreePane(),
       ),
     );
   }
@@ -121,13 +131,13 @@ class DashboardPage extends ResponsiveStatelessWidget {
 Or chain transforms inline:
 
 ```dart
-'Hide on mobile, scale on desktop'
+'Shown from medium up, roomier from large'
   .bodyMedium(context)
   .paddingAll(16)
   .backgroundColor(Theme.of(context).colorScheme.surfaceContainerHigh)
   .rounded(12)
-  .onDesktop((w) => w.paddingAll(32))
-  .hideOnMobile();
+  .onAtLeast(WindowSize.large, (w) => w.paddingAll(32))
+  .visibleFrom(WindowSize.medium);
 ```
 
 Or pick raw values with zero tree depth:
@@ -135,9 +145,25 @@ Or pick raw values with zero tree depth:
 ```dart
 Padding(
   padding: EdgeInsets.all(
-    Responsive.value(context, mobile: 16.0, tablet: 24.0, desktop: 40.0),
+    Responsive.value<double>(context, compact: 16, medium: 24, expanded: 40),
   ),
   child: ...,
+);
+```
+
+And when a *component* should respond to its own space rather than the window:
+
+```dart
+SizedBox(
+  width: 280,
+  child: ConstraintScope(
+    // `context.windowSize` is `compact` in here, however wide the window is.
+    builder: (context) => Responsive.widget(
+      context,
+      compact: () => const Stacked(),
+      medium: () => const SideBySide(),
+    ),
+  ),
 );
 ```
 
@@ -149,23 +175,23 @@ Padding(
 
 | API | Purpose |
 |---|---|
-| `ResponsiveScope({breakpoints, child})` | Publishes a `ScreenSize` to the subtree via `InheritedWidget`. Default breakpoints are Material 3 `[600, 840, 1200, 1600]`. |
-| `ResponsiveScope.of(context)` | Reads the resolved `ScreenSize`. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes. |
-| `ResponsiveScope.maybeOf(context)` | Like `of` but returns `null` when no scope is present. |
-| `ResponsiveScope.dataOf(context)` | Returns `ResponsiveData(size, width, breakpoints)`. |
-| `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` | Base classes; implement `buildResponsive(context, size)`. They resolve the `ScreenSize` from the ambient `ResponsiveScope` (the app-level single source of truth). |
-| `ResponsiveBuilder({mobile, tablet?, desktop?})` | Picks a builder per screen size, with `desktop → tablet → mobile` fallback. |
-| `Responsive.value<T>(context, {mobile, tablet?, desktop?})` | Picks a value (any `T`) per size. Zero wrapper widgets. |
-| `Responsive.when(context, {mobile, tablet?, desktop?})` | Picks a widget per size. Zero wrapper widgets. |
-| `Responsive.isMobile/isTablet/isDesktop(context)` | Convenience flags. |
+| `ResponsiveScope({breakpoints, child})` | Publishes the app window's `WindowSize` to the subtree via `InheritedModel`. Default breakpoints are Material 3 `[600, 840, 1200, 1600]`, as `List<double>`. |
+| `ConstraintScope({breakpoints, builder})` | The same data, resolved from the constraints the widget was *given* rather than from the window — so a card in a 280dp slot reports `compact` on a 1800dp screen. Nests inside `ResponsiveScope`; the nearer one wins. |
+| `context.windowSize` | The resolved `WindowSize`. Depends on the **class**, so it does not rebuild until a threshold is crossed. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes. |
+| `context.windowWidth` | The resolved width in logical pixels. Depends on the width, so it rebuilds on every pixel — reach for it only when you genuinely need the number. |
+| `WindowSize.atLeast(min)` / `.atMost(max)` | Ranges over the five classes. |
+| `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` | Base classes; implement `buildResponsive(context, size)`. They resolve the class from the nearest scope. |
+| `Responsive.value<T>(context, {compact, medium?, expanded?, large?, extraLarge?})` | Picks a value per class, cascading down to the nearest class you supplied. Adds no widget nodes. |
+| `Responsive.widget(context, {compact, medium?, …})` | The same, for widgets. Takes builders, so only the selected branch is ever constructed. |
+| `Responsive.bucket<T>(context, {compact, medium, expanded, large, extraLarge})` | Requires an answer for all five classes. |
 
 Chainable transforms (extensions on `Widget`):
 
 ```dart
-widget.onMobile((w) => w.paddingAll(8))
-widget.onDesktop((w) => w.constrained(maxWidth: 1080))
-widget.hideOnDesktop()
-widget.responsive(mobile: ..., tablet: ..., desktop: ...)
+widget.visibleFrom(WindowSize.expanded)
+widget.hiddenFrom(WindowSize.large)
+widget.visibleUpTo(WindowSize.medium)
+widget.onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 1080))
 ```
 
 ### Annotations (markers)
@@ -173,12 +199,9 @@ widget.responsive(mobile: ..., tablet: ..., desktop: ...)
 ```dart
 @ResponsiveView()
 @DesignSystemComponent(name: 'PrimaryButton', category: 'actions')
-@BreakpointOverride([200, 500, 900, 1400])
 ```
 
-> **How the markers work.** `@ResponsiveView`, `@DesignSystemComponent`, and `@BreakpointOverride` document intent — for readers, IDE search, and inventory tooling — and pair with a runtime counterpart: `@ResponsiveView()` with `extends ResponsiveStatelessWidget` to resolve a `ScreenSize`, and `@DesignSystemComponent` with `DesignSystemCatalog.register(...)` to enumerate components at runtime. There's no `build_runner` and no `dart:mirrors` by design, so configuration stays explicit — set breakpoints **once** on the app-level `ResponsiveScope` (one source of truth).
->
-> The `breakpoints` parameter on `@ResponsiveView(...)` / `super(breakpoints: ...)` is **deprecated** (it duplicates the scope config and is removed in 2.0).
+> **How the markers work.** `@ResponsiveView` and `@DesignSystemComponent` document intent — for readers, IDE search, and inventory tooling — and pair with a runtime counterpart: `@ResponsiveView()` with `extends ResponsiveStatelessWidget` to resolve a `WindowSize`, and `@DesignSystemComponent` with `DesignSystemCatalog.register(...)` to enumerate components at runtime. There's no `build_runner` and no `dart:mirrors` by design, so configuration stays explicit — set breakpoints **once** on the app-level `ResponsiveScope` (one source of truth).
 
 ### Styling chains
 
@@ -273,32 +296,66 @@ WhenWidget<Status>(
 | `widget.ifFalse(cond)`                       | `widget.visible(!cond)` |
 | (transform on condition)                     | `widget.onTrue(cond, (w) => w.backgroundColor(Colors.yellow))` |
 
-Deprecated 0.1.x APIs are still functional and marked with `@Deprecated`. They will be removed in **v2.0**.
+These 0.1.x APIs were **removed in 2.0**. If you are still on them, apply the table above before upgrading.
 
-### Flutter 3.50: `material.dart` → `material_ui`
+### Themes: `material.dart` → `material_ui`
 
-flutter_dsl 1.2.0 supports both, so nothing is urgent. When you are ready:
+2.0 reads the ambient theme only from [`material_ui`](https://pub.dev/packages/material_ui). 1.2.0 read it from either implementation and printed a one-time debug notice on the in-framework path; that path is now gone. If your app still themes itself through `package:flutter/material.dart`, migrate before upgrading:
 
 ```bash
 flutter pub add material_ui
-dart fix --apply --code=migrate_design_widgets
+dart fix --apply --code=migrate_design_widgets   # Flutter 3.50+
 ```
 
-Until you do, flutter_dsl prints a one-time debug notice. Support for the in-framework Material library is removed in **v2.0**.
+This affects only the theme-aware text extensions (`'Hi'.bodyLarge(context)` and friends) — the only flutter_dsl APIs that read the ambient theme.
 
-### What v2.0 removes
+### 1.x → 2.0: window size classes
 
-One list, so you can plan in a single read:
+The responsive API names Material 3 window size classes instead of devices. Official Flutter guidance is explicit that device type and available window space are not connected — and three device buckets could not express `medium` versus `expanded`, which is the distinction Material 3 windowing adds.
 
-- Support for reading themes from the in-framework `package:flutter/material.dart` (deprecated in 1.2.0).
-- The 0.1.x APIs under `@Deprecated` — `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop` and the `ifTrue` / `ifFalse` family.
-- The `breakpoints` parameter on `@ResponsiveView(...)` and on the `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` constructors — configure them once on the app-level `ResponsiveScope`.
+| 1.x | 2.0 |
+|---|---|
+| `ScreenSize` | `WindowSize` |
+| `ResponsiveScope.of(context)` | `context.windowSize` |
+| `ResponsiveScope.dataOf(context)` | `context.windowSize` and `context.windowWidth` separately — depending on class, width and breakpoints at once is the over-subscription 2.0 removes |
+| `breakpoints: const [600, 840, 1200, 1600]` | `breakpoints: const [600.0, 840.0, 1200.0, 1600.0]` — now `List<double>` |
+| `size.isMobile` | `size == WindowSize.compact` |
+| `size.isTablet` | `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)` |
+| `size.isDesktop` | `size.atLeast(WindowSize.large)` |
+| `Responsive.value(context, mobile: a, tablet: b, desktop: c)` | `Responsive.value(context, compact: a, medium: b, expanded: c)` |
+| `Responsive.when(context, mobile: A(), desktop: B())` | `Responsive.widget(context, compact: () => A(), expanded: () => B())` |
+| `ResponsiveBuilder(mobile: ..., desktop: ...)` | `Responsive.widget(context, compact: ..., expanded: ...)` |
+| `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)` |
+| `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
+| `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, expanded: h)(widget)`, or just `Responsive.widget` |
+| `@ResponsiveView(breakpoints: [...])` | `@ResponsiveView()` — configure once on `ResponsiveScope` |
+| `@BreakpointOverride([...])` | removed; configure once on `ResponsiveScope` |
+
+Removed with no replacement: the 0.1.x APIs (`marginAll`, `String.text`, the `gap` family, `ifTrue` / `ifFalse`) and legacy `package:flutter/material.dart` theme support.
+
+### Adapting a component to its own slot
+
+New in 2.0. `ResponsiveScope` answers for the app window; `ConstraintScope` answers for the space a widget was handed:
+
+```dart
+SizedBox(
+  width: 280,
+  child: ConstraintScope(
+    // `context.windowSize` is `compact` in here, however wide the window is.
+    builder: (context) => Responsive.widget(
+      context,
+      compact: () => const _Stacked(),
+      medium: () => const _SideBySide(),
+    ),
+  ),
+)
+```
 
 ---
 
 ## 🧪 Example
 
-A full v1.0 demo lives in [`example/lib/main.dart`](https://github.com/hardy716/flutter_dsl/blob/master/example/lib/main.dart). Run it:
+A full demo lives in [`example/lib/main.dart`](https://github.com/hardy716/flutter_dsl/blob/master/example/lib/main.dart). Run it:
 
 ```bash
 cd example
@@ -312,7 +369,7 @@ Try resizing your window to see the responsive transforms kick in.
 ## ⚠️ Trade-offs
 
 - **Annotations document intent; runtime behavior comes from their counterparts** (see above) — pair `@ResponsiveView` with `ResponsiveStatelessWidget`, and `@DesignSystemComponent` with `DesignSystemCatalog`. Breakpoints live on the app-level `ResponsiveScope` (one source of truth). No `build_runner` / `dart:mirrors`.
-- **Each styling/transform wrapper adds one widget node.** A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on. Keep chains short; for multiple decorations use **`.box(...)`** (one `Container`); for hot paths use the `Responsive.value` / `Responsive.when` static helpers — they take a `BuildContext` and add no nodes. Text styling (`.fontSize`, `.textColor`, …) and conditionals (`.onTrue`, `.when`, …) do **not** add nodes — they merge/return in place.
+- **Each styling/transform wrapper adds one widget node.** A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on. Keep chains short; for multiple decorations use **`.box(...)`** (one `Container`); for hot paths use the `Responsive.value` / `Responsive.widget` static helpers — they take a `BuildContext` and add no nodes, and reading the window class does not rebuild them until a breakpoint is actually crossed. Text styling (`.fontSize`, `.textColor`, …) and conditionals (`.onTrue`, `.when`, …) do **not** add nodes — they merge/return in place.
 - **`Text.rich` is not supported** by the text styling chains (`.fontSize`, `.textColor`, …). Construct a `TextSpan` with the style you want instead.
 - **0.1.x → 1.0.0** is a major version bump that signals the direction pivot. If you depend on `^0.1.x`, update the constraint and read the migration table.
 
