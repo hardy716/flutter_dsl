@@ -26,6 +26,7 @@ export 'src/annotations/breakpoint_override.dart';
 // Responsive infrastructure.
 export 'src/responsive/window_size.dart';
 export 'src/responsive/window_size_breakpoints.dart';
+export 'src/responsive/responsive_model.dart';
 export 'src/responsive/screen_size.dart';
 export 'src/responsive/breakpoints.dart';
 export 'src/responsive/responsive_scope.dart';
