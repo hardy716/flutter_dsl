@@ -67,6 +67,12 @@ enum MaterialThemeSource {
   none,
 }
 
+/// Which of the two routes reached [MaterialThemeSource.legacyFramework].
+///
+/// Private: it exists only so the one-time notice can name the library the
+/// app actually uses, instead of asking the reader to work it out.
+enum _LegacyPath { materialTheme, cupertinoTheme }
+
 /// Reports which Material implementation provides the nearest theme above
 /// [context].
 ///
@@ -83,7 +89,15 @@ enum MaterialThemeSource {
 /// when the widget that answered this probe is swapped out.
 ///
 /// Measured (not estimated) cost: 0.28 µs per call.
-MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
+MaterialThemeSource detectMaterialThemeSource(BuildContext context) =>
+    _detect(context).source;
+
+/// Does the same walk as [detectMaterialThemeSource], but also reports which
+/// of the two legacy routes fired, so callers that need it (the one-time
+/// notice) don't have to re-derive it.
+({MaterialThemeSource source, _LegacyPath? legacyPath}) _detect(
+  BuildContext context,
+) {
   var sawLegacyCupertinoTheme = false;
   var result = MaterialThemeSource.none;
   context.visitAncestorElements((element) {
@@ -122,9 +136,17 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
     // No Material theme of either flavor, but the legacy `Theme.of` can still
     // derive one from the Cupertino theme — and material_ui's cannot see it,
     // since it looks for cupertino_ui's InheritedCupertinoTheme instead.
-    return MaterialThemeSource.legacyFramework;
+    return (
+      source: MaterialThemeSource.legacyFramework,
+      legacyPath: _LegacyPath.cupertinoTheme,
+    );
   }
-  return result;
+  return (
+    source: result,
+    legacyPath: result == MaterialThemeSource.legacyFramework
+        ? _LegacyPath.materialTheme
+        : null,
+  );
 }
 
 /// Resolves [slot] against whichever Material implementation is in the tree.
@@ -137,9 +159,10 @@ MaterialThemeSource detectMaterialThemeSource(BuildContext context) {
 /// emits a debug-build-only notice the first time it runs, naming the v2.0
 /// removal. See [_warnLegacyMaterialOnce].
 TextStyle? resolveTextThemeStyle(BuildContext context, TextThemeSlot slot) {
-  switch (detectMaterialThemeSource(context)) {
+  final detected = _detect(context);
+  switch (detected.source) {
     case MaterialThemeSource.legacyFramework:
-      _warnLegacyMaterialOnce();
+      _warnLegacyMaterialOnce(detected.legacyPath!);
       // ignore: deprecated_member_use
       return _fromLegacy(legacy.Theme.of(context).textTheme, slot);
     case MaterialThemeSource.materialUi || MaterialThemeSource.none:
@@ -188,25 +211,36 @@ void resetLegacyMaterialWarningForTesting() => _warnedLegacyMaterial = false;
 
 /// Tells the developer, once per run and only in debug builds, that their app
 /// is on the Material path that flutter_dsl drops in v2.0.
-void _warnLegacyMaterialOnce() {
+void _warnLegacyMaterialOnce(_LegacyPath path) {
   if (_warnedLegacyMaterial) {
     return;
   }
   // The flag write and the print both live inside the assert, so the
   // *diagnostic* is wholly absent from release builds: the function still
-  // runs (the call, the flag load, the branch all remain), but with the
-  // assert stripped it can do nothing but return — never printing and never
-  // setting the flag, never a cost for the app's users.
+  // runs, but with the assert stripped it can do nothing but return.
+  //
+  // Deliberately makes no claim about either library being deprecated. They
+  // were only annotated @Deprecated in Flutter 3.50, and this package's floor
+  // is 3.47 — an unqualified claim is false for 3.47 through 3.49, and has
+  // already shipped wrong here twice.
   assert(() {
     _warnedLegacyMaterial = true;
+    final (String library, String replacement) = switch (path) {
+      _LegacyPath.materialTheme => (
+        'package:flutter/material.dart',
+        'material_ui',
+      ),
+      _LegacyPath.cupertinoTheme => (
+        'package:flutter/cupertino.dart',
+        'cupertino_ui',
+      ),
+    };
     debugPrint(
-      'flutter_dsl: this app resolves its Material theme through a '
-      'deprecated in-framework design library '
-      '(package:flutter/material.dart or package:flutter/cupertino.dart). '
+      'flutter_dsl: this app resolves its Material theme through $library. '
       "Theme-aware text extensions (e.g. 'Title'.titleLarge(context)) keep "
       'working, but flutter_dsl v2.0 reads themes only from '
-      'package:material_ui. Migrate with: flutter pub add material_ui '
-      '(or cupertino_ui, whichever your app uses), then — on Flutter 3.50+ — '
+      'package:material_ui. Migrate with: flutter pub add $replacement, '
+      'then — on Flutter 3.50+ — '
       'dart fix --apply --code=migrate_design_widgets',
     );
     return true;

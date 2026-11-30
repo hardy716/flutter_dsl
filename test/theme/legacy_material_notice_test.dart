@@ -119,14 +119,40 @@ void main() {
     expect(notices, hasLength(1));
   });
 
-  testWidgets('the notice names both deprecated libraries, not just Material', (
+  testWidgets(
+    'the notice names the library and package the app actually uses',
+    (tester) async {
+      final notices = _captureNotices();
+
+      await tester.pumpWidget(
+        // ignore: deprecated_member_use
+        legacy_cupertino.CupertinoApp(
+          home: Builder(
+            builder: (context) {
+              resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      final notice = notices.single;
+      expect(notice, contains('package:flutter/cupertino.dart'));
+      expect(notice, contains('flutter pub add cupertino_ui'));
+      // A CupertinoApp consumer may never import material.dart, so the notice
+      // must not name it at all on this path.
+      expect(notice, isNot(contains('package:flutter/material.dart')));
+    },
+  );
+
+  testWidgets('the notice makes no claim that is false below the SDK floor', (
     tester,
   ) async {
     final notices = _captureNotices();
 
     await tester.pumpWidget(
       // ignore: deprecated_member_use
-      legacy_cupertino.CupertinoApp(
+      legacy.MaterialApp(
         home: Builder(
           builder: (context) {
             resolveTextThemeStyle(context, TextThemeSlot.titleLarge);
@@ -136,12 +162,21 @@ void main() {
       ),
     );
 
-    expect(notices, hasLength(1));
+    // package:flutter/material.dart and package:flutter/cupertino.dart were
+    // only annotated @Deprecated in Flutter 3.50 (SDK commit b959896321d,
+    // first shipped in tag 3.50.0), while pubspec.yaml commits this package to
+    // flutter >=3.47.0. So the notice may only call them deprecated if it also
+    // says from when. An unqualified claim is false for 3.47-3.49, and has
+    // shipped wrong in this one string twice already.
     final notice = notices.single;
-    // A CupertinoApp consumer may never import material.dart, so the notice
-    // must not tell them their theme comes through it, and must not send them
-    // to the wrong replacement package.
-    expect(notice, contains('package:flutter/cupertino.dart'));
-    expect(notice, contains('cupertino_ui'));
+    if (notice.toLowerCase().contains('deprecat')) {
+      expect(
+        notice,
+        contains('3.50'),
+        reason:
+            'a deprecation claim in this notice must name the version '
+            'it became true, because the package supports 3.47 onwards',
+      );
+    }
   });
 }
