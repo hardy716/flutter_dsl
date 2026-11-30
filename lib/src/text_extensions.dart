@@ -9,74 +9,50 @@ import 'package:flutter/material.dart';
 /// ```
 extension StringTextExtensions on String {
   /// Uses the theme's [headlineLarge] text style.
-  Text headlineLarge(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.headlineLarge,
-      );
+  Text headlineLarge(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.headlineLarge);
 
   /// Uses the theme's [headlineMedium] text style.
-  Text headlineMedium(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.headlineMedium,
-      );
+  Text headlineMedium(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.headlineMedium);
 
   /// Uses the theme's [headlineSmall] text style.
-  Text headlineSmall(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.headlineSmall,
-      );
+  Text headlineSmall(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.headlineSmall);
 
   /// Uses the theme's [titleLarge] text style.
-  Text titleLarge(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.titleLarge,
-      );
+  Text titleLarge(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.titleLarge);
 
   /// Uses the theme's [titleMedium] text style.
-  Text titleMedium(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.titleMedium,
-      );
+  Text titleMedium(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.titleMedium);
 
   /// Uses the theme's [titleSmall] text style.
-  Text titleSmall(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.titleSmall,
-      );
+  Text titleSmall(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.titleSmall);
 
   /// Uses the theme's [bodyLarge] text style.
-  Text bodyLarge(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.bodyLarge,
-      );
+  Text bodyLarge(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.bodyLarge);
 
   /// Uses the theme's [bodyMedium] text style.
-  Text bodyMedium(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.bodyMedium,
-      );
+  Text bodyMedium(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.bodyMedium);
 
   /// Uses the theme's [bodySmall] text style.
-  Text bodySmall(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.bodySmall,
-      );
+  Text bodySmall(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.bodySmall);
 
   /// Uses the theme's [labelLarge] text style.
-  Text labelLarge(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.labelLarge,
-      );
+  Text labelLarge(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.labelLarge);
 
   /// Uses the theme's [labelMedium] text style.
-  Text labelMedium(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.labelMedium,
-      );
+  Text labelMedium(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.labelMedium);
 
   /// Uses the theme's [labelSmall] text style.
-  Text labelSmall(BuildContext context) => Text(
-        this,
-        style: Theme.of(context).textTheme.labelSmall,
-      );
+  Text labelSmall(BuildContext context) =>
+      Text(this, style: Theme.of(context).textTheme.labelSmall);
 }

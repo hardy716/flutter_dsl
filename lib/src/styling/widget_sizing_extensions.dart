@@ -29,16 +29,15 @@ extension WidgetSizingExtensions on Widget {
     double maxWidth = double.infinity,
     double minHeight = 0,
     double maxHeight = double.infinity,
-  }) =>
-      ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: minWidth,
-          maxWidth: maxWidth,
-          minHeight: minHeight,
-          maxHeight: maxHeight,
-        ),
-        child: this,
-      );
+  }) => ConstrainedBox(
+    constraints: BoxConstraints(
+      minWidth: minWidth,
+      maxWidth: maxWidth,
+      minHeight: minHeight,
+      maxHeight: maxHeight,
+    ),
+    child: this,
+  );
 
   /// Wraps the widget in an [AspectRatio].
   Widget aspectRatio(double ratio) =>

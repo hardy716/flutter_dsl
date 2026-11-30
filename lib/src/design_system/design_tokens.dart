@@ -63,12 +63,7 @@ class RadiusScale {
   final double pill;
 
   /// Creates a radius scale.
-  const RadiusScale({
-    this.sm = 4,
-    this.md = 8,
-    this.lg = 16,
-    this.pill = 999,
-  });
+  const RadiusScale({this.sm = 4, this.md = 8, this.lg = 16, this.pill = 999});
 
   @override
   bool operator ==(Object other) =>
@@ -144,8 +139,8 @@ class DesignTokensScope extends InheritedWidget {
 
   /// Returns the nearest [DesignTokens], or [DesignTokens.fallback] if none.
   static DesignTokens of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<DesignTokensScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<DesignTokensScope>();
     return scope?.tokens ?? DesignTokens.fallback;
   }
 

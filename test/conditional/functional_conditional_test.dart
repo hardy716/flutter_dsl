@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const original = SizedBox(key: Key('orig'));
   ColoredBox wrap(Widget w) => ColoredBox(
-        key: const Key('wrap'),
-        color: const Color(0xFF000000),
-        child: w,
-      );
+    key: const Key('wrap'),
+    color: const Color(0xFF000000),
+    child: w,
+  );
 
   test('.onTrue applies transform when true', () {
     final r = original.onTrue(true, wrap);

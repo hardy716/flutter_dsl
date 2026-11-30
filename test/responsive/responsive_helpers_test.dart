@@ -3,12 +3,12 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Size size, Widget child) => MediaQuery(
-      data: MediaQueryData(size: size),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(child: child),
-      ),
-    );
+  data: MediaQueryData(size: size),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: ResponsiveScope(child: child),
+  ),
+);
 
 void main() {
   group('Responsive.value', () {
@@ -60,8 +60,9 @@ void main() {
       expect(captured, 16.0);
     });
 
-    testWidgets('returns tablet value on medium when explicitly set',
-        (tester) async {
+    testWidgets('returns tablet value on medium when explicitly set', (
+      tester,
+    ) async {
       double? captured;
       await tester.pumpWidget(
         _wrap(

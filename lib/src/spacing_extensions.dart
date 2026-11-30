@@ -17,11 +17,7 @@ class Spacing extends StatelessWidget {
   final double h;
 
   /// Creates a [Spacing] widget with horizontal (`w`) and vertical (`h`) size.
-  const Spacing({
-    super.key,
-    this.w = 0,
-    this.h = 0,
-  });
+  const Spacing({super.key, this.w = 0, this.h = 0});
 
   /// Creates a square [Spacing] with equal width and height.
   factory Spacing.square(double size) => Spacing(w: size, h: size);

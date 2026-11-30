@@ -13,9 +13,7 @@ const _allowedLegacyMaterialImports = <String>{
 };
 
 void main() {
-  test(
-      'no lib/ file outside the allowlist imports package:flutter/material.dart',
-      () {
+  test('no lib/ file outside the allowlist imports package:flutter/material.dart', () {
     final offenders = <String>[];
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -55,7 +53,8 @@ void main() {
       expect(
         file.readAsStringSync().contains('package:flutter/material.dart'),
         isTrue,
-        reason: '$allowed no longer imports legacy Material — drop it from '
+        reason:
+            '$allowed no longer imports legacy Material — drop it from '
             '_allowedLegacyMaterialImports so the guard covers it again.',
       );
     }

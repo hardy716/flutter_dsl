@@ -3,21 +3,18 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Size size, Widget child) => MediaQuery(
-      data: MediaQueryData(size: size),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(child: child),
-      ),
-    );
+  data: MediaQueryData(size: size),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: ResponsiveScope(child: child),
+  ),
+);
 
 const _markerKey = Key('marker');
 const _wrappedKey = Key('wrapped');
 
-ColoredBox _wrap1(Widget w) => ColoredBox(
-      key: _wrappedKey,
-      color: const Color(0xFF000000),
-      child: w,
-    );
+ColoredBox _wrap1(Widget w) =>
+    ColoredBox(key: _wrappedKey, color: const Color(0xFF000000), child: w);
 
 void main() {
   group('.onMobile / .onTablet / .onDesktop', () {
@@ -88,8 +85,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(400, 800),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnMobile(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnMobile(),
         ),
       );
       expect(find.byKey(_markerKey), findsNothing);
@@ -99,8 +99,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(1400, 800),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnMobile(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnMobile(),
         ),
       );
       expect(find.byKey(_markerKey), findsOneWidget);
@@ -110,8 +113,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(800, 600),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnTablet(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnTablet(),
         ),
       );
       expect(find.byKey(_markerKey), findsNothing);
@@ -121,8 +127,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(400, 800),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnTablet(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnTablet(),
         ),
       );
       expect(find.byKey(_markerKey), findsOneWidget);
@@ -132,8 +141,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(1400, 800),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnDesktop(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnDesktop(),
         ),
       );
       expect(find.byKey(_markerKey), findsNothing);
@@ -143,8 +155,11 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const Size(400, 800),
-          const SizedBox(key: _markerKey, width: 100, height: 100)
-              .hideOnDesktop(),
+          const SizedBox(
+            key: _markerKey,
+            width: 100,
+            height: 100,
+          ).hideOnDesktop(),
         ),
       );
       expect(find.byKey(_markerKey), findsOneWidget);
@@ -154,11 +169,9 @@ void main() {
   group('.responsive', () {
     ColoredBox tag(String key) =>
         ColoredBox(key: Key(key), color: const Color(0xFF000000));
-    Widget Function(Widget) wrapAs(String key) => (w) => ColoredBox(
-          key: Key(key),
-          color: const Color(0xFF000000),
-          child: w,
-        );
+    Widget Function(Widget) wrapAs(String key) =>
+        (w) =>
+            ColoredBox(key: Key(key), color: const Color(0xFF000000), child: w);
 
     testWidgets('picks mobile transform on mobile', (tester) async {
       await tester.pumpWidget(
@@ -202,8 +215,9 @@ void main() {
       expect(find.byKey(const Key('desktop')), findsOneWidget);
     });
 
-    testWidgets('omitted transform falls through to original on that size',
-        (tester) async {
+    testWidgets('omitted transform falls through to original on that size', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const Size(800, 600),
