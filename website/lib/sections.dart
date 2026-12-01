@@ -315,16 +315,22 @@ Widget _overview(BuildContext context) => [
       fr: 'Vue d\'ensemble',
     ),
     subtitle: L(
-      ko: '기기 이름을 버리고 Material 3 창 크기 클래스를 씁니다.',
-      en: 'Device names are gone. Material 3 window size classes took over.',
-      ja: '端末名をやめ、Material 3 のウィンドウサイズクラスを使います。',
-      zh: '不再用设备名称，改用 Material 3 的窗口尺寸类别。',
+      ko:
+          'mobile · tablet · desktop 세 가지 대신, Material 3의 창 크기 클래스 다섯 '
+          '가지를 씁니다.',
+      en:
+          'Five Material 3 window size classes in place of mobile, tablet and '
+          'desktop.',
+      ja:
+          'mobile・tablet・desktop の三つに代えて、Material 3 のウィンドウサイズ'
+          'クラス五つを使います。',
+      zh: '用 Material 3 的五个窗口尺寸类别，取代 mobile、tablet、desktop 三种。',
       es:
-          'Adiós a los nombres de dispositivo; ahora mandan las clases de '
-          'tamaño de ventana de Material 3.',
+          'Cinco clases de tamaño de ventana de Material 3 en lugar de mobile, '
+          'tablet y desktop.',
       fr:
-          'Fini les noms d\'appareils : place aux classes de taille de '
-          'fenêtre de Material 3.',
+          'Cinq classes de taille de fenêtre Material 3 à la place de mobile, '
+          'tablet et desktop.',
     ),
   ),
   const DocText(
@@ -377,46 +383,45 @@ Widget _overview(BuildContext context) => [
   const Callout(
     L(
       ko:
-          '1.x 소스를 뒤져 보면 WindowSize.expanded와 extraLarge는 분류기가 값을 '
+          '1.x 소스를 확인해 보면 WindowSize.expanded와 extraLarge는 분류기가 값을 '
           '만들어내는 자리에만 있고, 그 값을 쓰는 자리는 한 군데도 없었습니다. '
           '패키지가 스스로 차별점이라고 내세운 것을 정작 자기 DSL로는 쓸 수 없는 '
-          '상태였습니다. 2.0이 나온 이유가 이겁니다.',
+          '상태였습니다. 2.0은 그 격차를 메우려고 만들었습니다.',
       en:
-          'Grep the 1.x source and you find expanded and extraLarge only '
+          'Look through the 1.x source and you find expanded and extraLarge only '
           'where the classifier produces them, never where anything consumes '
-          'them. The package could not express, through its own DSL, the '
-          'thing it advertised as its differentiator. That gap is why 2.0 '
-          'exists.',
+          'them. The package could not express, through its own DSL, the thing '
+          'it advertised as its differentiator. 2.0 was written to close that '
+          'gap.',
       ja:
-          '1.x のソースを探すと、expanded と extraLarge は分類器が値を作る場所に'
+          '1.x のソースを見ると、expanded と extraLarge は分類器が値を作る場所に'
           'しかなく、その値を使う場所はどこにもありませんでした。パッケージが'
           '売りにしていたものを、自分の DSL では表現できない状態だったわけです。'
-          '2.0 が生まれた理由はここにあります。',
+          '2.0 はその差を埋めるために作りました。',
       zh:
-          '在 1.x 源码里搜一下就会发现，expanded 和 extraLarge 只出现在分类器产生'
+          '翻一遍 1.x 的源码就会发现，expanded 和 extraLarge 只出现在分类器产生'
           '它们的地方，没有任何地方真正消费它们。这个包把自己标榜为卖点的东西，'
-          '却无法用自己的 DSL 表达出来。2.0 就是为此而生的。',
+          '却无法用自己的 DSL 表达出来。2.0 就是为了补上这段差距而写的。',
       es:
-          'Busca en el código de 1.x y verás que expanded y extraLarge solo '
+          'Si recorres el código de 1.x, verás que expanded y extraLarge solo '
           'aparecen donde el clasificador los produce, nunca donde algo los '
-          'consume. El paquete no podía expresar, con su propio DSL, aquello '
-          'que anunciaba como su diferencial. Ese hueco es la razón de ser '
-          'de 2.0.',
+          'consume. El paquete no podía expresar, con su propio DSL, aquello que '
+          'anunciaba como su diferencial. 2.0 se escribió para cerrar ese hueco.',
       fr:
-          'Cherchez dans le code de 1.x : expanded et extraLarge n\'y '
-          'apparaissent que là où le classificateur les produit, jamais là '
-          'où quelque chose les consomme. Le paquet ne pouvait pas exprimer, '
-          'avec son propre DSL, ce qu\'il mettait en avant comme atout. '
-          'C\'est ce manque qui a donné 2.0.',
+          'En parcourant le code de 1.x, on trouve expanded et extraLarge '
+          'uniquement là où le classificateur les produit, jamais là où quelque '
+          'chose les consomme. Le paquet ne pouvait pas exprimer, avec son propre '
+          'DSL, ce qu\'il mettait en avant comme atout. 2.0 a été écrit pour '
+          'combler cet écart.',
     ),
     tone: CalloutTone.measured,
     title: L(
-      ko: '출발점',
-      en: 'Where this started',
-      ja: '出発点',
-      zh: '起点',
-      es: 'El punto de partida',
-      fr: 'Le point de départ',
+      ko: '1.x 소스에서 확인한 것',
+      en: 'What the 1.x source showed',
+      ja: '1.x のソースで確認したこと',
+      zh: '在 1.x 源码里看到的',
+      es: 'Lo que mostraba el código de 1.x',
+      fr: 'Ce que montrait le code de 1.x',
     ),
   ),
   const DocSubheading(
@@ -435,40 +440,37 @@ Widget _overview(BuildContext context) => [
           '이 문서는 Flutter 앱을 웹으로 빌드한 것이고, flutter_dsl을 의존성으로 '
           '씁니다. 왼쪽 내비게이션이 남아 있을지 접힐지, 아래 데모들이 어떻게 '
           '반응할지, 코드와 결과가 나란히 놓일지 위아래로 쌓일지를 전부 이 '
-          '패키지가 정합니다. 창 너비를 직접 바꿔 보세요. 설명이 아니라 돌아가고 '
-          '있는 결과물입니다.',
+          '패키지가 정합니다. 창 너비를 바꿔 보세요. 여기서 일어나는 일이 곧 '
+          '패키지의 동작입니다.',
       en:
           'This site is a Flutter app compiled for the web, and it depends on '
-          'flutter_dsl. Whether the sidebar stays or folds away, how every '
-          'demo below reacts, whether code sits beside its result or above '
-          'it: the package decides all of it. Resize the window and watch. '
-          'None of this is a description of the library; it is the library '
-          'running.',
+          'flutter_dsl. Whether the sidebar stays or folds away, how every demo '
+          'below reacts, whether code sits beside its result or above it: the '
+          'package decides all of it. Resize the window and watch. What happens '
+          'here is what the package does.',
       ja:
-          'このサイトは Flutter アプリを Web 向けにビルドしたもので、'
-          'flutter_dsl に依存しています。左のナビゲーションが残るかたたまれるか、'
-          '下のデモがどう反応するか、コードと結果が横並びになるか縦に積まれるか。'
-          'すべてこのパッケージが決めています。ウィンドウ幅を変えてみてください。'
-          '説明ではなく、動いている実物です。',
+          'このサイトは Flutter アプリを Web 向けにビルドしたもので、flutter_dsl '
+          'に依存しています。左のナビゲーションが残るかたたまれるか、下のデモが'
+          'どう反応するか、コードと結果が横並びになるか縦に積まれるか。すべて'
+          'このパッケージが決めています。ウィンドウ幅を変えてみてください。'
+          'ここで起きることが、そのままパッケージの動作です。',
       zh:
           '这个站点是一个编译到 Web 的 Flutter 应用，依赖 flutter_dsl。侧栏是留下'
           '还是收起、下面每个示例如何响应、代码与结果是并排还是上下叠放，全都由'
-          '这个包决定。拖动窗口宽度试试看。这些不是对库的描述，而是库本身在跑。',
+          '这个包决定。拖动窗口宽度看看：这里发生的事，就是这个包的行为。',
       es:
           'Este sitio es una app de Flutter compilada para web, y depende de '
-          'flutter_dsl. Si la barra lateral se queda o se pliega, cómo '
-          'reacciona cada demo de abajo, si el código va al lado del '
-          'resultado o encima: lo decide todo el paquete. Cambia el ancho de '
-          'la ventana y míralo. Esto no describe la librería, es la librería '
-          'funcionando.',
+          'flutter_dsl. Si la barra lateral se queda o se pliega, cómo reacciona '
+          'cada demo de abajo, si el código va al lado del resultado o encima: lo '
+          'decide todo el paquete. Cambia el ancho de la ventana y míralo: lo que '
+          'pasa aquí es lo que hace el paquete.',
       fr:
           'Ce site est une application Flutter compilée pour le web, et elle '
           'dépend de flutter_dsl. Que la barre latérale reste ou se replie, '
-          'comment chaque démo ci-dessous réagit, si le code se place à côté '
-          'de son résultat ou au-dessus : tout cela, c\'est le paquet qui le '
-          'décide. Redimensionnez la fenêtre pour voir. Ce n\'est pas une '
-          'description de la bibliothèque, c\'est la bibliothèque qui '
-          'tourne.',
+          'comment chaque démo ci-dessous réagit, si le code se place à côté de '
+          'son résultat ou au-dessus : tout cela, c\'est le paquet qui le décide. '
+          'Redimensionnez la fenêtre : ce qui se passe ici, c\'est ce que fait le '
+          'paquet.',
     ),
   ),
   _windowClassReadout(context),
@@ -531,12 +533,18 @@ Widget _start(BuildContext context) => [
       fr: 'Installation et configuration',
     ),
     subtitle: L(
-      ko: '앱 루트에 스코프 하나를 두면 끝입니다.',
-      en: 'One scope at the root of your app, and that\'s it.',
-      ja: 'アプリのルートにスコープを一つ置けば終わりです。',
-      zh: '在应用根部放一个 scope，就这么简单。',
-      es: 'Un scope en la raíz de la app y ya está.',
-      fr: 'Un scope à la racine de l\'application, et c\'est tout.',
+      ko: '의존성을 추가하고, 앱 루트를 ResponsiveScope로 감싸면 됩니다.',
+      en:
+          'Add the dependency, then wrap the root of your app in a '
+          'ResponsiveScope.',
+      ja: '依存関係を追加し、アプリのルートを ResponsiveScope で包みます。',
+      zh: '加上依赖，再把应用根部用 ResponsiveScope 包起来。',
+      es:
+          'Añade la dependencia y envuelve la raíz de tu app en un '
+          'ResponsiveScope.',
+      fr:
+          'Ajoutez la dépendance, puis enveloppez la racine de l\'application '
+          'dans un ResponsiveScope.',
     ),
   ),
   const CodeBlock(L.same('dependencies:\n  flutter_dsl: ^2.0.0')),
@@ -544,34 +552,35 @@ Widget _start(BuildContext context) => [
     L(
       ko:
           '앱 루트를 ResponsiveScope로 한 번 감싸세요. 임계값을 여기 한 곳에서 '
-          '정하고, 읽기가 싸지는 것도 이 스코프 덕분입니다. 스코프가 없어도 '
+          '정하고, 읽기 비용이 낮아지는 것도 이 스코프 덕분입니다. 스코프가 없어도 '
           '헬퍼는 동작하지만, 그때는 raw 너비에 의존하게 되어 매 프레임 '
           '리빌드됩니다.',
       en:
           'Wrap your app once in a ResponsiveScope. Thresholds are configured '
-          'here and nowhere else, and this is also what makes reads cheap. '
-          'The helpers still work without a scope, but then they depend on '
-          'the raw width and rebuild on every frame.',
+          'here and nowhere else, and this is also what keeps reads cheap. The '
+          'helpers still work without a scope, but then they depend on the raw '
+          'width and rebuild on every frame.',
       ja:
           'アプリのルートを ResponsiveScope で一度だけ包みます。しきい値はここ'
-          '一か所で決め、読み取りが安くなるのもこのスコープのおかげです。'
+          '一か所で決め、読み取りのコストが下がるのもこのスコープのおかげです。'
           'スコープがなくてもヘルパーは動きますが、その場合は生の幅に依存し、'
           '毎フレーム再ビルドされます。',
       zh:
-          '把应用根部用 ResponsiveScope 包一次。阈值只在这里配置，读取之所以便宜'
-          '也靠它。没有 scope 时辅助方法照样能用，但会依赖原始宽度，于是每一帧都'
+          '把应用根部用 ResponsiveScope 包一次。阈值只在这里配置，读取开销低也'
+          '靠它。没有 scope 时辅助方法照样能用，但会依赖原始宽度，于是每一帧都'
           '重建。',
       es:
           'Envuelve la app una vez en un ResponsiveScope. Los umbrales se '
-          'configuran aquí y en ningún otro sitio, y es también lo que abarata '
-          'las lecturas. Sin scope los helpers siguen funcionando, pero pasan '
-          'a depender del ancho en bruto y se reconstruyen en cada fotograma.',
+          'configuran aquí y en ningún otro sitio, y es también lo que mantiene '
+          'baratas las lecturas. Sin scope los helpers siguen funcionando, pero '
+          'pasan a depender del ancho en bruto y se reconstruyen en cada '
+          'fotograma.',
       fr:
-          'Enveloppez l\'application une fois dans un ResponsiveScope. Les '
-          'seuils se configurent là et nulle part ailleurs, et c\'est aussi ce '
-          'qui rend les lectures bon marché. Sans scope les helpers '
-          'fonctionnent toujours, mais ils dépendent alors de la largeur brute '
-          'et se reconstruisent à chaque frame.',
+          'Enveloppez l\'application une fois dans un ResponsiveScope. Les seuils '
+          'se configurent là et nulle part ailleurs, et c\'est aussi ce qui garde '
+          'les lectures peu coûteuses. Sans scope les helpers fonctionnent '
+          'toujours, mais ils dépendent alors de la largeur brute et se '
+          'reconstruisent à chaque frame.',
     ),
   ),
   const CodeBlock(
@@ -660,26 +669,26 @@ Widget _start(BuildContext context) => [
     L(
       ko:
           '위젯마다 breakpoints를 받는 파라미터는 없습니다. 같은 임계값을 두 '
-          '군데서 정할 수 있게 해두면, 레이아웃끼리 말이 어긋나기 시작합니다.',
+          '군데서 정할 수 있으면 화면마다 기준이 달라지고, 레이아웃이 서로 '
+          '어긋납니다.',
       en:
-          'There\'s no per-widget breakpoints parameter. Let the same '
-          'thresholds be set in two places and your layouts will start '
-          'disagreeing with each other.',
+          'There is no per-widget breakpoints parameter. If the same thresholds '
+          'can be set in two places, different screens end up using different '
+          'ones and the layouts stop agreeing.',
       ja:
           'ウィジェットごとの breakpoints パラメータはありません。同じしきい値を'
-          '二か所で決められるようにすると、レイアウト同士の言うことが食い違い'
-          '始めます。',
+          '二か所で決められると画面ごとに基準がずれ、レイアウトが食い違います。',
       zh:
-          '没有逐个 widget 的 breakpoints 参数。一旦同一组阈值能在两个地方设置，'
-          '布局之间就会开始互相矛盾。',
+          '没有逐个 widget 的 breakpoints 参数。同一组阈值要是能在两个地方设置，'
+          '不同页面就会用上不同的标准，布局随之对不上。',
       es:
-          'No hay un parámetro breakpoints por widget. En cuanto los mismos '
-          'umbrales se pueden definir en dos sitios, los layouts empiezan a '
-          'contradecirse.',
+          'No hay un parámetro breakpoints por widget. Si los mismos umbrales se '
+          'pueden definir en dos sitios, cada pantalla acaba usando unos '
+          'distintos y los layouts dejan de coincidir.',
       fr:
-          'Il n\'y a pas de paramètre breakpoints par widget. Dès que les '
-          'mêmes seuils peuvent être définis à deux endroits, les mises en '
-          'page commencent à se contredire.',
+          'Il n\'y a pas de paramètre breakpoints par widget. Si les mêmes seuils '
+          'peuvent être définis à deux endroits, chaque écran finit par utiliser '
+          'les siens et les mises en page ne concordent plus.',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -690,12 +699,18 @@ Widget _windowSize(BuildContext context) => [
   const DocHeading(
     L.same('WindowSize'),
     subtitle: L(
-      ko: '다섯 개의 클래스, 그 위에 올린 범위 비교 두 개.',
-      en: 'Five classes, with two range predicates on top.',
-      ja: '五つのクラスと、その上に載せた二つの範囲比較。',
-      zh: '五个类别，外加两个范围判断。',
-      es: 'Cinco clases y dos predicados de rango sobre ellas.',
-      fr: 'Cinq classes, et deux prédicats de plage par-dessus.',
+      ko: '창 크기 클래스 다섯 가지와, 범위를 비교하는 atLeast · atMost.',
+      en:
+          'The five window size classes, plus atLeast and atMost for comparing '
+          'ranges.',
+      ja: '五つのウィンドウサイズクラスと、範囲を比べる atLeast・atMost。',
+      zh: '五个窗口尺寸类别，以及用来比较范围的 atLeast 和 atMost。',
+      es:
+          'Las cinco clases de tamaño de ventana, más atLeast y atMost para '
+          'comparar rangos.',
+      fr:
+          'Les cinq classes de taille de fenêtre, plus atLeast et atMost pour '
+          'comparer des plages.',
     ),
   ),
   const DocTable(
@@ -931,20 +946,18 @@ Widget _facade(BuildContext context) => [
   const DocHeading(
     L.same('Responsive'),
     subtitle: L(
-      ko:
-          '값을 고르는 세 가지 방법. 셋 다 클래스 이름을 쓰고, 어느 것도 기기를 '
-          '말하지 않습니다.',
+      ko: '창 크기에 따라 값을 고르는 세 가지 방법: value, widget, bucket.',
       en:
-          'Three ways to pick a value. All three name classes; none names a '
-          'device.',
-      ja: '値を選ぶ三つの方法。いずれもクラス名を使い、端末には触れません。',
-      zh: '挑选取值的三种方式。三者都用类别名，都不提设备。',
+          'Three ways to pick a value from the window size: value, widget and '
+          'bucket.',
+      ja: 'ウィンドウサイズに応じて値を選ぶ三つの方法: value・widget・bucket。',
+      zh: '按窗口尺寸挑选取值的三种方式：value、widget、bucket。',
       es:
-          'Tres formas de elegir un valor. Las tres nombran clases; ninguna '
-          'nombra un dispositivo.',
+          'Tres formas de elegir un valor según el tamaño de la ventana: value, '
+          'widget y bucket.',
       fr:
-          'Trois façons de choisir une valeur. Toutes nomment des classes ; '
-          'aucune ne nomme un appareil.',
+          'Trois façons de choisir une valeur selon la taille de la fenêtre : '
+          'value, widget et bucket.',
     ),
   ),
   const DocTable(
@@ -998,7 +1011,7 @@ Widget _facade(BuildContext context) => [
           fr: 'Paresseuse (builders)',
         ),
         L(
-          ko: '같은 방식으로 채웁니다. 고른 가지만 만듭니다.',
+          ko: '같은 방식으로 채웁니다. 고른 분기만 만듭니다.',
           en: 'Same cascade. Only the chosen branch is built.',
           ja: '同じようにたどります。選ばれた枝だけを作ります。',
           zh: '同样的回退。只构建被选中的那一支。',
@@ -1031,19 +1044,19 @@ Widget _facade(BuildContext context) => [
     L(
       ko:
           'value가 즉시 평가인 이유는 간단합니다. double이나 Color를 thunk로 '
-          '감싸면 아끼는 건 없고 클로저만 하나 더 생깁니다. 가지가 위젯일 때만 '
-          'widget을 쓰세요. 1.x의 Responsive.when은 매 프레임 모든 가지를 만든 '
+          '감싸면 아끼는 건 없고 클로저만 하나 더 생깁니다. 분기가 위젯일 때만 '
+          'widget을 쓰세요. 1.x의 Responsive.when은 매 프레임 모든 분기를 만든 '
           '다음 하나만 쓰고 나머지를 버렸습니다.',
       en:
-          'value is eager for a simple reason: wrapping a double or a Color in '
-          'a thunk allocates a closure and saves nothing. Reach for widget '
-          'when the branches are widgets. 1.x\'s Responsive.when built every '
-          'branch on every frame and threw all but one away.',
+          'value is eager for a simple reason: wrapping a double or a Color in a '
+          'thunk allocates a closure and saves nothing. Reach for widget when '
+          'the branches are widgets. 1.x\'s Responsive.when built every branch '
+          'on every frame and threw all but one away.',
       ja:
           'value が即時評価なのは単純な理由からです。double や Color を thunk で'
-          '包んでも、節約できるものはなくクロージャが一つ増えるだけです。枝が'
+          '包んでも、節約できるものはなくクロージャが一つ増えるだけです。分岐が'
           'ウィジェットのときだけ widget を使ってください。1.x の '
-          'Responsive.when は毎フレームすべての枝を作り、一つを残して捨てて'
+          'Responsive.when は毎フレームすべての分岐を作り、一つを残して捨てて'
           'いました。',
       zh:
           'value 之所以立即求值，原因很简单：把 double 或 Color 包进 thunk 什么也'
@@ -1052,21 +1065,20 @@ Widget _facade(BuildContext context) => [
       es:
           'value es inmediata por una razón sencilla: envolver un double o un '
           'Color en un thunk asigna un closure y no ahorra nada. Usa widget '
-          'cuando las ramas sean widgets. El Responsive.when de 1.x '
-          'construía todas las ramas en cada fotograma y tiraba todas menos '
-          'una.',
+          'cuando las ramas sean widgets. El Responsive.when de 1.x construía '
+          'todas las ramas en cada fotograma y tiraba todas menos una.',
       fr:
-          'value est immédiate pour une raison simple : envelopper un double '
-          'ou une Color dans un thunk alloue une closure et n\'économise '
-          'rien. Prenez widget quand les branches sont des widgets. Le '
-          'Responsive.when de 1.x construisait toutes les branches à chaque '
-          'frame et jetait tout sauf une.',
+          'value est immédiate pour une raison simple : envelopper un double ou '
+          'une Color dans un thunk alloue une closure et n\'économise rien. '
+          'Prenez widget quand les branches sont des widgets. Le Responsive.when '
+          'de 1.x construisait toutes les branches à chaque frame et jetait tout '
+          'sauf une.',
     ),
   ),
   _cascadeDemo(context),
   const DocSubheading(
     L(
-      ko: 'Responsive.widget — 고른 가지만 만듭니다',
+      ko: 'Responsive.widget — 고른 분기만 만듭니다',
       en: 'Responsive.widget — only one branch gets built',
       ja: 'Responsive.widget — 選ばれた枝だけを作る',
       zh: 'Responsive.widget — 只构建一个分支',
@@ -1188,11 +1200,11 @@ Widget _widgetDemo(BuildContext context) => LiveDemo(
     ')',
   ),
   caption: const L(
-    ko: '나머지 네 가지는 만들어지지도 않습니다. 빌더를 받기 때문입니다.',
+    ko: '나머지 네 분기는 만들어지지도 않습니다. 빌더를 받기 때문입니다.',
     en:
         'The other four branches are never constructed, because this takes '
         'builders.',
-    ja: '残り四つの枝は作られもしません。ビルダーを受け取るからです。',
+    ja: '残り四つの分岐は作られもしません。ビルダーを受け取るからです。',
     zh: '另外四个分支压根不会被构建，因为这里接收的是 builder。',
     es:
         'Las otras cuatro ramas ni siquiera se construyen, porque esto recibe '
@@ -1227,23 +1239,23 @@ Widget _bucketDemo(BuildContext context) => LiveDemo(
   ),
   caption: const L(
     ko:
-        '절반만 내린 결정을 컴파일러가 막아줍니다. context.windowSize로 switch를 '
-        '써도 똑같이 전수적입니다.',
+        '다섯 중 하나라도 빠지면 컴파일되지 않습니다. context.windowSize로 '
+        'switch를 써도 똑같이 모든 경우를 다룹니다.',
     en:
-        'The compiler blocks a half-finished decision. A switch on '
-        'context.windowSize is just as exhaustive.',
+        'Leave any of the five out and it will not compile. A switch on '
+        'context.windowSize covers every case just as well.',
     ja:
-        '中途半端な決定をコンパイラが止めてくれます。context.windowSize に対する '
-        'switch も同じく網羅的です。',
+        '五つのうち一つでも欠けるとコンパイルできません。context.windowSize に'
+        '対する switch も同じくすべての場合を網羅します。',
     zh:
-        '编译器会挡下只做了一半的决定。对 context.windowSize 做 switch 同样是'
-        '穷尽的。',
+        '五个里少一个就编译不过。对 context.windowSize 做 switch 同样覆盖所有'
+        '情况。',
     es:
-        'El compilador frena una decisión a medias. Un switch sobre '
-        'context.windowSize es igual de exhaustivo.',
+        'Si omites cualquiera de las cinco, no compila. Un switch sobre '
+        'context.windowSize cubre todos los casos igual de bien.',
     fr:
-        'Le compilateur bloque une décision à moitié prise. Un switch sur '
-        'context.windowSize est tout aussi exhaustif.',
+        'Omettez l\'une des cinq et ça ne compile pas. Un switch sur '
+        'context.windowSize couvre tous les cas tout aussi bien.',
   ),
   child: Builder(
     builder: (c) {
@@ -1279,12 +1291,22 @@ Widget _visibility(BuildContext context) => [
       fr: 'Visibilité et transformations',
     ),
     subtitle: L(
-      ko: 'Widget에 붙는 확장 다섯 개. BuildContext를 넘길 필요가 없습니다.',
-      en: 'Five extensions on Widget, and none of them wants a BuildContext.',
-      ja: 'Widget に付く五つの拡張。BuildContext を渡す必要はありません。',
-      zh: 'Widget 上的五个扩展，都不需要你传 BuildContext。',
-      es: 'Cinco extensiones sobre Widget, y ninguna te pide un BuildContext.',
-      fr: 'Cinq extensions sur Widget, et aucune ne réclame de BuildContext.',
+      ko:
+          '창 크기에 따라 위젯을 숨기거나 변환하는 확장 다섯 개. BuildContext는 '
+          '넘기지 않아도 됩니다.',
+      en:
+          'Five extensions that hide or transform a widget according to the '
+          'window size. None of them needs a BuildContext.',
+      ja:
+          'ウィンドウサイズに応じてウィジェットを隠したり変換したりする五つの'
+          '拡張。BuildContext を渡す必要はありません。',
+      zh: '根据窗口尺寸隐藏或变换 widget 的五个扩展，都不用你传 BuildContext。',
+      es:
+          'Cinco extensiones que ocultan o transforman un widget según el tamaño '
+          'de la ventana. Ninguna necesita un BuildContext.',
+      fr:
+          'Cinq extensions qui masquent ou transforment un widget selon la '
+          'taille de la fenêtre. Aucune n\'a besoin d\'un BuildContext.',
     ),
   ),
   const CodeBlock(
@@ -1384,12 +1406,12 @@ Widget _visibility(BuildContext context) => [
           'forme en un appel, d\'où son ajout.',
     ),
     title: L(
-      ko: '왜 넷이 아니라 다섯인가',
-      en: 'Why five and not four',
-      ja: 'なぜ四つではなく五つなのか',
-      zh: '为什么是五个而不是四个',
-      es: 'Por qué cinco y no cuatro',
-      fr: 'Pourquoi cinq et pas quatre',
+      ko: 'hiddenUpTo가 없는 이유',
+      en: 'Why there is no hiddenUpTo',
+      ja: 'hiddenUpTo がない理由',
+      zh: '为什么没有 hiddenUpTo',
+      es: 'Por qué no existe hiddenUpTo',
+      fr: 'Pourquoi hiddenUpTo n\'existe pas',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -1605,16 +1627,20 @@ Widget _constraint(BuildContext context) => [
   const DocHeading(
     L.same('ConstraintScope'),
     subtitle: L(
-      ko: '컴포넌트가 창이 아니라 자기에게 주어진 공간에 반응합니다.',
-      en: 'A component reacts to the space it was handed, not to the window.',
-      ja: 'コンポーネントがウィンドウではなく、自分に与えられた空間に反応します。',
-      zh: '组件响应的是分给它的空间，而不是整个窗口。',
+      ko: '컴포넌트에 주어진 폭을 기준으로 창 크기 클래스를 다시 계산합니다.',
+      en:
+          'Recomputes the window size class from the width a component was '
+          'given.',
+      ja:
+          'コンポーネントに与えられた幅から、ウィンドウサイズクラスを計算し'
+          '直します。',
+      zh: '按分给组件的宽度，重新计算窗口尺寸类别。',
       es:
-          'Un componente reacciona al espacio que le han dado, no a la '
-          'ventana.',
+          'Recalcula la clase de tamaño de ventana a partir del ancho que recibe '
+          'el componente.',
       fr:
-          'Un composant réagit à l\'espace qu\'on lui donne, pas à la '
-          'fenêtre.',
+          'Recalcule la classe de taille de fenêtre à partir de la largeur '
+          'donnée au composant.',
     ),
   ),
   const DocText(
@@ -1623,36 +1649,35 @@ Widget _constraint(BuildContext context) => [
           '공식 가이드는 반응형 결정을 둘로 나눕니다. 앱 창이 페이지의 골격을 '
           '정하고, 컴포넌트에 주어진 공간이 그 컴포넌트의 배치를 정합니다. '
           '1.x에는 앞쪽 절반만 있었습니다. 그래서 300dp짜리 사이드바 안에 든 '
-          '카드가 자기는 1800dp 화면에 있다고 믿었습니다.',
+          '카드도 1800dp 화면 기준으로 배치됐습니다.',
       en:
-          'Official guidance splits responsive decisions in two: the app '
-          'window decides the page skeleton, and the space a component is '
-          'given decides how that component arranges itself. 1.x had only '
-          'the first half. A card sitting in a 300dp sidebar believed it was '
-          'on an 1800dp screen.',
+          'Official guidance splits responsive decisions in two: the app window '
+          'decides the page skeleton, and the space a component is given decides '
+          'how that component arranges itself. 1.x had only the first half, so a '
+          'card sitting in a 300dp sidebar still laid itself out for an 1800dp '
+          'screen.',
       ja:
           '公式ガイドはレスポンシブの判断を二つに分けます。アプリのウィンドウが'
           'ページの骨格を決め、コンポーネントに与えられた空間がそのコンポーネント'
-          'の並べ方を決める、という分け方です。1.x には前半しかありませんでした。'
-          '300dp のサイドバーに入ったカードが、自分は 1800dp の画面にいると'
-          '思い込んでいたわけです。',
+          'の並べ方を決める、という分け方です。1.x には前半しかなく、300dp の'
+          'サイドバーに入ったカードも 1800dp の画面を基準に並んでいました。',
       zh:
           '官方指南把响应式决策分成两层：应用窗口决定页面骨架，分给组件的空间'
-          '决定这个组件自己怎么排。1.x 只有前一半。于是放在 300dp 侧栏里的卡片，'
-          '以为自己在一块 1800dp 的屏幕上。',
+          '决定这个组件自己怎么排。1.x 只有前一半，于是放在 300dp 侧栏里的卡片，'
+          '仍然按 1800dp 的屏幕来排版。',
       es:
-          'La guía oficial separa las decisiones adaptables en dos: la '
-          'ventana de la app define el esqueleto de la página, y el espacio '
-          'que recibe un componente define cómo se organiza ese componente. '
-          '1.x solo tenía la primera mitad. Una tarjeta dentro de una barra '
-          'lateral de 300dp creía estar en una pantalla de 1800dp.',
+          'La guía oficial separa las decisiones adaptables en dos: la ventana '
+          'de la app define el esqueleto de la página, y el espacio que recibe '
+          'un componente define cómo se organiza ese componente. 1.x solo tenía '
+          'la primera mitad, así que una tarjeta dentro de una barra lateral de '
+          '300dp se maquetaba igualmente para una pantalla de 1800dp.',
       fr:
           'Le guide officiel sépare les décisions adaptatives en deux : la '
           'fenêtre de l\'application définit le squelette de la page, et '
           'l\'espace donné à un composant définit comment ce composant '
-          's\'organise. 1.x n\'avait que la première moitié. Une carte posée '
-          'dans une barre latérale de 300dp se croyait sur un écran de '
-          '1800dp.',
+          's\'organise. 1.x n\'avait que la première moitié : une carte posée '
+          'dans une barre latérale de 300dp se disposait quand même pour un '
+          'écran de 1800dp.',
     ),
   ),
   const CodeBlock(
@@ -1746,27 +1771,26 @@ Widget _constraint(BuildContext context) => [
     L(
       ko:
           '슬롯 안에서 무엇이 리빌드될지는 슬롯이 얼마나 자주 레이아웃되는지가 '
-          '아니라 서브트리가 무엇을 읽는지로 정해집니다. ResponsiveScope가 '
-          '내거는 계약과 똑같습니다.',
+          '아니라 서브트리가 무엇을 읽는지로 정해집니다. ResponsiveScope와 같은 '
+          '규칙입니다.',
       en:
-          'What rebuilds inside the slot comes down to what the subtree '
-          'reads, not to how often the slot is laid out. Same contract '
-          'ResponsiveScope offers.',
+          'What rebuilds inside the slot comes down to what the subtree reads, '
+          'not to how often the slot is laid out. Same rule as ResponsiveScope.',
       ja:
           'スロットの中で何が再ビルドされるかは、スロットが何回レイアウトされるか'
-          'ではなく、サブツリーが何を読むかで決まります。ResponsiveScope が結ぶ'
-          '契約とまったく同じです。',
+          'ではなく、サブツリーが何を読むかで決まります。ResponsiveScope と同じ'
+          '規則です。',
       zh:
           '插槽里什么会重建，取决于子树读了什么，而不是插槽被布局了多少次。'
-          '这和 ResponsiveScope 给出的契约是同一个。',
+          '规则和 ResponsiveScope 一样。',
       es:
           'Lo que se reconstruye dentro del hueco depende de lo que lee el '
-          'subárbol, no de cuántas veces se calcula su layout. Es el mismo '
-          'contrato que ofrece ResponsiveScope.',
+          'subárbol, no de cuántas veces se calcula su layout. La misma regla '
+          'que ResponsiveScope.',
       fr:
           'Ce qui se reconstruit dans l\'emplacement dépend de ce que lit le '
-          'sous-arbre, pas du nombre de fois où l\'emplacement est mis en '
-          'page. C\'est le contrat qu\'offre déjà ResponsiveScope.',
+          'sous-arbre, pas du nombre de fois où l\'emplacement est mis en page. '
+          'Même règle que ResponsiveScope.',
     ),
   ),
   const DocTable(
@@ -1845,7 +1869,7 @@ Widget _constraint(BuildContext context) => [
   const Callout(
     L(
       ko:
-          '이 계약은 처음에 지켜지지 않았습니다. ConstraintScope가 자식 위젯을 '
+          '이 규칙은 처음에 지켜지지 않았습니다. ConstraintScope가 자식 위젯을 '
           'LayoutBuilder 콜백 안에서 만들고 있었고, 그래서 제약이 바뀔 때마다 '
           'Element.updateChild에 새 인스턴스가 넘어가 서브트리가 통째로 '
           '리빌드됐습니다. 의존성 시스템을 그냥 지나친 셈입니다. 측정해 보니 '
@@ -1853,19 +1877,19 @@ Widget _constraint(BuildContext context) => [
           '클래스를 읽든 너비를 읽든 아무것도 읽지 않든 결과가 같았습니다. '
           '2.0이 내세우는 핵심 주장이 정작 2.0이 새로 넣은 기능에는 적용되지 '
           '않고 있었습니다. 자식 생성을 콜백 바깥으로 올려 고쳤고, 회귀 테스트 '
-          '네 개로 묶어뒀습니다.',
+          '네 개로 고정했습니다.',
       en:
-          'This contract didn\'t hold at first. ConstraintScope was building '
-          'its child inside the LayoutBuilder callback, so every constraint '
-          'change handed Element.updateChild a brand-new instance and '
-          'force-rebuilt the subtree, walking straight past the dependency '
-          'system. Measured: 20 rebuilds across 20 within-class slot '
-          'resizes, and the same number whether the builder read the class, '
-          'the width, or nothing at all. The central claim of 2.0 didn\'t '
-          'apply to the feature 2.0 added. The fix was to construct the '
-          'child one level up, and four regression tests hold it there.',
+          'This rule did not hold at first. ConstraintScope was building its '
+          'child inside the LayoutBuilder callback, so every constraint change '
+          'handed Element.updateChild a brand-new instance and force-rebuilt the '
+          'subtree, walking straight past the dependency system. Measured: 20 '
+          'rebuilds across 20 within-class slot resizes, and the same number '
+          'whether the builder read the class, the width, or nothing at all. The '
+          'central claim of 2.0 did not apply to the feature 2.0 added. The fix '
+          'was to construct the child one level up, and four regression tests '
+          'hold it there.',
       ja:
-          'この契約は、最初は守られていませんでした。ConstraintScope が子ウィ'
+          'この規則は、最初は守られていませんでした。ConstraintScope が子ウィ'
           'ジェットを LayoutBuilder のコールバック内で作っていたため、制約が'
           '変わるたびに Element.updateChild へ新しいインスタンスが渡り、'
           'サブツリーが丸ごと再ビルドされていたのです。依存関係の仕組みを'
@@ -1873,46 +1897,44 @@ Widget _constraint(BuildContext context) => [
           'リサイズすると 20 回再ビルドされ、builder がクラスを読もうと幅を'
           '読もうと何も読むまいと結果は同じでした。2.0 の中心的な主張が、'
           '2.0 が追加した機能には当てはまっていなかったわけです。子の生成を'
-          'コールバックの外へ出して直し、四つの回帰テストで固定しています。',
+          'コールバックの外へ出して直し、四つの回帰テストで固定しました。',
       zh:
-          '这个契约一开始并不成立。ConstraintScope 把子 widget 建在 '
+          '这条规则一开始并不成立。ConstraintScope 把子 widget 建在 '
           'LayoutBuilder 的回调里，于是每次约束变化都会给 Element.updateChild '
           '一个全新实例，强制重建整棵子树，等于绕过了依赖机制。实测：在同一类别'
           '内调整插槽宽度 20 次，就重建 20 次，而且 builder 读类别、读宽度还是'
           '什么都不读，结果都一样。2.0 最核心的主张，恰恰没用在 2.0 新加的功能'
-          '上。修法是把子 widget 的构建上提一层，并用四个回归测试钉住。',
+          '上。修法是把子 widget 的构建上提一层，并用四个回归测试固定下来。',
       es:
-          'Este contrato no se cumplía al principio. ConstraintScope '
-          'construía su hijo dentro del callback de LayoutBuilder, así que '
-          'cada cambio de restricciones le pasaba a Element.updateChild una '
-          'instancia nueva y forzaba la reconstrucción del subárbol, '
-          'saltándose el sistema de dependencias. Medido: 20 '
-          'reconstrucciones en 20 cambios de ancho dentro de una misma '
-          'clase, y el mismo número tanto si el builder leía la clase como '
-          'el ancho o nada. La afirmación central de 2.0 no se aplicaba a la '
-          'función que 2.0 añadía. Se arregló construyendo el hijo un nivel '
-          'más arriba, y cuatro pruebas de regresión lo mantienen ahí.',
+          'Esta regla no se cumplía al principio. ConstraintScope construía su '
+          'hijo dentro del callback de LayoutBuilder, así que cada cambio de '
+          'restricciones le pasaba a Element.updateChild una instancia nueva y '
+          'forzaba la reconstrucción del subárbol, saltándose el sistema de '
+          'dependencias. Medido: 20 reconstrucciones en 20 cambios de ancho '
+          'dentro de una misma clase, y el mismo número tanto si el builder leía '
+          'la clase como el ancho o nada. La afirmación central de 2.0 no se '
+          'aplicaba a la función que 2.0 añadía. Se arregló construyendo el hijo '
+          'un nivel más arriba, y cuatro pruebas de regresión lo fijan.',
       fr:
-          'Ce contrat n\'était pas tenu au départ. ConstraintScope '
-          'construisait son enfant dans le callback de LayoutBuilder : '
-          'chaque changement de contraintes passait donc une instance toute '
-          'neuve à Element.updateChild et forçait la reconstruction du '
-          'sous-arbre, en contournant le système de dépendances. Mesuré : 20 '
-          'reconstructions pour 20 redimensionnements au sein d\'une même '
-          'classe, et le même chiffre que le builder lise la classe, la '
-          'largeur ou rien du tout. L\'argument central de 2.0 ne '
-          's\'appliquait pas à la fonctionnalité que 2.0 ajoutait. Corrigé '
-          'en construisant l\'enfant un niveau plus haut, et verrouillé par '
-          'quatre tests de régression.',
+          'Cette règle n\'était pas tenue au départ. ConstraintScope construisait '
+          'son enfant dans le callback de LayoutBuilder : chaque changement de '
+          'contraintes passait donc une instance toute neuve à '
+          'Element.updateChild et forçait la reconstruction du sous-arbre, en '
+          'contournant le système de dépendances. Mesuré : 20 reconstructions '
+          'pour 20 redimensionnements au sein d\'une même classe, et le même '
+          'chiffre que le builder lise la classe, la largeur ou rien du tout. '
+          'L\'argument central de 2.0 ne s\'appliquait pas à la fonctionnalité '
+          'que 2.0 ajoutait. Corrigé en construisant l\'enfant un niveau plus '
+          'haut, et fixé par quatre tests de régression.',
     ),
     tone: CalloutTone.measured,
     title: L(
-      ko: '감사에서 나온 결함',
-      en: 'A defect the audit turned up',
-      ja: '監査で見つかった欠陥',
-      zh: '审查发现的一个缺陷',
-      es: 'Un defecto que destapó la auditoría',
-      fr: 'Un défaut révélé par l\'audit',
+      ko: '전수 조사에서 찾은 결함',
+      en: 'A defect found in review',
+      ja: '総点検で見つかった欠陥',
+      zh: '全面排查时发现的缺陷',
+      es: 'Un defecto encontrado en la revisión',
+      fr: 'Un défaut trouvé à la relecture',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -2043,20 +2065,22 @@ Widget _perf(BuildContext context) => [
       fr: 'Performances',
     ),
     subtitle: L(
-      ko: '주장이 아니라 측정값입니다. 전부 저장소의 테스트가 붙잡고 있습니다.',
+      ko:
+          '리빌드 횟수와 프레임 시간을 실제로 재어 정리했습니다. 모든 수치에 그걸 '
+          '검증하는 테스트가 있습니다.',
       en:
-          'Measurements, not claims. Every figure here is held in place by a '
-          'test in the repository.',
+          'Rebuild counts and frame timings, measured. Every number here has a '
+          'test that checks it.',
       ja:
-          '主張ではなく実測値です。どの数値もリポジトリのテストで固定して'
-          'います。',
-      zh: '这些是实测值，不是口号。每个数字都有仓库里的测试钉着。',
+          '再ビルド回数とフレーム時間の実測値です。どの数値にも、それを検証する'
+          'テストがあります。',
+      zh: '重建次数与帧耗时的实测结果。每个数字都有对应的测试在验证。',
       es:
-          'Mediciones, no afirmaciones. Cada cifra la sujeta una prueba del '
-          'repositorio.',
+          'Recuentos de reconstrucción y tiempos de fotograma, medidos. Cada '
+          'cifra tiene una prueba que la comprueba.',
       fr:
-          'Des mesures, pas des affirmations. Chaque chiffre est tenu par un '
-          'test du dépôt.',
+          'Nombres de reconstructions et temps de frame, mesurés. Chaque chiffre '
+          'a un test qui le vérifie.',
     ),
   ),
   const DocSubheading(
@@ -2142,29 +2166,28 @@ Widget _perf(BuildContext context) => [
     L(
       ko:
           '키보드와 높이 줄은 1.1.0에서도 이미 0이었습니다. 고친 게 아니라 '
-          '테스트로 붙잡아 둔 것입니다. 중요한 건 마지막 줄입니다. 0을 만들어 '
-          '주는 건 enum이 아니라 ResponsiveScope입니다.',
+          '테스트로 고정해 둔 것입니다. 중요한 건 마지막 줄입니다. 이 0을 만드는 '
+          '건 enum이 아니라 ResponsiveScope입니다.',
       en:
-          'The keyboard and height rows were already 0 in 1.1.0. They\'re '
-          'pinned, not fixed. The last row is the one that matters: what '
-          'buys you the zero is the ResponsiveScope, not the enum.',
+          'The keyboard and height rows were already 0 in 1.1.0. They are pinned '
+          'by a test, not fixed. The last row is the one that matters: what buys '
+          'you the zero is the ResponsiveScope, not the enum.',
       ja:
-          'キーボードと高さの行は 1.1.0 の時点ですでに 0 でした。直したので'
-          'はなく、テストで固定しただけです。大事なのは最後の行です。0 を'
-          '買っているのは enum ではなく ResponsiveScope です。',
+          'キーボードと高さの行は 1.1.0 の時点ですでに 0 でした。直したのでは'
+          'なく、テストで固定しただけです。大事なのは最後の行です。この 0 を'
+          '生むのは enum ではなく ResponsiveScope です。',
       zh:
-          '键盘和高度这两行在 1.1.0 里本来就是 0，不是修好的，只是用测试钉住了。'
+          '键盘和高度这两行在 1.1.0 里本来就是 0，不是修好的，只是用测试固定住了。'
           '真正要看的是最后一行：带来这个 0 的是 ResponsiveScope，不是枚举。',
       es:
-          'Las filas del teclado y del alto ya daban 0 en 1.1.0: están '
-          'sujetas por pruebas, no arregladas. La fila importante es la '
-          'última: lo que te compra el cero es el ResponsiveScope, no el '
-          'enum.',
+          'Las filas del teclado y del alto ya daban 0 en 1.1.0: están fijadas '
+          'por una prueba, no arregladas. La fila importante es la última: lo '
+          'que te da el cero es el ResponsiveScope, no el enum.',
       fr:
-          'Les lignes clavier et hauteur étaient déjà à 0 en 1.1.0 : elles '
-          'sont verrouillées, pas corrigées. La ligne qui compte est la '
-          'dernière : ce qui vous offre le zéro, c\'est le ResponsiveScope, '
-          'pas l\'enum.',
+          'Les lignes clavier et hauteur étaient déjà à 0 en 1.1.0 : elles sont '
+          'fixées par un test, pas corrigées. La ligne qui compte est la '
+          'dernière : ce qui donne le zéro, c\'est le ResponsiveScope, pas '
+          'l\'enum.',
     ),
   ),
   _rebuildRaceDemo(context),
@@ -2302,12 +2325,12 @@ Widget _perf(BuildContext context) => [
     ),
     tone: CalloutTone.measured,
     title: L(
-      ko: '정직한 숫자',
-      en: 'The honest number',
-      ja: '正直な数字',
-      zh: '诚实的数字',
-      es: 'La cifra honesta',
-      fr: 'Le chiffre honnête',
+      ko: '벤치마크와 실제 앱의 차이',
+      en: 'Benchmark versus real app',
+      ja: 'ベンチマークと実アプリの差',
+      zh: '基准测试与真实应用的差距',
+      es: 'El benchmark frente a una app real',
+      fr: 'Le benchmark face à une vraie application',
     ),
   ),
   const DocSubheading(
@@ -2449,35 +2472,37 @@ Widget _rebuildRaceDemo(BuildContext context) => LiveDemo(
   ),
   caption: const L(
     ko:
-        '창 가장자리를 끌어 보세요. 오른쪽 숫자는 계속 올라가고, 왼쪽은 임계값을 '
-        '넘을 때만 움직입니다. 두 카운터는 const라서 바깥이 리빌드돼도 억지로 '
-        '다시 그려지지 않습니다. 그 장치가 없으면 둘이 똑같이 올라가서 데모가 '
-        '거짓말을 하게 됩니다.',
+        '창 가장자리를 끌어 보세요. 오른쪽 숫자는 계속 올라가고, 왼쪽은 '
+        '임계값을 넘을 때만 움직입니다. 두 카운터는 const라서 바깥이 '
+        '리빌드돼도 억지로 다시 그려지지 않습니다. 그 장치가 없으면 둘이 똑같이 '
+        '올라가서, 데모가 보여주려는 차이가 사라집니다.',
     en:
         'Drag the window edge. The right number climbs continuously; the left '
-        'one moves only when you cross a breakpoint. Both counters are '
-        'const, so a rebuild of the page around them doesn\'t drag them '
-        'along. Without that they\'d tick together and the demo would lie.',
+        'one moves only when you cross a breakpoint. Both counters are const, '
+        'so a rebuild of the page around them does not drag them along. '
+        'Without that they would tick together and the difference this demo '
+        'exists to show would disappear.',
     ja:
         'ウィンドウの端をドラッグしてみてください。右の数字は上がり続け、左は'
         'しきい値をまたいだときだけ動きます。どちらのカウンターも const なので、'
         '周囲が再ビルドされても巻き込まれません。これがないと二つが同じように'
-        '増えてしまい、デモが嘘をつきます。',
+        '増えてしまい、このデモが見せたい差がなくなります。',
     zh:
         '拖一下窗口边缘。右边的数字会一直涨，左边只在越过阈值时才动。两个计数器'
         '都是 const，所以外层重建不会把它们拖下水。少了这一点，两边就会一起跳，'
-        '这个示例就在撒谎了。',
+        '这个示例想展示的差别也就没了。',
     es:
         'Arrastra el borde de la ventana. El número de la derecha sube sin '
         'parar; el de la izquierda solo se mueve al cruzar un breakpoint. '
         'Ambos contadores son const, así que una reconstrucción de la página '
-        'no los arrastra. Sin eso subirían a la vez y la demo mentiría.',
+        'no los arrastra. Sin eso subirían a la vez y se perdería justo la '
+        'diferencia que esta demo quiere enseñar.',
     fr:
         'Faites glisser le bord de la fenêtre. Le nombre de droite grimpe en '
-        'continu ; celui de gauche ne bouge qu\'au franchissement d\'un '
-        'seuil. Les deux compteurs sont const : une reconstruction de la '
-        'page autour d\'eux ne les entraîne pas. Sans cela ils monteraient '
-        'ensemble et la démo mentirait.',
+        'continu ; celui de gauche ne bouge qu\'au franchissement d\'un seuil. '
+        'Les deux compteurs sont const : une reconstruction de la page autour '
+        'd\'eux ne les entraîne pas. Sans cela ils monteraient ensemble et la '
+        'différence que cette démo veut montrer disparaîtrait.',
   ),
   child: const Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2563,16 +2588,24 @@ Widget _migrate(BuildContext context) => [
       fr: 'De 1.x à 2.0',
     ),
     subtitle: L(
-      ko: '함정이 하나 있는데, 하필 직관적인 쪽이 틀린 답입니다.',
-      en: 'There\'s one trap, and the intuitive answer is the wrong one.',
-      ja: '落とし穴が一つあり、よりによって直感的なほうが誤りです。',
-      zh: '有一个坑，而且偏偏是直觉上的那个答案错了。',
+      ko:
+          '1.x의 세 분기를 2.0의 다섯 클래스로 옮기는 대조표. desktop을 어디로 '
+          '보낼지가 가장 틀리기 쉽습니다.',
+      en:
+          'A table mapping 1.x\'s three branches onto 2.0\'s five classes. Where '
+          'desktop goes is the easiest thing to get wrong.',
+      ja:
+          '1.x の三分岐を 2.0 の五クラスへ移す対照表。desktop をどこへ移すかが'
+          '一番間違えやすいところです。',
+      zh:
+          '把 1.x 的三个分支映射到 2.0 五个类别的对照表。最容易弄错的是 desktop '
+          '该放到哪里。',
       es:
-          'Hay una trampa, y resulta que la respuesta intuitiva es la '
-          'equivocada.',
+          'Una tabla que lleva las tres ramas de 1.x a las cinco clases de 2.0. '
+          'Lo más fácil de equivocar es dónde va desktop.',
       fr:
-          'Il y a un piège, et c\'est justement la réponse intuitive qui est '
-          'fausse.',
+          'Un tableau qui fait passer les trois branches de 1.x aux cinq classes '
+          'de 2.0. Le plus facile à rater, c\'est où va desktop.',
     ),
   ),
   const Callout(
@@ -2794,23 +2827,23 @@ Widget _migrate(BuildContext context) => [
     L(
       ko:
           '0.1.x 시절 API(marginAll, String.text, gap 계열, ifTrue/ifFalse)와 '
-          '프레임워크 내장 package:flutter/material.dart 테마 지원입니다. 뒤쪽이 '
-          '성가십니다. 2.0에서는 예외도 컴파일 에러도 없이 조용히 폴백 '
+          '프레임워크 내장 package:flutter/material.dart 테마 지원입니다. 두 '
+          '번째가 까다롭습니다. 2.0에서는 예외도 컴파일 에러도 없이 조용히 폴백 '
           '타이포그래피로 떨어져서, 텍스트가 테마만 잃습니다. 올리기 전에 '
           'flutter pub add material_ui 를 실행하고, 이어서 dart fix --apply '
           '--code=migrate_design_widgets 를 돌리세요.',
       en:
           'The 0.1.x APIs (marginAll, String.text, the gap family, '
           'ifTrue/ifFalse) and theme support for the in-framework '
-          'package:flutter/material.dart. That second one is the annoying '
-          'case: in 2.0 it degrades quietly to fallback typography with no '
-          'exception and no compile error, so your text just loses its '
-          'theme. Before upgrading, run flutter pub add material_ui and then '
-          'dart fix --apply --code=migrate_design_widgets.',
+          'package:flutter/material.dart. The second one is the awkward case: in '
+          '2.0 it degrades quietly to fallback typography with no exception and '
+          'no compile error, so your text just loses its theme. Before '
+          'upgrading, run flutter pub add material_ui and then dart fix --apply '
+          '--code=migrate_design_widgets.',
       ja:
           '0.1.x 時代の API（marginAll、String.text、gap 系、ifTrue/ifFalse）と、'
           'フレームワーク同梱の package:flutter/material.dart に対するテーマ'
-          'サポートです。やっかいなのは後者で、2.0 では例外もコンパイルエラーも'
+          'サポートです。やっかいなのは二つ目で、2.0 では例外もコンパイルエラーも'
           '出さずに静かにフォールバックのタイポグラフィへ落ち、テキストが'
           'テーマだけを失います。上げる前に flutter pub add material_ui を実行し、'
           '続けて dart fix --apply --code=migrate_design_widgets を走らせて'
@@ -2818,80 +2851,78 @@ Widget _migrate(BuildContext context) => [
       zh:
           '包括 0.1.x 时期的 API（marginAll、String.text、gap 系列、'
           'ifTrue/ifFalse），以及对框架自带 package:flutter/material.dart 的主题'
-          '支持。麻烦的是后者：在 2.0 里它会悄悄退回默认排版，既不抛异常也不报'
+          '支持。第二个比较棘手：在 2.0 里它会悄悄退回默认排版，既不抛异常也不报'
           '编译错误，文本只是丢了主题。升级前先执行 flutter pub add material_ui，'
           '再跑 dart fix --apply --code=migrate_design_widgets。',
       es:
           'Las APIs de 0.1.x (marginAll, String.text, la familia gap, '
           'ifTrue/ifFalse) y el soporte de tema para el '
-          'package:flutter/material.dart del framework. Lo segundo es lo '
-          'molesto: en 2.0 degrada en silencio a la tipografía de respaldo, '
-          'sin excepción ni error de compilación, así que tu texto '
-          'simplemente pierde el tema. Antes de actualizar, ejecuta flutter '
-          'pub add material_ui y luego dart fix --apply '
+          'package:flutter/material.dart del framework. El segundo es el caso '
+          'incómodo: en 2.0 degrada en silencio a la tipografía de respaldo, sin '
+          'excepción ni error de compilación, así que tu texto simplemente '
+          'pierde el tema. Antes de actualizar, ejecuta flutter pub add '
+          'material_ui y luego dart fix --apply '
           '--code=migrate_design_widgets.',
       fr:
           'Les API de 0.1.x (marginAll, String.text, la famille gap, '
           'ifTrue/ifFalse) et la prise en charge du thème pour le '
-          'package:flutter/material.dart du framework. C\'est ce second '
-          'point qui est pénible : en 2.0 il bascule silencieusement sur la '
-          'typographie de repli, sans exception ni erreur de compilation, et '
-          'votre texte perd simplement son thème. Avant de migrer, lancez '
-          'flutter pub add material_ui puis dart fix --apply '
-          '--code=migrate_design_widgets.',
+          'package:flutter/material.dart du framework. Le second cas est le plus '
+          'gênant : en 2.0 il bascule silencieusement sur la typographie de '
+          'repli, sans exception ni erreur de compilation, et votre texte perd '
+          'simplement son thème. Avant de migrer, lancez flutter pub add '
+          'material_ui puis dart fix --apply --code=migrate_design_widgets.',
     ),
   ),
   const Callout(
     L(
       ko:
-          '위 표는 test/responsive/migration_equivalence_test.dart가 붙잡고 '
-          '있습니다. 1.1.0의 폴백 체인과 플래그 정의를 소스에서 그대로 옮겨 '
-          '적고, 모든 행을 다섯 클래스에서 대조합니다. 등가성 주장은 빌드를 '
-          '깨뜨리지 않으면서 레이아웃만 조용히 바꾸는 유일한 종류의 문서 '
-          '오류라, 산문으로만 두지 않았습니다.',
+          '위 표는 test/responsive/migration_equivalence_test.dart가 검증합니다. '
+          '1.1.0의 폴백 체인과 플래그 정의를 소스에서 그대로 옮겨 적고, 모든 행을 '
+          '다섯 클래스에서 대조합니다. 등가성 주장은 빌드를 깨뜨리지 않으면서 '
+          '레이아웃만 조용히 바꾸는 유일한 종류의 문서 오류라, 문장으로만 적어두지 '
+          '않았습니다.',
       en:
-          'The table above is held by '
+          'The table above is checked by '
           'test/responsive/migration_equivalence_test.dart, which transcribes '
           '1.1.0\'s fallback chain and flag definitions from its source and '
-          'checks every row at all five classes. An equivalence claim is the '
+          'verifies every row at all five classes. An equivalence claim is the '
           'one kind of documentation error that changes a layout without '
-          'breaking a build, so it isn\'t left as prose.',
+          'breaking a build, so it is not left as prose alone.',
       ja:
-          '上の表は test/responsive/migration_equivalence_test.dart が'
-          '固定しています。1.1.0 のフォールバック連鎖とフラグ定義をソースから'
-          'そのまま書き写し、全行を五つのクラスで突き合わせます。等価性の主張は、'
-          'ビルドを壊さずにレイアウトだけを静かに変えてしまう唯一の種類の'
-          'ドキュメント誤りなので、文章のままにはしていません。',
+          '上の表は test/responsive/migration_equivalence_test.dart が検証して'
+          'います。1.1.0 のフォールバック連鎖とフラグ定義をソースからそのまま'
+          '書き写し、全行を五つのクラスで突き合わせます。等価性の主張は、ビルドを'
+          '壊さずにレイアウトだけを静かに変えてしまう唯一の種類のドキュメント誤り'
+          'なので、文章だけにはしていません。',
       zh:
-          '上面这张表由 test/responsive/migration_equivalence_test.dart 钉住。'
+          '上面这张表由 test/responsive/migration_equivalence_test.dart 验证。'
           '它把 1.1.0 的回退链和标志定义从源码原样抄过来，并在五个类别上逐行'
           '核对。等价性断言是唯一一种不会让构建失败、却会悄悄改变布局的文档错误，'
           '所以没有只写成文字。',
       es:
-          'La tabla de arriba la sujeta '
-          'test/responsive/migration_equivalence_test.dart, que transcribe '
-          'la cadena de respaldo y las definiciones de flags de 1.1.0 desde '
-          'su código y comprueba cada fila en las cinco clases. Una '
-          'afirmación de equivalencia es el único tipo de error de '
-          'documentación que cambia un layout sin romper la compilación, así '
-          'que no se deja en prosa.',
+          'La tabla de arriba la comprueba '
+          'test/responsive/migration_equivalence_test.dart, que transcribe la '
+          'cadena de respaldo y las definiciones de flags de 1.1.0 desde su '
+          'código y verifica cada fila en las cinco clases. Una afirmación de '
+          'equivalencia es el único tipo de error de documentación que cambia un '
+          'layout sin romper la compilación, así que no se deja solo en prosa.',
       fr:
-          'Le tableau ci-dessus est tenu par '
+          'Le tableau ci-dessus est vérifié par '
           'test/responsive/migration_equivalence_test.dart, qui recopie la '
-          'chaîne de repli et les définitions de drapeaux de 1.1.0 depuis '
-          'son code et vérifie chaque ligne sur les cinq classes. Une '
-          'affirmation d\'équivalence est le seul type d\'erreur de '
-          'documentation qui modifie une mise en page sans casser le build : '
-          'elle ne reste donc pas à l\'état de prose.',
+          'chaîne de repli et les définitions de drapeaux de 1.1.0 depuis son '
+          'code et contrôle chaque ligne sur les cinq classes. Une affirmation '
+          'd\'équivalence est le seul type d\'erreur de documentation qui '
+          'modifie une mise en page sans casser le build : elle ne reste donc '
+          'pas seulement à l\'état de prose.',
     ),
     tone: CalloutTone.measured,
     title: L(
-      ko: '이 표는 테스트가 붙잡고 있습니다',
-      en: 'A test holds this table in place',
-      ja: 'この表はテストで固定しています',
-      zh: '这张表由测试钉住',
-      es: 'Una prueba sujeta esta tabla',
-      fr: 'Un test tient ce tableau',
+      ko: '이 표를 검증하는 테스트',
+      en: 'The test that checks this table',
+      ja: 'この表を検証しているテスト',
+      zh: '验证这张表的测试',
+      es: 'La prueba que comprueba esta tabla',
+      fr: 'Le test qui vérifie ce tableau',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);

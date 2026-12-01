@@ -40,20 +40,18 @@ Widget textSection(BuildContext context) => [
   const DocHeading(
     L(ko: '텍스트', en: 'Text', ja: 'テキスト', zh: '文本', es: 'Texto', fr: 'Texte'),
     subtitle: L(
-      ko: 'String에서 바로 테마 텍스트를 만들고, 거기에 스타일을 이어 붙입니다.',
+      ko: 'String에서 바로 Text를 만들고, 스타일은 체이닝으로 덮어씁니다.',
       en:
-          'Theme-aware Text straight from a String, then style it by '
+          'Make a Text straight from a String, then override styles by '
           'chaining.',
-      ja:
-          'String からそのままテーマ付きの Text を作り、スタイルをつないで'
-          'いきます。',
-      zh: '直接从 String 得到跟随主题的 Text，然后链式加样式。',
+      ja: 'String からそのまま Text を作り、スタイルはチェーンで上書きします。',
+      zh: '直接从 String 生成 Text，再用链式调用覆盖样式。',
       es:
-          'Text que sigue el tema directamente desde un String, y luego le '
-          'encadenas estilos.',
+          'Crea un Text directamente desde un String y sobrescribe estilos '
+          'encadenando.',
       fr:
-          'Un Text qui suit le thème directement depuis une String, puis des '
-          'styles enchaînés.',
+          'Créez un Text directement depuis une String, puis remplacez les '
+          'styles en chaînant.',
     ),
   ),
   const DocText(
@@ -61,38 +59,38 @@ Widget textSection(BuildContext context) => [
       ko:
           'String에 붙는 확장 12개는 각각 테마 TextTheme의 슬롯 하나를 읽어 '
           'Text를 만듭니다. 패키지에서 앰비언트 테마를 읽는 건 이 12개뿐입니다. '
-          '그 위에 Text 확장 7개를 이어 붙여 개별 속성을 덮어쓸 수 있고, 이쪽은 '
-          '위젯 노드를 하나도 늘리지 않습니다. 스타일을 합쳐 Text를 다시 만들 '
-          '뿐이기 때문입니다.',
+          '그 위에 Text 확장 7개를 이어 붙여 개별 속성을 덮어쓸 수 있습니다. '
+          '이쪽은 스타일을 합쳐 Text를 다시 만들 뿐이라 위젯 노드가 늘지 '
+          '않습니다.',
       en:
           'Twelve extensions on String, one per TextTheme slot, each handing '
-          'back a Text. They\'re the only APIs in the package that read the '
+          'back a Text. They are the only APIs in the package that read the '
           'ambient theme. On top of them, seven extensions on Text override '
-          'individual properties, and those add no widget nodes at all: they '
-          'merge the style and rebuild the Text.',
+          'individual properties. Those add no widget nodes: they merge the '
+          'style and rebuild the Text.',
       ja:
           'String に付く 12 の拡張は、それぞれテーマの TextTheme のスロットを'
           '一つ読んで Text を返します。パッケージ内でアンビエントテーマを読むのは'
           'この 12 個だけです。その上に Text 拡張が 7 つあり、個々のプロパティを'
-          '上書きします。こちらはウィジェットノードを一切増やしません。'
-          'スタイルをマージして Text を作り直すだけだからです。',
+          '上書きします。こちらはスタイルをマージして Text を作り直すだけなので、'
+          'ウィジェットノードは増えません。',
       zh:
           'String 上有 12 个扩展，各自读取主题 TextTheme 的一个槽位并返回 Text。'
           '它们是整个包里唯一会读取环境主题的 API。在此之上还有 7 个 Text 扩展'
-          '用来覆盖单项属性，而且完全不增加 widget 节点：它们只是合并样式再重建 '
-          'Text。',
+          '用来覆盖单项属性。这些扩展只是合并样式再重建 Text，不会增加 widget '
+          '节点。',
       es:
           'Doce extensiones sobre String, una por cada slot del TextTheme, y '
-          'cada una devuelve un Text. Son las únicas APIs del paquete que '
-          'leen el tema ambiente. Encima de ellas, siete extensiones sobre '
-          'Text sobrescriben propiedades sueltas, y esas no añaden ningún '
-          'nodo: fusionan el estilo y reconstruyen el Text.',
+          'cada una devuelve un Text. Son las únicas APIs del paquete que leen '
+          'el tema ambiente. Encima de ellas, siete extensiones sobre Text '
+          'sobrescriben propiedades sueltas. Esas no añaden nodos: fusionan el '
+          'estilo y reconstruyen el Text.',
       fr:
           'Douze extensions sur String, une par slot du TextTheme, chacune '
           'renvoyant un Text. Ce sont les seules API du paquet qui lisent le '
-          'thème ambiant. Par-dessus, sept extensions sur Text remplacent '
-          'des propriétés individuelles, et celles-là n\'ajoutent aucun '
-          'nœud : elles fusionnent le style et reconstruisent le Text.',
+          'thème ambiant. Par-dessus, sept extensions sur Text remplacent des '
+          'propriétés individuelles. Celles-là n\'ajoutent aucun nœud : elles '
+          'fusionnent le style et reconstruisent le Text.',
     ),
   ),
   _textSlotsDemo(context),
@@ -273,20 +271,16 @@ Widget layoutSection(BuildContext context) => [
       fr: 'Disposition et espacement',
     ),
     subtitle: L(
-      ko: 'Widget에 붙는 기본 래퍼들. 하나당 노드 하나씩이고, onTap만 넷입니다.',
-      en:
-          'The basic wrappers on Widget: one node each, except onTap, which '
-          'costs four.',
-      ja:
-          'Widget に付く基本のラッパー。1 つにつきノード 1 つで、onTap だけ 4 '
-          'つです。',
-      zh: 'Widget 上的基础包装。每个一个节点，只有 onTap 是四个。',
+      ko: '여백, 정렬, flex, 탭. Widget에 붙는 기본 래퍼들입니다.',
+      en: 'Padding, alignment, flex and taps: the basic wrappers on Widget.',
+      ja: '余白・配置・flex・タップ。Widget に付く基本のラッパーです。',
+      zh: '内边距、对齐、flex、点击：Widget 上的基础包装。',
       es:
-          'Los envoltorios básicos sobre Widget: un nodo cada uno, salvo '
-          'onTap, que cuesta cuatro.',
+          'Relleno, alineación, flex y toques: los envoltorios básicos sobre '
+          'Widget.',
       fr:
-          'Les enveloppes de base sur Widget : un nœud chacune, sauf onTap '
-          'qui en coûte quatre.',
+          'Rembourrage, alignement, flex et appuis : les enveloppes de base sur '
+          'Widget.',
     ),
   ),
   _paddingDemo(context),
@@ -310,32 +304,31 @@ Widget layoutSection(BuildContext context) => [
       ko:
           'onTap은 노드가 4개입니다. GestureDetector가 RawGestureDetector, '
           '_GestureSemantics, Listener로 펼쳐지기 때문입니다. 여기 나오는 다른 '
-          '래퍼는 전부 1개입니다. 긴 리스트의 행마다 붙이기 전에 알아둘 만한 '
-          '값입니다.',
+          '래퍼는 전부 1개입니다. 긴 리스트의 행마다 붙일 때 염두에 둘 값입니다.',
       en:
           'onTap costs four nodes, because GestureDetector inflates to '
           'RawGestureDetector, _GestureSemantics and Listener. Every other '
-          'wrapper here costs one. Worth knowing before you put it on every '
+          'wrapper here costs one. Worth keeping in mind when it goes on every '
           'row of a long list.',
       ja:
           'onTap はノード 4 つです。GestureDetector が RawGestureDetector・'
           '_GestureSemantics・Listener に展開されるためです。ここに出てくる'
-          '他のラッパーはすべて 1 つです。長いリストの各行に付ける前に知って'
-          'おくとよい数字です。',
+          '他のラッパーはすべて 1 つです。長いリストの各行に付けるときは'
+          '頭に入れておきたい数字です。',
       zh:
           'onTap 要 4 个节点，因为 GestureDetector 会展开成 RawGestureDetector、'
-          '_GestureSemantics 和 Listener。这里其他包装都只要 1 个。在给长列表的'
-          '每一行都加上它之前，值得先知道这个数。',
+          '_GestureSemantics 和 Listener。这里其他包装都只要 1 个。要给长列表的'
+          '每一行都加它时，这个数值值得记着。',
       es:
           'onTap cuesta cuatro nodos, porque GestureDetector se despliega en '
           'RawGestureDetector, _GestureSemantics y Listener. Los demás '
-          'envoltorios de aquí cuestan uno. Conviene saberlo antes de '
-          'ponerlo en cada fila de una lista larga.',
+          'envoltorios de aquí cuestan uno. Conviene tenerlo presente si va en '
+          'cada fila de una lista larga.',
       fr:
           'onTap coûte quatre nœuds, car GestureDetector se déploie en '
-          'RawGestureDetector, _GestureSemantics et Listener. Toutes les '
-          'autres enveloppes ici en coûtent une. Bon à savoir avant de le '
-          'poser sur chaque ligne d\'une longue liste.',
+          'RawGestureDetector, _GestureSemantics et Listener. Toutes les autres '
+          'enveloppes ici en coûtent une. À garder en tête s\'il se retrouve sur '
+          'chaque ligne d\'une longue liste.',
     ),
     tone: CalloutTone.measured,
     title: L(
@@ -683,28 +676,28 @@ Widget decorationSection(BuildContext context) => [
   const DocText(
     L(
       ko:
-          '.box는 여러 장식을 호출 한 번으로 설정합니다. 그리고 테두리, '
-          '그라디언트, 그림자를 표현할 수 있는 유일한 스타일링 확장입니다. '
-          '체인으로는 이 셋을 못 만듭니다.',
+          '.box는 여러 장식을 호출 한 번으로 설정합니다. 테두리, 그라디언트, '
+          '그림자를 표현할 수 있는 스타일링 확장도 .box뿐입니다. 체인으로는 이 '
+          '셋에 손이 닿지 않습니다.',
       en:
-          '.box sets several decorations from one call site, and it\'s the '
-          'only styling extension that can express a border, a gradient or a '
-          'shadow at all. The chain can\'t reach any of those.',
+          '.box sets several decorations from one call site. It is also the only '
+          'styling extension that can express a border, a gradient or a shadow; '
+          'the chain cannot reach any of the three.',
       ja:
-          '.box は複数の装飾を一度の呼び出しで設定します。そして枠線・'
-          'グラデーション・影を表現できる唯一のスタイリング拡張でもあります。'
-          'チェーンではこの三つに手が届きません。',
+          '.box は複数の装飾を一度の呼び出しで設定します。枠線・グラデーション・'
+          '影を表現できるスタイリング拡張も .box だけです。チェーンではこの三つに'
+          '手が届きません。',
       zh:
-          '.box 一次调用就能设置多种装饰，而且它是唯一能表达边框、渐变和阴影的'
-          '样式扩展。链式写法这三样都够不着。',
+          '.box 一次调用就能设置多种装饰。能表达边框、渐变和阴影的样式扩展也只有 '
+          '.box，链式写法这三样都够不着。',
       es:
-          '.box fija varias decoraciones desde un solo sitio, y es la única '
-          'extensión de estilo capaz de expresar un borde, un degradado o '
-          'una sombra. La cadena no llega a ninguna de las tres.',
+          '.box fija varias decoraciones desde un solo sitio. Además es la única '
+          'extensión de estilo capaz de expresar un borde, un degradado o una '
+          'sombra; la cadena no llega a ninguna de las tres.',
       fr:
-          '.box définit plusieurs décorations en un seul appel, et c\'est la '
-          'seule extension de style capable d\'exprimer une bordure, un '
-          'dégradé ou une ombre. La chaîne n\'atteint aucune des trois.',
+          '.box définit plusieurs décorations en un seul appel. C\'est aussi la '
+          'seule extension de style capable d\'exprimer une bordure, un dégradé '
+          'ou une ombre ; la chaîne n\'atteint aucune des trois.',
     ),
   ),
   _boxDemo(context),
@@ -908,31 +901,31 @@ Widget collectionSection(BuildContext context) => [
   const DocText(
     L(
       ko:
-          'Iterable<Widget>.row와 .column은 자기 노드를 더하지 않습니다. '
-          '직접 썼을 Row나 Column을 대신 만들어 줄 뿐입니다. spacing이 들어 '
-          '있어서 사이사이에 SizedBox를 끼워 넣을 필요도 없습니다.',
+          'Iterable<Widget>.row와 .column은 자기 노드를 더하지 않고, 직접 썼을 '
+          'Row나 Column을 대신 만듭니다. spacing이 들어 있어서 사이사이에 '
+          'SizedBox를 끼워 넣을 필요도 없습니다.',
       en:
-          'Iterable<Widget>.row and .column add no node of their own: they '
-          'build the Row or Column you would have written anyway. spacing is '
-          'built in, so you don\'t thread SizedBoxes between the children.',
+          'Iterable<Widget>.row and .column add no node of their own; they build '
+          'the Row or Column you would have written anyway. spacing is built in, '
+          'so you do not thread SizedBoxes between the children.',
       ja:
-          'Iterable<Widget>.row と .column は自前のノードを足しません。自分で'
-          '書いたであろう Row や Column を代わりに作るだけです。spacing が'
-          '組み込まれているので、子の間に SizedBox を挟む必要もありません。',
+          'Iterable<Widget>.row と .column は自前のノードを足さず、自分で書いた'
+          'であろう Row や Column を代わりに作ります。spacing が組み込まれて'
+          'いるので、子の間に SizedBox を挟む必要もありません。',
       zh:
-          'Iterable<Widget>.row 和 .column 不会增加自己的节点，只是替你构建本来'
+          'Iterable<Widget>.row 和 .column 不增加自己的节点，只是替你构建本来'
           '就要写的 Row 或 Column。spacing 是内置的，不用再往子节点之间塞 '
           'SizedBox。',
       es:
-          'Iterable<Widget>.row y .column no añaden ningún nodo propio: '
-          'construyen el Row o el Column que ibas a escribir igualmente. '
-          'spacing viene incorporado, así que no hay que ir intercalando '
-          'SizedBox entre los hijos.',
+          'Iterable<Widget>.row y .column no añaden ningún nodo propio; '
+          'construyen el Row o el Column que ibas a escribir igualmente. spacing '
+          'viene incorporado, así que no hay que intercalar SizedBox entre los '
+          'hijos.',
       fr:
-          'Iterable<Widget>.row et .column n\'ajoutent aucun nœud propre : '
-          'ils construisent le Row ou le Column que vous auriez écrit de '
-          'toute façon. spacing est intégré, donc pas besoin de glisser des '
-          'SizedBox entre les enfants.',
+          'Iterable<Widget>.row et .column n\'ajoutent aucun nœud propre ; ils '
+          'construisent le Row ou le Column que vous auriez écrit de toute '
+          'façon. spacing est intégré, donc pas besoin de glisser des SizedBox '
+          'entre les enfants.',
     ),
   ),
   _collectionDemo(context),
@@ -1378,18 +1371,22 @@ Widget tokensSection(BuildContext context) => [
       fr: 'Tokens et catalogue',
     ),
     subtitle: L(
-      ko: '여백과 모서리를 한 곳에서, 컴포넌트 목록은 코드 생성 없이.',
+      ko:
+          '여백과 모서리 값을 한 곳에서 관리하고, 컴포넌트 목록을 코드 생성 없이 '
+          '만듭니다.',
       en:
-          'Spacing and radius from one place; a component inventory with no '
-          'codegen.',
-      ja: '余白と角丸を一か所で。コンポーネント一覧はコード生成なしで。',
-      zh: '间距和圆角集中在一处，组件清单不需要代码生成。',
+          'Keep spacing and radius values in one place, and build a component '
+          'inventory without codegen.',
+      ja:
+          '余白と角丸の値を一か所で管理し、コンポーネント一覧をコード生成なしで'
+          '作ります。',
+      zh: '把间距和圆角的取值集中管理，并在不生成代码的前提下建立组件清单。',
       es:
-          'Espaciado y radios desde un solo sitio; un inventario de '
-          'componentes sin generación de código.',
+          'Mantén los valores de espaciado y radio en un solo sitio y construye '
+          'un inventario de componentes sin generación de código.',
       fr:
-          'Espacements et rayons au même endroit ; un inventaire de '
-          'composants sans génération de code.',
+          'Gardez les valeurs d\'espacement et de rayon au même endroit, et '
+          'construisez un inventaire de composants sans génération de code.',
     ),
   ),
   const DocText(
