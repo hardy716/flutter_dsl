@@ -21,6 +21,9 @@ import 'window_size.dart';
 ///       };
 /// }
 /// ```
+///
+/// For a widget that keeps state, the override moves to the state object:
+/// see [ResponsiveStatefulWidget] and [ResponsiveState].
 abstract class ResponsiveStatelessWidget extends StatelessWidget {
   /// Creates a responsive widget.
   const ResponsiveStatelessWidget({super.key});
@@ -35,12 +38,46 @@ abstract class ResponsiveStatelessWidget extends StatelessWidget {
 
 /// A [StatefulWidget] whose [ResponsiveState] is handed the ambient
 /// [WindowSize]. See [ResponsiveStatelessWidget] for the breakpoint rule.
+///
+/// This half of the pair carries no build method of any kind: there is
+/// nothing to override here, and the widget looks like any other
+/// [StatefulWidget]. [buildResponsive] lives on [ResponsiveState] instead,
+/// because that is where a [StatefulWidget]'s `build` lives — see
+/// [ResponsiveState] for the whole shape.
 abstract class ResponsiveStatefulWidget extends StatefulWidget {
   /// Creates a responsive stateful widget.
   const ResponsiveStatefulWidget({super.key});
 }
 
-/// The [State] for a [ResponsiveStatefulWidget].
+/// The [State] for a [ResponsiveStatefulWidget], handed the ambient
+/// [WindowSize].
+///
+/// Extend this instead of [State], and override [buildResponsive] instead of
+/// `build`. Both halves are needed: a [ResponsiveStatefulWidget] whose state
+/// extends plain [State] gets no [WindowSize], and a [ResponsiveState] can
+/// only be the state of a [ResponsiveStatefulWidget] — the type parameter is
+/// bound to it.
+///
+/// ```dart
+/// class SalesChart extends ResponsiveStatefulWidget {
+///   const SalesChart({super.key});
+///
+///   @override
+///   State<SalesChart> createState() => _SalesChartState();
+/// }
+///
+/// class _SalesChartState extends ResponsiveState<SalesChart> {
+///   Range _range = Range.month;
+///
+///   @override
+///   Widget buildResponsive(BuildContext context, WindowSize size) =>
+///       size.atLeast(WindowSize.expanded)
+///           ? _WithLegend(range: _range, onChange: _select)
+///           : _Bare(range: _range, onChange: _select);
+///
+///   void _select(Range range) => setState(() => _range = range);
+/// }
+/// ```
 abstract class ResponsiveState<T extends ResponsiveStatefulWidget>
     extends State<T> {
   /// Builds with the resolved [size].

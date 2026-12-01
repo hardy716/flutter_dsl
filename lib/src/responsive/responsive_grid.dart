@@ -22,6 +22,33 @@ import 'responsive.dart';
 ///
 /// Needs a bounded width: the cells are [Expanded], which has nothing to
 /// divide inside a horizontal scroll view.
+///
+/// ### What a resize costs
+///
+/// The two constructors have different contracts. Both are measured in
+/// `test/responsive/responsive_grid_rebuild_test.dart`.
+///
+/// The per-class form reads the window size class and nothing else — never a
+/// width — so a resize that stays inside one class does not re-run its own
+/// `build` at all: **0** across 20 one-pixel resizes. That number is taken
+/// on the [Row] it constructs, not on a child's build count, because a child
+/// held at the same widget instance reads 0 however often the widget above
+/// it reran. Crossing into another class rebuilds the grid, and wakes only
+/// the children whose cell moved to a different [Row] — one of two, in that
+/// test.
+///
+/// [ResponsiveGrid.extent] re-runs its [LayoutBuilder] callback on every
+/// constraint change, because that callback is how it learns the new width.
+/// What it does not do is rebuild children: across 20 one-pixel resizes that
+/// leave the column count alone, **0** of four children rebuild. Crossing
+/// from two columns to three rebuilds **one** of the four, the one whose
+/// cell changed parent; each cell is keyed by the child's index in
+/// `children`, so a child that merely changes column inside a reused [Row]
+/// is recognised there and skipped.
+///
+/// Inside a [ConstraintScope] the per-class form resolves against the slot
+/// rather than the window. `.extent` does not read a scope at all — its
+/// constraints already are the slot.
 class ResponsiveGrid extends StatelessWidget {
   /// Creates a grid whose column count comes from the window size class.
   ///

@@ -15,10 +15,11 @@
 
 An **internal DSL for Flutter** that optimizes for everyday developer experience: responsive layout, design tokens, and styling chains in **one cohesive, codegen-free package** aligned to **Material 3 windowing**.
 
-- **One toolkit, not five.** Responsive branching, a Material 3 `WindowSize` enum, design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
+- **One toolkit, not five.** Responsive branching, a Material 3 `WindowSize` enum, two responsive layout widgets (`ResponsiveGrid` and `TwoPane`), design tokens (spacing/radius + theme text), and chainable styling — all from a single import, designed to work together.
 - **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedModel`. Nothing to generate, no pipeline to maintain.
 - **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
 - **Responsive reads are nearly free — with one `ResponsiveScope`.** Asking for the window class depends on the *class*, not the pixel width, so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero. Without a scope the helpers still work, falling back to `MediaQuery`, but that read depends on the width and rebuilds every frame — so wrap once at the root.
+- **Layout widgets with a measured rebuild contract, one each way.** `ResponsiveGrid` takes its column count from the window class, or from the narrowest an item may be with `.extent`; `TwoPane` runs two panes side by side from a class upward and stacks them below it. `TwoPane` and the per-class grid read the window size class and nothing else, so a resize inside one class does not rebuild them at all — 0 across 20 one-pixel resizes, counted on the `Row` they construct — and only the frame that changes the class rebuilds them; inside a `ConstraintScope` that class is the slot's. `.extent` works from its own constraints instead, so it has no class to cross and re-lays out on every pixel by design; what it holds at 0 across those 20 resizes is the children.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
 - **One call site per decision.** `.box(...)` sets padding, background, border, radius and shadow in one call instead of three chained wrappers, and `Responsive.value(...)` adds zero wrappers on hot paths. (`.box` is about the call site, not tree depth — see the note under Styling chains.)
 
@@ -122,6 +123,29 @@ class DashboardPage extends ResponsiveStatelessWidget {
 }
 ```
 
+When the widget needs state, the override moves with it: `ResponsiveStatefulWidget` has no `buildResponsive` of its own — the state does, by extending `ResponsiveState<T>` rather than `State<T>`.
+
+```dart
+class SalesChart extends ResponsiveStatefulWidget {
+  const SalesChart({super.key});
+
+  @override
+  State<SalesChart> createState() => _SalesChartState();
+}
+
+class _SalesChartState extends ResponsiveState<SalesChart> {
+  Range _range = Range.month;
+
+  @override
+  Widget buildResponsive(BuildContext context, WindowSize size) =>
+      size.atLeast(WindowSize.expanded)
+          ? _WithLegend(range: _range, onChange: _select)
+          : _Bare(range: _range, onChange: _select);
+
+  void _select(Range range) => setState(() => _range = range);
+}
+```
+
 Or chain transforms inline:
 
 ```dart
@@ -174,7 +198,8 @@ SizedBox(
 | `context.windowSize` | The resolved `WindowSize`. Depends on the **class**, so it does not rebuild until a threshold is crossed. Falls back to `MediaQuery` + Material 3 breakpoints when no scope is present, so it never crashes — but that fallback depends on the width and rebuilds every frame. Measured: 0 rebuilds over a 20-frame resize with a scope, 20 without. |
 | `context.windowWidth` | The resolved width in logical pixels. Depends on the width, so it rebuilds on every pixel — reach for it only when you genuinely need the number. |
 | `WindowSize.atLeast(min)` / `.atMost(max)` | Ranges over the five classes. |
-| `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` | Base classes; implement `buildResponsive(context, size)`. They resolve the class from the nearest scope. |
+| `ResponsiveStatelessWidget` | Base class for a stateless widget; override `buildResponsive(context, size)` on the widget itself. Resolves the class from the nearest scope. |
+| `ResponsiveStatefulWidget` + `ResponsiveState<T>` | The stateful pair, and it is a pair: the widget carries nothing but its constructor and `createState`, while the override is `ResponsiveState.buildResponsive(context, size)` — on a state that extends `ResponsiveState<YourWidget>` instead of `State<YourWidget>`. Both halves resolve the class from the nearest scope. |
 | `Responsive.value<T>(context, {compact, medium?, expanded?, large?, extraLarge?})` | Picks a value per class, cascading down to the nearest class you supplied. Adds no widget nodes. |
 | `Responsive.widget(context, {compact, medium?, …})` | The same, for widgets. Takes builders, so only the selected branch is ever constructed. |
 | `Responsive.bucket<T>(context, {compact, medium, expanded, large, extraLarge})` | Requires an answer for all five classes. |
@@ -322,6 +347,15 @@ DesignSystemCatalog.byCategory.forEach((category, entries) { … });
 // otherwise, and re-registering the same name + category replaces the entry.
 
 ```
+
+What those two getters hand you is a `DesignSystemEntry`, which is the type a gallery tile reads:
+
+| Member | What it is |
+|---|---|
+| `DesignSystemEntry({name, builder, category})` | Const, immutable. `register` constructs one for you, so you only build these yourself when you keep your own list alongside the global registry. |
+| `DesignSystemEntry.name` | The component name, as a `String` — `'PrimaryButton'` above. |
+| `DesignSystemEntry.category` | The grouping, `String?`. Null is what lands an entry under `'uncategorized'` in `byCategory`. |
+| `DesignSystemEntry.builder` | A `WidgetBuilder` that builds a preview of the component. Call it where the tile wants the widget; nothing in the catalog calls it for you. |
 
 ### Functional conditionals
 

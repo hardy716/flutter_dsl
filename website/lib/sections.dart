@@ -711,6 +711,63 @@ Widget _start(BuildContext context) => [
   const DocText(
     L(
       ko:
+          '상태가 있는 화면은 같은 일을 둘로 나눕니다. ResponsiveStatefulWidget 에는 '
+          '생성자와 createState 만 있고, buildResponsive 는 State<T> 대신 '
+          'ResponsiveState<T> 를 상속한 state 쪽에 둡니다. 두 짝이 함께여야 '
+          '클래스가 전달됩니다.',
+      en:
+          'A screen that keeps state splits the same job in two. '
+          'ResponsiveStatefulWidget carries the constructor and createState; '
+          'buildResponsive lives on the state, which extends '
+          'ResponsiveState<T> instead of State<T>. The class arrives once both '
+          'halves are in place.',
+      ja:
+          '状態を持つ画面は同じ役割を二つに分けます。ResponsiveStatefulWidget には'
+          'コンストラクタと createState だけがあり、buildResponsive は State<T> '
+          'ではなく ResponsiveState<T> を継承した state 側に置きます。二つが'
+          'そろって初めてクラスが渡ります。',
+      zh:
+          '有状态的页面把同一件事分成两半。ResponsiveStatefulWidget 只有构造函数和 '
+          'createState，buildResponsive 放在继承 ResponsiveState<T>（而不是 '
+          'State<T>）的 state 上。两半都到位，类别才会传进来。',
+      es:
+          'Una pantalla con estado reparte el mismo trabajo en dos. '
+          'ResponsiveStatefulWidget lleva el constructor y createState; '
+          'buildResponsive vive en el state, que extiende ResponsiveState<T> en '
+          'lugar de State<T>. La clase llega cuando están las dos mitades.',
+      fr:
+          'Un écran avec état répartit le même travail en deux. '
+          'ResponsiveStatefulWidget porte le constructeur et createState ; '
+          'buildResponsive vit sur le state, qui étend ResponsiveState<T> au '
+          'lieu de State<T>. La classe arrive une fois les deux moitiés en '
+          'place.',
+    ),
+  ),
+  const CodeBlock(
+    L.same(
+      'class SalesChart extends ResponsiveStatefulWidget {\n'
+      '  const SalesChart({super.key});\n'
+      '\n'
+      '  @override\n'
+      '  State<SalesChart> createState() => _SalesChartState();\n'
+      '}\n'
+      '\n'
+      'class _SalesChartState extends ResponsiveState<SalesChart> {\n'
+      '  Range _range = Range.month;\n'
+      '\n'
+      '  @override\n'
+      '  Widget buildResponsive(BuildContext context, WindowSize size) =>\n'
+      '      size.atLeast(WindowSize.expanded)\n'
+      '          ? _WithLegend(range: _range, onChange: _select)\n'
+      '          : _Bare(range: _range, onChange: _select);\n'
+      '\n'
+      '  void _select(Range range) => setState(() => _range = range);\n'
+      '}',
+    ),
+  ),
+  const DocText(
+    L(
+      ko:
           '반응형 위젯과 @ResponsiveView에는 breakpoints 파라미터가 없습니다. '
           '1.x에는 있었고, 2.0에서 뺐습니다. 같은 임계값을 두 군데서 정할 수 '
           '있으면 화면마다 기준이 달라지고, 레이아웃이 서로 어긋납니다. 창 '
