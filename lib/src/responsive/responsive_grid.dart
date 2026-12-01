@@ -94,21 +94,58 @@ class ResponsiveGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
     final gap = runSpacing ?? spacing;
-    final columns = Responsive.value<int>(
-      context,
-      compact: compact!,
-      medium: medium,
-      expanded: expanded,
-      large: large,
-      extraLarge: extraLarge,
-    );
+
+    final extent = minItemWidth;
+    if (extent != null) {
+      // The children are built by the caller, above this callback, and passed
+      // through as the same instances. A resize re-runs the arrangement —
+      // that is what LayoutBuilder is — but rebuilds no child. Constructing
+      // them in here instead is the mistake ConstraintScope shipped with: it
+      // handed Element.updateChild a new instance on every constraint change
+      // and force-rebuilt the subtree, 20 rebuilds across 20 within-class
+      // resizes.
+      return LayoutBuilder(
+        builder: (context, constraints) => _GridRows(
+          columns: _columnsForWidth(constraints.maxWidth, extent, spacing),
+          spacing: spacing,
+          runSpacing: gap,
+          children: children,
+        ),
+      );
+    }
+
     return _GridRows(
-      columns: columns,
+      columns: Responsive.value<int>(
+        context,
+        compact: compact!,
+        medium: medium,
+        expanded: expanded,
+        large: large,
+        extraLarge: extraLarge,
+      ),
       spacing: spacing,
       runSpacing: gap,
       children: children,
     );
   }
+}
+
+/// How many columns of at least [minItemWidth] fit in [width], with [spacing]
+/// between them. Never fewer than one.
+///
+/// A non-finite width yields one column, matching the safety net in
+/// `WindowSizeBreakpoints.resolve`: no layout can divide an unbounded space,
+/// and one column is the answer that renders rather than throws.
+///
+/// Private on purpose. An earlier draft marked it `@visibleForTesting` and
+/// exported it, which does not keep it out of the published API — verified
+/// against the generated `index.json`, where it appeared as a public
+/// top-level function. The boundaries it encodes are tested through the
+/// widget instead.
+int _columnsForWidth(double width, double minItemWidth, double spacing) {
+  if (!width.isFinite || width <= 0) return 1;
+  final fit = ((width + spacing) / (minItemWidth + spacing)).floor();
+  return fit < 1 ? 1 : fit;
 }
 
 /// Splits [children] into rows of [columns] equal-width cells.

@@ -246,4 +246,96 @@ void main() {
     );
     expect(tester.getSize(find.byKey(const ValueKey('a'))).width, 600);
   });
+
+  group('.extent', () {
+    testWidgets('fits as many columns as the width allows', (tester) async {
+      // 280 minimum, 20 spacing. 600 wide fits two (280+20+280 = 580);
+      // 900 fits three (280*3 + 20*2 = 880); 200 fits one, never zero.
+      for (final (slot, expectedRows) in <(double, int)>[
+        (200, 6), // 1 column
+        (600, 3), // 2 columns
+        (900, 2), // 3 columns
+      ]) {
+        await _pumpAt(
+          tester,
+          1400,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: slot,
+              child: const ResponsiveGrid.extent(
+                minItemWidth: 280,
+                spacing: 20,
+                children: [
+                  SizedBox(height: 10),
+                  SizedBox(height: 10),
+                  SizedBox(height: 10),
+                  SizedBox(height: 10),
+                  SizedBox(height: 10),
+                  SizedBox(height: 10),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(_rowCount(tester), expectedRows, reason: '${slot}dp slot');
+      }
+    });
+
+    testWidgets('ignores the window and follows its own slot', (tester) async {
+      // A wide window, a narrow slot. A per-class grid would read the window
+      // unless wrapped in a ConstraintScope; .extent never does.
+      await _pumpAt(
+        tester,
+        1600,
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            child: ResponsiveGrid.extent(
+              minItemWidth: 280,
+              children: [SizedBox(height: 10), SizedBox(height: 10)],
+            ),
+          ),
+        ),
+      );
+      expect(_rowCount(tester), 2, reason: 'one column in a 300dp slot');
+    });
+
+    testWidgets('the gaps between columns are counted, not the one after', (
+      tester,
+    ) async {
+      // Two 280 columns and one 20 gap need exactly 580. Measured through
+      // the widget rather than a public helper: cells per row is
+      // Expanded count divided by Row count.
+      int columnsNow() =>
+          tester.widgetList<Expanded>(find.byType(Expanded)).length ~/
+          _rowCount(tester);
+
+      for (final (slot, expected) in <(double, int)>[
+        (200, 1), // narrower than one item, never zero
+        (579, 1),
+        (580, 2),
+        (879, 2),
+        (880, 3),
+      ]) {
+        await _pumpAt(
+          tester,
+          1000,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: slot,
+              child: const ResponsiveGrid.extent(
+                minItemWidth: 280,
+                spacing: 20,
+                children: [SizedBox(height: 1), SizedBox(height: 1)],
+              ),
+            ),
+          ),
+        );
+        expect(columnsNow(), expected, reason: '${slot}dp');
+      }
+    });
+  });
 }
