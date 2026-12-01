@@ -246,6 +246,13 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
         ],
       ),
       body: Row(
+        // Row 의 기본 crossAxisAlignment 는 center 입니다. Expanded 는 가로축만
+        // 맡으므로, 이게 빠져 있으면 세로로는 느슨한 제약이 내려가 스크롤 뷰가
+        // 자기 내용 높이만큼 줄어든 뒤 가운데에 놓입니다. 긴 섹션은 뷰포트를
+        // 다 채워 위에서 시작하고 짧은 섹션은 떠 있게 되어, 페이지를 옮길
+        // 때마다 글의 시작 높이가 달라졌습니다. 실측: 900dp 높이에서 sizing
+        // 섹션의 스크롤 뷰가 top=137 h=682, install 은 top=56 h=844.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // `visibleFrom` would also work here, but the sidebar must not be
           // built at all on narrow windows — it lives in the drawer instead.

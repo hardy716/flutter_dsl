@@ -433,6 +433,43 @@ void main() {
     expect(wide.width, narrow.width, reason: '본문 폭은 820 에서 고정입니다');
   });
 
+  testWidgets('섹션을 옮겨도 본문이 같은 높이에서 시작한다', (tester) async {
+    // Row 의 crossAxisAlignment 기본값이 center 라, 세로로 느슨한 제약을 받은
+    // 스크롤 뷰가 내용 높이만큼 줄어든 뒤 가운데에 놓였습니다. 긴 섹션은
+    // 뷰포트를 채워 위에서 시작하고 짧은 섹션은 떠서, 페이지를 옮길 때마다
+    // 글의 시작 높이가 달라졌습니다. 실측: 900dp 높이에서 sizing 은 top=137,
+    // install 은 top=56.
+    //
+    // 뷰포트가 항상 꽉 차는지도 함께 봅니다. 시작 높이만 보면, 스크롤 뷰가
+    // 짧아진 채 위에 붙기만 해도 통과해 버립니다.
+    await _pump(tester, 1400);
+    final body = tester.getRect(find.byType(Scaffold)).height - kToolbarHeight;
+
+    double? firstTop;
+    for (final section in docGroups.first.sections.followedBy([
+      docSections.firstWhere((s) => s.id == 'sizing'), // 가장 짧은 섹션
+      docSections.firstWhere((s) => s.id == 'perf'), // 가장 긴 섹션
+    ])) {
+      final group = groupOf(section);
+      if (tester.getSize(find.byKey(ValueKey('nav-body-${group.id}'))).height ==
+          0) {
+        await tester.tap(find.text(group.label.ko).first);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(section.label.ko).first);
+      await tester.pumpAndSettle();
+
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      firstTop ??= viewport.top;
+      expect(viewport.top, firstTop, reason: '${section.id} 의 시작 높이');
+      expect(
+        viewport.height,
+        moreOrLessEquals(body, epsilon: 1),
+        reason: '${section.id} 에서 스크롤 뷰가 본문 영역을 다 채우지 않습니다',
+      );
+    }
+  });
+
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
     for (final (width, cls) in _widths) {
       await _pump(tester, width);
