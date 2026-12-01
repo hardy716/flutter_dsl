@@ -33,7 +33,7 @@ class ResponsiveGrid extends StatelessWidget {
     int? extraLarge,
     double spacing = 0,
     double? runSpacing,
-    required List<Widget> children,
+    required this._children,
   }) : _compact = compact,
        _medium = medium,
        _expanded = expanded,
@@ -42,12 +42,6 @@ class ResponsiveGrid extends StatelessWidget {
        _minItemWidth = null,
        _spacing = spacing,
        _runSpacing = runSpacing,
-       // The lint's fix would rename the public `children:` parameter to
-       // `_children:`, which cannot be called by name from outside this
-       // library — the whole reason the field is private in the first
-       // place. See the comment above the field block.
-       // ignore: prefer_initializing_formals
-       _children = children,
        assert(compact >= 1, 'compact must be at least one column.'),
        assert(
          medium == null || medium >= 1,
@@ -82,7 +76,7 @@ class ResponsiveGrid extends StatelessWidget {
     required double minItemWidth,
     double spacing = 0,
     double? runSpacing,
-    required List<Widget> children,
+    required this._children,
   }) : _compact = null,
        _medium = null,
        _expanded = null,
@@ -91,12 +85,6 @@ class ResponsiveGrid extends StatelessWidget {
        _minItemWidth = minItemWidth,
        _spacing = spacing,
        _runSpacing = runSpacing,
-       // The lint's fix would rename the public `children:` parameter to
-       // `_children:`, which cannot be called by name from outside this
-       // library — the whole reason the field is private in the first
-       // place. See the comment above the field block.
-       // ignore: prefer_initializing_formals
-       _children = children,
        assert(
          minItemWidth > 0 && minItemWidth < double.infinity,
          'minItemWidth must be finite and greater than zero.',
@@ -159,13 +147,13 @@ class ResponsiveGrid extends StatelessWidget {
 
     final extent = _minItemWidth;
     if (extent != null) {
-      // The children are built by the caller, above this callback, and passed
-      // through as the same instances. A resize re-runs the arrangement —
-      // that is what LayoutBuilder is — but rebuilds no child. Constructing
-      // them in here instead is the mistake ConstraintScope shipped with: it
-      // handed Element.updateChild a new instance on every constraint change
-      // and force-rebuilt the subtree, 20 rebuilds across 20 within-class
-      // resizes.
+      // `_children` was built by the caller, above this widget entirely,
+      // before this build() ever ran — there is no callback here that could
+      // reconstruct a child the way ConstraintScope's builder once did. What
+      // this callback decides, on every constraint change, is only how many
+      // columns to split the same `_children` list into; a resize re-runs
+      // that arrangement but passes the same child instances through every
+      // time, so no child rebuilds.
       return LayoutBuilder(
         builder: (context, constraints) =>
             gridRows(_columnsForWidth(constraints.maxWidth, extent, _spacing)),
@@ -250,18 +238,32 @@ class _GridRows extends StatelessWidget {
             for (var column = 0; column < safeColumns; column++) ...<Widget>[
               if (column > 0 && spacing > 0) SizedBox(width: spacing),
               if (start + column < end)
-                // Keyed by the item's own index in `children`, not by its
-                // position in this row: column counts change, which row an
-                // item lands in changes with them, but the item itself does
-                // not. Reconciliation without a key matches by position in
-                // the immediately enclosing Row's child list, not by parent
-                // identity — so when a resize moves two items into the same
-                // Row one slides into the other's old slot and is rebuilt as
-                // if it had become that other item, even though its own
-                // widget instance never changed. The key fixes that for any
-                // item whose Row is reused across the resize; one whose Row
-                // itself is newly mounted still builds once, same as any
-                // other widget appearing for the first time in a tree.
+                // Keyed by the item's index in `children` at this build,
+                // not by its position in this row: column counts change,
+                // which row an item lands in changes with them, but the item
+                // itself does not. Reconciliation without a key matches by
+                // position in the immediately enclosing Row's child list,
+                // not by parent identity — so when a resize moves two items
+                // into the same Row, one slides into the other's old slot
+                // and is rebuilt as if it had become that other item, even
+                // though its own widget instance never changed. The key
+                // fixes that for any item whose Row is reused across the
+                // resize; one whose Row itself is newly mounted still builds
+                // once, same as any other widget appearing for the first
+                // time in a tree.
+                //
+                // This key tracks a *slot*, not the item's own identity — it
+                // is the item's index, not a key the item itself carries. A
+                // resize never changes which index an item sits at, so that
+                // is exactly what a resize needs. Reordering `children`
+                // between builds does change it, and in that case this key
+                // buys nothing beyond what no key would: measured by
+                // reordering three keyed children, the two whose position
+                // changed are remounted with fresh `State`, identically with
+                // or without this key. A caller who reorders and wants
+                // `Column`-like `State` preservation across that reorder
+                // needs to give each item its own key; this one does not
+                // infer one from the item, so it cannot provide that.
                 Expanded(
                   key: ValueKey(start + column),
                   child: children[start + column],

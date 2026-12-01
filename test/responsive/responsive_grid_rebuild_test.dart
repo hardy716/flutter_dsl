@@ -1,17 +1,24 @@
-// What a resize costs inside a ResponsiveGrid.
+// What a resize costs inside a ResponsiveGrid. The two constructors have
+// different contracts, pinned by the two tests below:
 //
-// `.extent` reads its own constraints, which is where 2.0 already got burned:
-// ConstraintScope built its child inside the LayoutBuilder callback, handed
-// Element.updateChild a new instance on every constraint change and
-// force-rebuilt the subtree — 20 rebuilds across 20 within-class resizes,
-// identical whether the subtree read anything at all.
+// `.extent` reads its own constraints through a `LayoutBuilder`, which it
+// cannot avoid re-running on every constraint change — that callback is how
+// it learns the new width at all. What it must avoid, and what actually
+// costs anything, is rebuilding the children: that is where 2.0 already got
+// burned, when ConstraintScope built its child inside the LayoutBuilder
+// callback, handed Element.updateChild a new instance on every constraint
+// change and force-rebuilt the subtree — 20 rebuilds across 20 within-class
+// resizes, identical whether the subtree read anything at all.
 //
-// The grid cannot avoid re-running its own layout callback. What it must
-// avoid, and what actually costs anything, is rebuilding the children.
+// The per-class constructor has no `LayoutBuilder` and depends only on
+// `context.windowSize`, so it must not re-run its own `build` at all while
+// the class holds — not "rebuild cheaply", but not rebuild. It is only
+// expected to rerun when the class actually changes.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'grid_probe.dart';
 import 'rebuild_harness.dart';
 
 /// A child that reports every build.
@@ -27,7 +34,8 @@ class _Counted extends StatelessWidget {
   }
 }
 
-/// The first `Row` built anywhere inside [grid].
+/// The first `Row` built anywhere inside the one `ResponsiveGrid` in the
+/// tree.
 ///
 /// A leaf child's build count is not trusted alone anywhere in this file:
 /// a child matched by position and held at the same widget instance skips
@@ -44,9 +52,8 @@ class _Counted extends StatelessWidget {
 /// whether or not any child beneath it ends up rebuilding too. That makes
 /// it a faithful witness of the thing the leaf count cannot see: whether
 /// the grid itself reran.
-Row _firstRowOf(WidgetTester tester, Finder grid) => tester.widget<Row>(
-  find.descendant(of: grid, matching: find.byType(Row)).first,
-);
+Row _firstRowOf(WidgetTester tester) =>
+    tester.widget<Row>(insideGrid(Row).first);
 
 void main() {
   testWidgets('.extent rebuilds no child while the column count holds', (
@@ -95,16 +102,17 @@ void main() {
     // Crossing into three columns. Assert on the column count, not the row
     // count: four items are two rows at both two and three columns, so a
     // row-count assertion would pass without the crossing ever happening.
-    int columnsNow() =>
-        tester.widgetList<Expanded>(find.byType(Expanded)).length ~/
-        tester.widgetList<Row>(find.byType(Row)).length;
-    final columnsBefore = columnsNow();
+    final columnsBefore = columnsNow(tester);
     final beforeCrossing = builds;
 
     key.currentState!.setWidth(900);
     await tester.pump();
 
-    expect(columnsNow(), greaterThan(columnsBefore), reason: 'it must cross');
+    expect(
+      columnsNow(tester),
+      greaterThan(columnsBefore),
+      reason: 'it must cross',
+    );
     // Measured per child: {a: 0, b: 0, c: 1, d: 0}. `a` and `b` keep their
     // position in row 0 and are untouched. `c` moves from row 1 to row 0 —
     // a different `Row` element entirely — so it is mounted fresh there,
@@ -148,8 +156,6 @@ void main() {
         _Counted(() => builds++),
       ];
 
-      final grid = find.byType(ResponsiveGrid);
-
       await tester.pumpWidget(
         SlotHarness(
           key: key,
@@ -161,14 +167,14 @@ void main() {
         ),
       );
       final base = builds;
-      final rowBeforeResizing = _firstRowOf(tester, grid);
+      final rowBeforeResizing = _firstRowOf(tester);
 
       for (var i = 1; i <= 20; i++) {
         key.currentState!.setWidth(400 + i.toDouble());
         await tester.pump();
       }
       expect(
-        identical(_firstRowOf(tester, grid), rowBeforeResizing),
+        identical(_firstRowOf(tester), rowBeforeResizing),
         isTrue,
         reason:
             'still compact, so the grid must not have rebuilt at all — '
@@ -178,13 +184,13 @@ void main() {
       );
       expect(builds - base, 0, reason: 'and so no child rebuilt either');
 
-      final rowBeforeCrossing = _firstRowOf(tester, grid);
+      final rowBeforeCrossing = _firstRowOf(tester);
       final beforeCrossing = builds;
       key.currentState!.setWidth(700); // medium starts at 600dp.
       await tester.pump();
 
       expect(
-        identical(_firstRowOf(tester, grid), rowBeforeCrossing),
+        identical(_firstRowOf(tester), rowBeforeCrossing),
         isFalse,
         reason: 'crossing into medium must rebuild the grid',
       );

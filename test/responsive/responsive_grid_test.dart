@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'grid_probe.dart';
+
 /// Pumps [child] with the **view** resized to [width], inside a scope.
 ///
 /// Resizing the view rather than only overriding `MediaQuery` is the whole
@@ -35,20 +37,6 @@ Widget _looseWidth(double width, Widget child) => Align(
   child: SizedBox(width: width, child: child),
 );
 
-/// How many `Row`s the grid produced — one per run of items.
-///
-/// Scoped to descendants of [ResponsiveGrid], not every `Row` in the tree:
-/// an unscoped `find.byType(Row)` would silently miscount the moment any
-/// fixture here grows a `Row` of its own.
-int _rowCount(WidgetTester tester) => tester
-    .widgetList<Row>(
-      find.descendant(
-        of: find.byType(ResponsiveGrid),
-        matching: find.byType(Row),
-      ),
-    )
-    .length;
-
 void main() {
   const items = [
     SizedBox(key: ValueKey('a')),
@@ -70,7 +58,7 @@ void main() {
         width,
         const ResponsiveGrid(compact: 1, medium: 2, large: 4, children: items),
       );
-      expect(_rowCount(tester), expectedRows, reason: '${width}dp');
+      expect(rowCount(tester), expectedRows, reason: '${width}dp');
     }
   });
 
@@ -93,7 +81,7 @@ void main() {
         ),
       ),
     );
-    expect(_rowCount(tester), 2);
+    expect(rowCount(tester), 2);
     expect(
       tester.getSize(find.byKey(const ValueKey('c'))).width,
       tester.getSize(find.byKey(const ValueKey('a'))).width,
@@ -163,7 +151,7 @@ void main() {
         child: ResponsiveGrid(compact: 2, children: <Widget>[]),
       ),
     );
-    expect(find.byType(Row), findsNothing);
+    expect(insideGrid(Row), findsNothing);
     expect(tester.getSize(find.byType(ResponsiveGrid)), Size.zero);
   });
 
@@ -182,7 +170,7 @@ void main() {
         ),
       ),
     );
-    expect(tester.getSize(find.byType(Row)).height, 50);
+    expect(tester.getSize(insideGrid(Row)).height, 50);
     // crossAxisAlignment.start, so the short one sits at the top rather than
     // being centred against the tall one.
     expect(
@@ -199,23 +187,20 @@ void main() {
     await _pumpAt(
       tester,
       1600,
-      Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 300,
-          child: ConstraintScope(
-            builder: (_) => const ResponsiveGrid(
-              compact: 1,
-              medium: 2,
-              large: 4,
-              children: [SizedBox(height: 10), SizedBox(height: 10)],
-            ),
+      _looseWidth(
+        300,
+        ConstraintScope(
+          builder: (_) => const ResponsiveGrid(
+            compact: 1,
+            medium: 2,
+            large: 4,
+            children: [SizedBox(height: 10), SizedBox(height: 10)],
           ),
         ),
       ),
     );
     expect(
-      _rowCount(tester),
+      rowCount(tester),
       2,
       reason: '300dp is compact, so one column and two rows',
     );
@@ -248,26 +233,23 @@ void main() {
         await _pumpAt(
           tester,
           1400,
-          Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: slot,
-              child: const ResponsiveGrid.extent(
-                minItemWidth: 280,
-                spacing: 20,
-                children: [
-                  SizedBox(height: 10),
-                  SizedBox(height: 10),
-                  SizedBox(height: 10),
-                  SizedBox(height: 10),
-                  SizedBox(height: 10),
-                  SizedBox(height: 10),
-                ],
-              ),
+          _looseWidth(
+            slot,
+            const ResponsiveGrid.extent(
+              minItemWidth: 280,
+              spacing: 20,
+              children: [
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+              ],
             ),
           ),
         );
-        expect(_rowCount(tester), expectedRows, reason: '${slot}dp slot');
+        expect(rowCount(tester), expectedRows, reason: '${slot}dp slot');
       }
     });
 
@@ -277,30 +259,21 @@ void main() {
       await _pumpAt(
         tester,
         1600,
-        const Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 300,
-            child: ResponsiveGrid.extent(
-              minItemWidth: 280,
-              children: [SizedBox(height: 10), SizedBox(height: 10)],
-            ),
+        _looseWidth(
+          300,
+          const ResponsiveGrid.extent(
+            minItemWidth: 280,
+            children: [SizedBox(height: 10), SizedBox(height: 10)],
           ),
         ),
       );
-      expect(_rowCount(tester), 2, reason: 'one column in a 300dp slot');
+      expect(rowCount(tester), 2, reason: 'one column in a 300dp slot');
     });
 
     testWidgets('the gaps between columns are counted, not the one after', (
       tester,
     ) async {
-      // Two 280 columns and one 20 gap need exactly 580. Measured through
-      // the widget rather than a public helper: cells per row is
-      // Expanded count divided by Row count.
-      int columnsNow() =>
-          tester.widgetList<Expanded>(find.byType(Expanded)).length ~/
-          _rowCount(tester);
-
+      // Two 280 columns and one 20 gap need exactly 580.
       for (final (slot, expected) in <(double, int)>[
         (200, 1), // narrower than one item, never zero
         (579, 1),
@@ -311,19 +284,16 @@ void main() {
         await _pumpAt(
           tester,
           1000,
-          Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: slot,
-              child: const ResponsiveGrid.extent(
-                minItemWidth: 280,
-                spacing: 20,
-                children: [SizedBox(height: 1), SizedBox(height: 1)],
-              ),
+          _looseWidth(
+            slot,
+            const ResponsiveGrid.extent(
+              minItemWidth: 280,
+              spacing: 20,
+              children: [SizedBox(height: 1), SizedBox(height: 1)],
             ),
           ),
         );
-        expect(columnsNow(), expected, reason: '${slot}dp');
+        expect(columnsNow(tester), expected, reason: '${slot}dp');
       }
     });
   });
