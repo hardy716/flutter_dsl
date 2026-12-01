@@ -1,4 +1,10 @@
-// Pins the node counts the README and `.box`'s own doc quote.
+// Pins every node-cost number the README quotes.
+//
+// The README makes two blanket claims — "each styling/transform wrapper adds
+// one widget node" and "text styling and conditionals do not add nodes" — and
+// blanket claims are how `.box` came to be documented as the opposite of what
+// it is. Each member is measured here rather than assumed, and `onTap` turned
+// out to cost four.
 //
 // Both used to claim `.box` collapsed a three-wrapper chain into "1 node,
 // same result". It is the opposite: `Container` is itself a widget that
@@ -162,5 +168,141 @@ void main() {
       (0, 0),
       reason: 'the Trade-offs section claims these merge in place',
     );
+  });
+
+  group('every wrapper costs what the README says it costs', () {
+    // Measured by swapping one widget for another with the same children, so
+    // the number is the wrapper's own cost and not the cost of whatever the
+    // caller asked the wrapper to add. Getting that wrong first time made
+    // `onTrue` look like it cost a node when the node was the `Center` the
+    // test itself passed in.
+    Future<(int, int)> count(WidgetTester tester, Widget w) async {
+      await tester.pumpWidget(
+        Directionality(textDirection: TextDirection.ltr, child: w),
+      );
+      return (tester.allWidgets.length, tester.allRenderObjects.length);
+    }
+
+    Future<void> expectCost(
+      WidgetTester tester,
+      Widget before,
+      Widget after,
+      int nodes, {
+      String? reason,
+    }) async {
+      final (bw, br) = await count(tester, before);
+      final (aw, ar) = await count(tester, after);
+      expect((aw - bw, ar - br), (nodes, nodes), reason: reason);
+    }
+
+    const t = Text('x');
+
+    testWidgets('one node each: padding, layout and sizing wrappers', (
+      tester,
+    ) async {
+      for (final (label, wrapped) in <(String, Widget)>[
+        ('paddingAll', t.paddingAll(8)),
+        ('paddingSymmetric', t.paddingSymmetric(horizontal: 8, vertical: 4)),
+        ('paddingOnly', t.paddingOnly(top: 8)),
+        ('center', t.center()),
+        ('align', t.align(Alignment.topLeft)),
+        ('rounded', t.rounded(8)),
+        ('backgroundColor', t.backgroundColor(_surface)),
+        ('width', t.width(100)),
+        ('height', t.height(40)),
+        ('size', t.size(100, 40)),
+        ('square', t.square(40)),
+        ('constrained', t.constrained(maxWidth: 200)),
+        ('aspectRatio', t.aspectRatio(2)),
+      ]) {
+        await expectCost(tester, t, wrapped, 1, reason: label);
+      }
+    });
+
+    testWidgets('onTap costs four, not one', (tester) async {
+      // GestureDetector > RawGestureDetector > _GestureSemantics > Listener.
+      // The README's blanket "one node" line excluded this one only after it
+      // was measured.
+      await expectCost(tester, t, t.onTap(() {}), 4);
+    });
+
+    testWidgets('text styling merges in place', (tester) async {
+      for (final styled in <Widget>[
+        t.fontSize(20),
+        t.fontWeight(FontWeight.bold),
+        t.textColor(_surface),
+        t.letterSpacing(1),
+        t.lineHeight(1.5),
+        t.italic(),
+        t.underline(),
+      ]) {
+        await expectCost(tester, t, styled, 0);
+      }
+    });
+
+    testWidgets('the conditionals add nothing of their own', (tester) async {
+      // Compared against the transform's own output, so the Center below is
+      // charged to the caller rather than to the extension.
+      await expectCost(
+        tester,
+        const Center(child: t),
+        t.onTrue(true, (w) => Center(child: w)),
+        0,
+      );
+      await expectCost(
+        tester,
+        const Center(child: t),
+        t.when({true: (w) => Center(child: w)}),
+        0,
+      );
+      await expectCost(tester, t, t.visible(true), 0);
+      // `Responsive.value` is a plain switch over values already built.
+      await expectCost(
+        tester,
+        Builder(builder: (_) => t),
+        Builder(
+          builder: (context) => Text(
+            'x',
+            style: TextStyle(
+              fontSize: Responsive.value<double>(
+                context,
+                compact: 10,
+                expanded: 20,
+              ),
+            ),
+          ),
+        ),
+        0,
+      );
+    });
+
+    testWidgets('row and column replace the Row or Column you would write', (
+      tester,
+    ) async {
+      const two = [Text('x'), Text('y')];
+      await expectCost(
+        tester,
+        const Column(children: two),
+        two.row(spacing: 8),
+        0,
+      );
+      await expectCost(
+        tester,
+        const Row(children: two),
+        two.column(spacing: 8),
+        0,
+      );
+    });
+
+    testWidgets('Spacing costs two', (tester) async {
+      // The widget plus the SizedBox it builds. A bare SizedBox is one; the
+      // trade is a named, factory-constructible gap.
+      await expectCost(
+        tester,
+        const Row(children: [t]),
+        const Row(children: [t, Spacing(w: 8)]),
+        2,
+      );
+    });
   });
 }
