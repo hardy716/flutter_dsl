@@ -1,16 +1,50 @@
 {
   "hosting": {
     "public": "website/build/web",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "headers": [
       {
-        "source": "/api/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+        "comment": "확장자 없는 루트 경로. Firebase 기본값은 HTML 에 max-age=3600 이라, 아래 패턴(확장자 기준)에 걸리지 않는 '/' 만 한 시간 묵을 수 있었습니다.",
+        "source": "/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
+        ]
       },
       {
-        "source": "/**/*.@(css|js|woff2|png|svg)",
+        "comment": "Flutter 웹 산출물은 파일명에 콘텐츠 해시가 없습니다 — main.dart.js 는 배포할 때마다 내용만 바뀌고 이름은 그대로입니다. 여기에 긴 max-age 를 주면 배포해도 방문자는 옛 번들을 계속 봅니다(실제로 그랬습니다). ETag 가 있으므로 매 요청 재검증은 변경이 없을 때 304 로 끝납니다.",
+        "source": "/**/*.@(html|js|json)",
         "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=604800" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
+        ]
+      },
+      {
+        "comment": "폰트·이미지·wasm 은 내용이 바뀌면 보통 이름도 바뀌거나 SDK 버전 경로 아래 있어서 오래 캐시해도 안전합니다.",
+        "source": "/**/*.@(woff|woff2|ttf|otf|png|jpg|jpeg|gif|svg|ico|wasm|bin|symbols)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
+        "comment": "dart doc 산출물은 패키지를 다시 문서화할 때만 바뀝니다.",
+        "source": "/api/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
         ]
       }
     ],
