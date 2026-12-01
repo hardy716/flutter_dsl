@@ -12,6 +12,14 @@ import 'window_size.dart';
 /// Each of these inserts one `Builder`, which is what lets them take no
 /// `BuildContext` argument. That builder depends on the class only, so it
 /// rebuilds when the class changes and not on every pixel of a resize.
+///
+/// There is deliberately no `hiddenUpTo`. [visibleFrom] and [visibleUpTo]
+/// already cover both directions, and [hiddenFrom] is sugar for
+/// `visibleUpTo(theClassBelow)` — kept because "hidden from `large` up" is
+/// how the requirement is usually phrased. A fourth spelling of the same
+/// range would grow the surface without adding reach. [onAtLeast] and
+/// [onAtMost] are a different case: before `onAtMost` existed, "transform at
+/// this class and narrower" had no one-call form at all.
 extension ResponsiveVisibility on Widget {
   /// Shows this widget when the class is [min] or wider, and nothing
   /// otherwise.
