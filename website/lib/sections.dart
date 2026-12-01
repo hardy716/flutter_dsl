@@ -39,7 +39,7 @@ class DocGroup {
   final List<DocSection> sections;
 }
 
-/// 열다섯 섹션을 여섯 그룹으로.
+/// 열여섯 섹션을 여섯 그룹으로.
 final docGroups = <DocGroup>[
   DocGroup(
     id: 'start',
@@ -126,6 +126,20 @@ final docGroups = <DocGroup>[
         id: 'constraint',
         label: const L.same('ConstraintScope'),
         build: _constraint,
+      ),
+      DocSection(
+        // 'layout'은 스타일링 그룹의 섹션이 이미 쓰고 있습니다. id는 펼침
+        // 상태를 기억하는 키라 그룹을 넘어 유일해야 합니다.
+        id: 'grid',
+        label: const L(
+          ko: '그리드와 패널',
+          en: 'Grid & panes',
+          ja: 'グリッドとペイン',
+          zh: '网格与分栏',
+          es: 'Rejilla y paneles',
+          fr: 'Grille et volets',
+        ),
+        build: _gridPanes,
       ),
       DocSection(
         id: 'perf',
@@ -2111,6 +2125,369 @@ Widget _slotCard(BuildContext context) =>
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           radius: 10,
         );
+
+// -------------------------------------------------------------- grid/panes
+
+Widget _gridPanes(BuildContext context) => [
+  const DocHeading(
+    L(
+      ko: '그리드와 패널',
+      en: 'Grid & panes',
+      ja: 'グリッドとペイン',
+      zh: '网格与分栏',
+      es: 'Rejilla y paneles',
+      fr: 'Grille et volets',
+    ),
+    subtitle: L(
+      ko:
+          '주어진 폭에 따라 열 수가 바뀌는 그리드와, 자리가 좁으면 세로로 쌓이는 '
+          '두 패널.',
+      en:
+          'A grid whose column count follows the space, and two panes that '
+          'stack when there is no room for both.',
+      ja:
+          '与えられた幅に応じて列数が変わるグリッドと、狭くなると縦に積まれる'
+          '二つのペイン。',
+      zh: '列数跟着可用空间变化的网格，以及空间不够时改为上下堆叠的双栏。',
+      es:
+          'Una rejilla cuyo número de columnas sigue al espacio, y dos paneles '
+          'que se apilan cuando no caben.',
+      fr:
+          'Une grille dont le nombre de colonnes suit l\'espace, et deux '
+          'volets qui s\'empilent quand ils ne tiennent plus côte à côte.',
+    ),
+  ),
+  const DocText(
+    L(
+      ko:
+          'ResponsiveGrid.extent를 먼저 쓰세요. 카드를 늘어놓은 그리드가 원하는 '
+          '건 보통 "3열"보다 "카드 폭이 280 아래로 내려가지 않는 것"입니다. '
+          '그렇게 적어두면 1600dp 창에 놓인 300dp 사이드바 안에서도 맞고, '
+          '임계값을 세어볼 일이 없습니다. 열 수 자체가 요구사항일 때는 클래스별 '
+          '생성자를 쓰세요.',
+      en:
+          'Reach for ResponsiveGrid.extent first. A grid of cards rarely wants '
+          'three columns; it wants cards no narrower than 280. Stated that way '
+          'it is right in every slot, a 300dp sidebar on a 1600dp window '
+          'included, and there is no breakpoint to count. The per-class '
+          'constructor is for when the column count is itself the requirement.',
+      ja:
+          'まず ResponsiveGrid.extent を使ってください。カードを並べたグリッドが'
+          '欲しいのは「3 列」よりも「カードを 280 より狭くしないこと」です。'
+          'そう書いておけば、1600dp のウィンドウに置かれた 300dp のサイドバーの'
+          '中でも合い、しきい値を数える必要がありません。列数そのものが要件の'
+          'ときはクラス別のコンストラクタを使います。',
+      zh:
+          '优先用 ResponsiveGrid.extent。一组卡片想要的多半是「卡片不窄于 '
+          '280」，而不是「三列」。这样写出来，它在 1600dp 窗口里的 300dp 侧栏中'
+          '也对，不用去数阈值。列数本身就是需求时，才用按类别的构造函数。',
+      es:
+          'Usa ResponsiveGrid.extent primero. Una rejilla de tarjetas casi '
+          'nunca quiere "tres columnas": quiere "tarjetas no más estrechas que '
+          '280". Dicho así acierta en cualquier hueco, incluida una barra '
+          'lateral de 300dp en una ventana de 1600dp, y no hay umbrales que '
+          'contar. El constructor por clase es para cuando el número de '
+          'columnas es el requisito.',
+      fr:
+          'Prenez ResponsiveGrid.extent d\'abord. Une grille de cartes veut '
+          'rarement « trois colonnes » : elle veut « des cartes pas plus '
+          'étroites que 280 ». Dit ainsi, c\'est juste dans n\'importe quel '
+          'emplacement, y compris une barre latérale de 300dp sur une fenêtre '
+          'de 1600dp, et il n\'y a aucun seuil à compter. Le constructeur par '
+          'classe sert quand le nombre de colonnes est l\'exigence.',
+    ),
+  ),
+  _gridDemo(context),
+  const DocText(
+    L(
+      ko:
+          '.extent는 자기 제약을 읽으므로, 폭이 바뀌면 배치를 다시 계산합니다. '
+          '자식은 호출자가 바깥에서 만들어 둔 인스턴스가 그대로 넘어가고, 열 '
+          '수가 유지되는 동안에는 그리드 아래에서 다시 빌드되는 것이 없습니다. '
+          '열 수가 바뀔 때는 다른 행으로 옮겨가는 칸만 다시 빌드됩니다. 클래스로 '
+          '열 수를 정하는 쪽에는 LayoutBuilder가 없어서, 클래스가 그대로인 '
+          '동안에는 위젯 자체가 돌지 않습니다.',
+      en:
+          '.extent reads its own constraints, so a width change re-runs the '
+          'arrangement. The children are the instances the caller built above '
+          'it, passed straight through, so while the column count holds '
+          'nothing beneath the grid rebuilds. When the count does change, only '
+          'the cells that move into a different row are built again. The '
+          'per-class constructor has no LayoutBuilder at all, so while the '
+          'class holds the widget itself does not run.',
+      ja:
+          '.extent は自分の制約を読むので、幅が変わると並べ方を計算し直します。'
+          '子は呼び出し側が外で作ったインスタンスがそのまま渡るため、列数が'
+          '保たれているあいだはグリッドの下で再ビルドされるものがありません。'
+          '列数が変わるときは、別の行へ移る枠だけが作り直されます。クラスで列数を'
+          '決めるほうは LayoutBuilder を持たないので、クラスが変わらないあいだは'
+          'ウィジェット自体が動きません。',
+      zh:
+          '.extent 读的是自己的约束，所以宽度一变就重新算一遍排布。子节点是调用'
+          '方在外面建好、原样传进来的实例，因此只要列数不变，网格下面就没有东西'
+          '重建。列数真的变了时，也只有换到另一行的格子会重新构建。按类别决定列数'
+          '的那个构造函数没有 LayoutBuilder，类别不变时组件本身根本不会跑。',
+      es:
+          '.extent lee sus propias restricciones, así que un cambio de ancho '
+          'recalcula la disposición. Los hijos son las instancias que creó '
+          'quien lo llama, pasadas tal cual, de modo que mientras el número de '
+          'columnas se mantiene no se reconstruye nada debajo de la rejilla. '
+          'Cuando ese número cambia, solo se vuelven a construir las celdas que '
+          'pasan a otra fila. El constructor por clase no tiene LayoutBuilder, '
+          'así que mientras la clase se mantiene el widget ni se ejecuta.',
+      fr:
+          '.extent lit ses propres contraintes : un changement de largeur '
+          'recalcule donc la disposition. Les enfants sont les instances créées '
+          'par l\'appelant au-dessus, transmises telles quelles, si bien que '
+          'tant que le nombre de colonnes tient, rien ne se reconstruit sous la '
+          'grille. Quand ce nombre change, seules les cellules qui passent dans '
+          'une autre ligne sont reconstruites. Le constructeur par classe n\'a '
+          'pas de LayoutBuilder : tant que la classe tient, le widget lui-même '
+          'ne s\'exécute pas.',
+    ),
+  ),
+  const DocSubheading(
+    L(
+      ko: 'TwoPane — 나란히, 좁으면 세로로',
+      en: 'TwoPane — side by side, stacked when narrow',
+      ja: 'TwoPane — 横並び、狭ければ縦積み',
+      zh: 'TwoPane — 并排，窄了就上下堆叠',
+      es: 'TwoPane: en paralelo, apilados cuando hay poco espacio',
+      fr: 'TwoPane : côte à côte, empilés quand c\'est étroit',
+    ),
+  ),
+  const DocText(
+    L(
+      ko:
+          '두 패널은 두 배치 모두에 나옵니다. 직접 쓰면 한쪽 분기에는 Row와 '
+          'Expanded 둘과 간격, 다른 쪽 분기에는 Column과 간격을 호출 지점마다 '
+          '다시 적게 됩니다. TwoPane은 그 배선을 한 번만 적습니다. 기준이 되는 '
+          'from은 WindowSize 값이라 "이 클래스부터 가로"를 인자로 넘길 수 '
+          '있습니다. Responsive.widget의 이름 있는 인자로는 같은 조건을 손으로 '
+          '쓴 switch 없이 표현할 수 없습니다.',
+      en:
+          'Both panes appear in both arrangements. Rolled by hand, that means a '
+          'Row with two Expandeds and a gap in one branch, a Column with a gap '
+          'in the other, written again at every call site. TwoPane writes that '
+          'plumbing once. Its from is a WindowSize value, so "a row from this '
+          'class upward" goes in as an argument; the named parameters of '
+          'Responsive.widget cannot say it without a hand-written switch.',
+      ja:
+          '二つのペインはどちらの配置にも現れます。手で書くと、一方の分岐に Row '
+          'と Expanded 二つと間隔、もう一方に Column と間隔を、呼び出し箇所ごとに'
+          '書き直すことになります。TwoPane はその配線を一度だけ書きます。基準と'
+          'なる from は WindowSize の値なので、「このクラスから横並び」を引数と'
+          'して渡せます。Responsive.widget の名前付き引数では、同じ条件を手書きの '
+          'switch なしに表現できません。',
+      zh:
+          '两栏在两种排布里都在。手写的话，一个分支要写 Row、两个 Expanded 和'
+          '间距，另一个分支要写 Column 和间距，每个调用点都得重复一遍。TwoPane '
+          '把这段接线只写一次。它的 from 是一个 WindowSize 值，所以「从这个类别起'
+          '并排」可以当参数传进去；Responsive.widget 的命名参数要表达同一个条件，'
+          '就得自己写 switch。',
+      es:
+          'Los dos paneles aparecen en ambas disposiciones. A mano eso '
+          'significa un Row con dos Expanded y un hueco en una rama, y un '
+          'Column con un hueco en la otra, repetidos en cada punto de uso. '
+          'TwoPane escribe ese cableado una sola vez. Su from es un valor de '
+          'WindowSize, así que "una fila desde esta clase hacia arriba" entra '
+          'como argumento; los parámetros con nombre de Responsive.widget no '
+          'pueden decirlo sin un switch escrito a mano.',
+      fr:
+          'Les deux volets apparaissent dans les deux dispositions. À la main, '
+          'cela veut dire un Row avec deux Expanded et un espace dans une '
+          'branche, un Column avec un espace dans l\'autre, réécrits à chaque '
+          'point d\'appel. TwoPane écrit ce câblage une seule fois. Son from '
+          'est une valeur WindowSize : « une ligne à partir de cette classe » '
+          'passe donc en argument, là où les paramètres nommés de '
+          'Responsive.widget ne savent pas l\'exprimer sans un switch écrit à '
+          'la main.',
+    ),
+  ),
+  const DocText(
+    L(
+      ko:
+          '어느 쪽 패널도 사라지지 않습니다. 쌓기는 순서만 바꾸므로, 실수로 '
+          '한쪽을 빠뜨릴 호출 지점이 없습니다. 기준 폭 아래에서 한쪽을 숨기면 '
+          '내용이 사라지고, 되살리려면 네비게이션 상태가 필요합니다. 그건 '
+          '레이아웃 위젯이 아니라 앱이 들고 있어야 할 것입니다. 한쪽이 다른 쪽을 '
+          '대체해야 하는 화면이라면 Responsive.widget이 그 자리입니다.',
+      en:
+          'Neither pane is ever dropped. Stacking only reorders them, so there '
+          'is no call site where one can go missing by accident. Hiding a pane '
+          'below the breakpoint loses content, and getting it back needs '
+          'navigation state, which belongs to the app and not to a layout '
+          'widget. When one pane really should replace the other, '
+          'Responsive.widget is the tool.',
+      ja:
+          'どちらのペインも消えません。積むときは順番が変わるだけなので、'
+          'うっかり片方を落とす呼び出し箇所がありません。しきい値より狭いところで'
+          '片方を隠すと内容が失われ、戻すにはナビゲーションの状態が必要になり'
+          'ます。それはレイアウトウィジェットではなくアプリが持つものです。片方が'
+          '本当に他方を置き換えるべき画面なら、Responsive.widget の出番です。',
+      zh:
+          '两栏都不会消失。堆叠只是换了顺序，所以没有哪个调用点会不小心漏掉一栏。'
+          '在阈值以下把一栏藏起来就会丢内容，要找回来得有导航状态，而那是应用该'
+          '拿着的东西，不是布局组件的事。如果一栏确实该替换掉另一栏，那是 '
+          'Responsive.widget 的位置。',
+      es:
+          'Ningún panel desaparece. Apilar solo cambia el orden, así que no hay '
+          'punto de uso donde uno se pierda por descuido. Ocultar un panel por '
+          'debajo del umbral pierde contenido, y recuperarlo exige estado de '
+          'navegación, que es de la app y no de un widget de disposición. '
+          'Cuando un panel sí debe reemplazar al otro, la herramienta es '
+          'Responsive.widget.',
+      fr:
+          'Aucun volet ne disparaît. Empiler ne fait que changer l\'ordre, donc '
+          'aucun point d\'appel ne peut en perdre un par inadvertance. Masquer '
+          'un volet sous le seuil fait perdre du contenu, et le récupérer '
+          'demande un état de navigation, qui appartient à l\'application et non '
+          'à un widget de disposition. Quand un volet doit vraiment remplacer '
+          'l\'autre, l\'outil est Responsive.widget.',
+    ),
+  ),
+  _twoPaneDemo(context),
+  const Callout(
+    L(
+      ko:
+          '칸이 Expanded라서, 가로 스크롤 뷰 안에서는 나눌 폭이 없습니다. '
+          'TwoPane은 가로로 놓일 때의 이야기이고, 쌓인 뒤에는 상관없습니다. '
+          '교차축 정렬도 파라미터가 아닙니다. 가로에서는 start, 쌓였을 때는 '
+          'stretch로 고정이라 다른 정렬이 필요하면 Row나 Column을 직접 만들어야 '
+          '합니다.',
+      en:
+          'The cells are Expanded, and inside a horizontal scroll view there is '
+          'nothing for them to divide. For TwoPane that applies to the row; '
+          'once stacked it does not. Cross-axis alignment is not a parameter '
+          'either: start in the row, stretch when stacked. Anything else means '
+          'building the row or column yourself.',
+      ja:
+          '枠が Expanded なので、横スクロールビューの中では分ける幅がありません。'
+          'TwoPane については横並びのときの話で、積まれたあとは関係ありません。'
+          '交差軸の揃え方もパラメータではありません。横並びでは start、積まれた'
+          'ときは stretch に固定で、ほかの揃え方が必要なら Row や Column を自分で'
+          '組むことになります。',
+      zh:
+          '格子是 Expanded，在横向滚动视图里没有宽度可分。对 TwoPane 来说这只针对'
+          '并排的那一侧，堆叠之后就无关了。交叉轴对齐也不是参数：并排时固定为 '
+          'start，堆叠时固定为 stretch，要别的对齐只能自己搭 Row 或 Column。',
+      es:
+          'Las celdas son Expanded y dentro de un scroll horizontal no hay nada '
+          'que repartir. En TwoPane eso vale para la fila; una vez apilado, no. '
+          'La alineación en el eje cruzado tampoco es un parámetro: start en la '
+          'fila, stretch al apilar. Cualquier otra cosa implica montar la fila '
+          'o la columna a mano.',
+      fr:
+          'Les cellules sont des Expanded, et dans une vue à défilement '
+          'horizontal il n\'y a rien à partager. Pour TwoPane cela concerne la '
+          'ligne ; une fois empilé, non. L\'alignement transversal n\'est pas un '
+          'paramètre non plus : start dans la ligne, stretch à l\'empilement. '
+          'Pour autre chose, il faut construire la ligne ou la colonne '
+          'soi-même.',
+    ),
+    tone: CalloutTone.warning,
+    title: L(
+      ko: '폭이 정해진 자리에 놓아야 합니다',
+      en: 'Both need a bounded width',
+      ja: '幅が決まった場所に置いてください',
+      zh: '需要一个宽度确定的位置',
+      es: 'Necesitan un ancho acotado',
+      fr: 'Il leur faut une largeur bornée',
+    ),
+  ),
+].column(crossAxisAlignment: CrossAxisAlignment.start);
+
+Widget _gridDemo(BuildContext context) => LiveDemo(
+  code: const L.same(
+    'ResponsiveGrid.extent(\n'
+    '  minItemWidth: 160,\n'
+    '  spacing: 10,\n'
+    '  children: cards,\n'
+    ')',
+  ),
+  caption: const L(
+    ko:
+        '창을 넓히고 좁혀 보세요. 카드 폭이 160 아래로 내려가기 직전에 열 수가 '
+        '줄어듭니다.',
+    en:
+        'Widen and narrow the window. The column count drops just before a '
+        'card would go under 160.',
+    ja:
+        'ウィンドウを広げたり狭めたりしてみてください。カードが 160 を下回る'
+        '直前に列数が減ります。',
+    zh: '把窗口拉宽再拉窄。就在卡片要低于 160 之前，列数会减少。',
+    es:
+        'Ensancha y estrecha la ventana: el número de columnas baja justo antes '
+        'de que una tarjeta quede por debajo de 160.',
+    fr:
+        'Élargissez puis rétrécissez la fenêtre : le nombre de colonnes diminue '
+        'juste avant qu\'une carte passe sous 160.',
+  ),
+  child: ResponsiveGrid.extent(
+    minItemWidth: 160,
+    spacing: 10,
+    children: [
+      for (var i = 1; i <= 6; i++)
+        'card $i'
+            .bodySmall(context)
+            .center()
+            .box(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              color: Theme.of(context).colorScheme.primaryContainer,
+              radius: 8,
+            ),
+    ],
+  ),
+);
+
+Widget _twoPaneDemo(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  Widget pane(String label, Color color) => label
+      .bodySmall(context)
+      .center()
+      .box(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        color: color,
+        radius: 8,
+      );
+
+  return LiveDemo(
+    code: const L.same(
+      'TwoPane(\n'
+      '  start: const ListPane(),\n'
+      '  end: const DetailPane(),\n'
+      '  startFlex: 2,\n'
+      '  endFlex: 3,\n'
+      '  gap: 12,\n'
+      ')',
+    ),
+    caption: const L(
+      ko:
+          'expanded 아래로 내려가면 나란히 있던 둘이 세로로 쌓입니다. 둘 다 계속 '
+          '보입니다.',
+      en:
+          'Below expanded the two swap from side by side to stacked. Both stay '
+          'on screen.',
+      ja:
+          'expanded を下回ると、横並びだった二つが縦に積まれます。どちらも画面に'
+          '残ります。',
+      zh: '低于 expanded 时，并排的两栏改为上下堆叠。两者都还在。',
+      es:
+          'Por debajo de expanded, los dos pasan de lado a lado a apilados. '
+          'Ambos siguen en pantalla.',
+      fr:
+          'En dessous d\'expanded, les deux passent de côte à côte à empilés. '
+          'Les deux restent à l\'écran.',
+    ),
+    child: TwoPane(
+      startFlex: 2,
+      endFlex: 3,
+      gap: 12,
+      start: pane('list', scheme.secondaryContainer),
+      end: pane('detail', scheme.tertiaryContainer),
+    ),
+  );
+}
 
 // -------------------------------------------------------------------- perf
 
