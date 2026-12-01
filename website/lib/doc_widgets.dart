@@ -6,6 +6,9 @@
 //
 // Every text-bearing widget takes an `L`, never a `String`, so a section
 // cannot be written in one language only.
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,32 +64,106 @@ class DocText extends StatelessWidget {
 
 /// A code sample. Horizontally scrollable rather than wrapped, because a
 /// wrapped Dart snippet is harder to read than one you have to scroll.
-class CodeBlock extends StatelessWidget {
+///
+/// The text is a plain [Text]: the page body sits inside a `SelectionArea`,
+/// which handles selection and the copy shortcut for everything under it. A
+/// `SelectableText` here would carve its own selection out of that one, so a
+/// drag from a paragraph into a snippet would stop at the boundary.
+class CodeBlock extends StatefulWidget {
   const CodeBlock(this.code, {super.key});
 
   final L code;
 
   @override
+  State<CodeBlock> createState() => _CodeBlockState();
+}
+
+class _CodeBlockState extends State<CodeBlock> {
+  static const _copy = L(
+    ko: '복사',
+    en: 'Copy',
+    ja: 'コピー',
+    zh: '复制',
+    es: 'Copiar',
+    fr: 'Copier',
+  );
+  static const _copied = L(
+    ko: '복사됨',
+    en: 'Copied',
+    ja: 'コピーしました',
+    zh: '已复制',
+    es: 'Copiado',
+    fr: 'Copié',
+  );
+
+  Timer? _reset;
+  bool _justCopied = false;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyToClipboard() async {
+    await Clipboard.setData(ClipboardData(text: widget.code(context)));
+    if (!mounted) return;
+    setState(() => _justCopied = true);
+    _reset?.cancel();
+    _reset = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _justCopied = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
+    final label = _justCopied ? _copied : _copy;
+
+    return Stack(
+      children: [
+        SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: SelectableText(
-            code(context),
+          child: Text(
+            widget.code(context),
+            // 긴 줄은 접지 않고 가로로 흐르게 둡니다. 감긴 Dart 코드는
+            // 스크롤하는 코드보다 읽기 어렵습니다.
+            softWrap: false,
             style: const TextStyle(
               fontFamily: codeFont,
               fontSize: 13,
               height: 1.6,
             ),
           ),
-        )
-        .box(
-          padding: const EdgeInsets.all(14),
+        ).box(
+          // 오른쪽은 복사 버튼 자리로 비워 둡니다.
+          padding: const EdgeInsets.fromLTRB(14, 14, 90, 14),
           color: scheme.surfaceContainerHighest,
           radius: 10,
           border: Border.all(color: scheme.outlineVariant),
-        )
-        .paddingOnly(bottom: 16);
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: TextButton.icon(
+            onPressed: _copyToClipboard,
+            icon: Icon(
+              _justCopied ? Icons.check : Icons.copy_outlined,
+              size: 14,
+            ),
+            label: Text(label(context), style: const TextStyle(fontSize: 12)),
+            style: TextButton.styleFrom(
+              foregroundColor: _justCopied
+                  ? scheme.primary
+                  : scheme.onSurfaceVariant,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+      ],
+    ).paddingOnly(bottom: 16);
   }
 }
 

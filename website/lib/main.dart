@@ -277,14 +277,25 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
                         // Prose is unreadable past about 80 characters, whatever
                         // the window does.
                         constraints: const BoxConstraints(maxWidth: 820),
-                        child: [
-                          _Breadcrumb(section: section),
-                          section.build(context),
-                          const Spacing(h: 24),
-                          _SectionPager(index: _index, onSelect: _go),
-                          const Spacing(h: 48),
-                          const _Footer(),
-                        ].column(crossAxisAlignment: CrossAxisAlignment.start),
+                        // Flutter paints text onto a canvas on the web, so a
+                        // plain Text has nothing for the browser to select.
+                        // Without this the whole page was unselectable and
+                        // uncopyable, which for documentation is close to
+                        // broken. Only the body is wrapped: a drag over the
+                        // navigation should not start selecting its labels.
+                        child: SelectionArea(
+                          child:
+                              [
+                                _Breadcrumb(section: section),
+                                section.build(context),
+                                const Spacing(h: 24),
+                                _SectionPager(index: _index, onSelect: _go),
+                                const Spacing(h: 48),
+                                const _Footer(),
+                              ].column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                              ),
+                        ),
                       ),
                     ),
                   ).paddingSymmetric(

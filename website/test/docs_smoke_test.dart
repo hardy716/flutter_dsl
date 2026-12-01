@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_dsl_docs/doc_widgets.dart';
 import 'package:flutter_dsl_docs/l10n.dart';
 import 'package:flutter_dsl_docs/main.dart';
 import 'package:flutter_dsl_docs/sections.dart';
@@ -282,6 +283,78 @@ void main() {
 
     await _switchTo(tester, AppLocale.en);
     expect(bodyHeight(), greaterThan(0));
+  });
+
+  testWidgets('본문은 선택 가능하고, 내비게이션은 아니다', (tester) async {
+    // Flutter 웹은 텍스트를 캔버스에 그리므로, SelectionArea 없이는 브라우저가
+    // 선택할 DOM 노드가 없습니다. 문서에서 복사가 안 되는 건 사실상 고장입니다.
+    await _pump(tester, 1400);
+    expect(find.byType(SelectionArea), findsOneWidget);
+
+    final section = docSections.first;
+    // 본문의 글은 SelectionArea 안에 있어야 합니다.
+    expect(
+      find.descendant(
+        of: find.byType(SelectionArea),
+        matching: find.textContaining('flutter_dsl'),
+      ),
+      findsWidgets,
+    );
+    // 사이드바와 앱바는 바깥에 있어야 합니다. 안에 있으면 항목 위에서
+    // 드래그할 때 이동이 아니라 글자 선택이 시작됩니다.
+    //
+    // 첫 그룹의 라벨로는 확인할 수 없습니다. 빵조각이 현재 섹션의 그룹 이름을
+    // 본문에 찍기 때문에, 그 글자는 선택 영역 안에 있는 것이 맞습니다.
+    // 지금 보고 있지 않은 그룹을 씁니다.
+    expect(
+      find.descendant(
+        of: find.byType(SelectionArea),
+        matching: find.text(docGroups[1].label.ko),
+      ),
+      findsNothing,
+      reason: '사이드바 그룹 헤더가 선택 영역 안에 들어왔습니다',
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SelectionArea),
+        matching: find.byType(AppBar),
+      ),
+      findsNothing,
+    );
+    expect(section.id, isNotEmpty);
+  });
+
+  testWidgets('코드 블록의 복사 버튼이 실제로 클립보드에 넣는다', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await _pump(tester, 1400);
+    // 설치 섹션의 첫 코드 블록은 pubspec 조각입니다.
+    await tester.tap(find.text(docSections[1].label.ko).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CodeBlock), findsWidgets);
+    await tester.tap(find.text('복사').first);
+    await tester.pumpAndSettle();
+
+    expect(copied, hasLength(1));
+    expect(copied.single, contains('flutter_dsl: ^2.0.0'));
+    // 누른 뒤에는 상태가 바뀌어야 합니다.
+    expect(find.text('복사됨'), findsOneWidget);
   });
 
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
