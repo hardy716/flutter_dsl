@@ -31,7 +31,8 @@ flutter:
   # width on this page was only ever verified against one of them. See
   # fonts/README.md, including what this does *not* pin: Roboto has no CJK
   # glyphs, so Korean, Japanese and Chinese come from CanvasKit's Noto
-  # fallback, fetched from fonts.gstatic.com at runtime.
+  # fallback, fetched from fonts.gstatic.com in numbered subsets — tens of
+  # kilobytes for a page, not a whole face.
   fonts:
     - family: Roboto
       fonts:

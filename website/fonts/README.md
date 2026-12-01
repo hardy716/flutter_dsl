@@ -19,12 +19,31 @@ Licence texts sit next to the fonts.
 Roboto has Latin, Greek and Cyrillic and no CJK, so none of the Korean,
 Japanese or Chinese text on this site comes from these files.
 
-Those glyphs are resolved by CanvasKit's fallback, which downloads Noto at
-runtime — the built bundle carries `fontFallbackBaseUrl`, defaulting to
-`https://fonts.gstatic.com/s/`. So CJK is consistent between platforms, but
-it costs a request to Google on first paint, and Korean is this site's
-default language. Removing that dependency means bundling a CJK face, which
-is several megabytes per script against the ~950KB of everything here.
+Those glyphs are resolved by CanvasKit's fallback, which the built bundle
+fetches from `fontFallbackBaseUrl`, defaulting to
+`https://fonts.gstatic.com/s/`. That is a runtime request to Google on first
+paint, and Korean is this site's default language.
+
+It is not a whole font per language, which is what an earlier version of this
+file assumed. The fallback list in `main.dart.js` names each CJK face in
+numbered subsets, and only the subsets holding glyphs that actually appear
+are fetched:
+
+| Family | Subsets | Measured size |
+|---|---|---|
+| Noto Sans KR | 124 | 18, 29, 19, 13KB for the first four |
+| Noto Sans JP | 124 | not measured |
+| Noto Sans SC | 101 | not measured |
+| Noto Sans TC | 105 | not measured |
+
+So a page of Korean costs tens of kilobytes, fetched once and then cached by
+the browser.
+
+Bundling Noto Sans KR instead would make every visitor download the whole
+face — several megabytes — to save those tens of kilobytes, and would do
+nothing for Japanese or Chinese. The one reason to do it is to drop the
+dependency on Google being reachable: behind a network that blocks
+fonts.gstatic.com, CJK text has nothing to render with.
 
 ## Weights
 
