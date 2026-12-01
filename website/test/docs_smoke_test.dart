@@ -471,6 +471,36 @@ void main() {
     }
   });
 
+  testWidgets('어느 플랫폼에서나 같은 글꼴로 그려진다', (tester) async {
+    // Typography 는 플랫폼마다 다른 패밀리를 고릅니다 — Android 는 Roboto,
+    // macOS 는 .AppleSystemUIFont, Windows 는 Segoe UI. 이 페이지에서 잰 모든
+    // 폭은 Roboto 기준이었으므로, 고정하지 않으면 나머지 두 곳의 레이아웃은
+    // 검증된 적이 없는 셈입니다. 글꼴은 pubspec 에 번들되어 있습니다.
+    final widths = <TargetPlatform, double>{};
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      debugDefaultTargetPlatformOverride = platform;
+      await _pump(tester, 1400);
+
+      final finder = find.textContaining('flutter_dsl').first;
+      final style = DefaultTextStyle.of(tester.element(finder)).style
+          .merge(tester.widget<Text>(finder).style);
+      expect(style.fontFamily, 'Roboto', reason: '$platform');
+      widths[platform] = tester.getSize(finder).width;
+    }
+    debugDefaultTargetPlatformOverride = null;
+
+    // 패밀리 이름만 같고 실제로 다른 글립을 쓰면 폭이 갈립니다.
+    expect(
+      widths.values.toSet(),
+      hasLength(1),
+      reason: '플랫폼마다 글자 폭이 다릅니다: $widths',
+    );
+  });
+
   testWidgets('데스크톱에서 본문 스크롤바가 하나뿐이다', (tester) async {
     // MaterialScrollBehavior 는 데스크톱(웹 데스크톱 포함)에서 세로 스크롤러
     // 마다 Scrollbar 를 자동으로 붙입니다. 본문을 Scrollbar 로 직접 한 번 더
@@ -479,16 +509,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    // 데스크톱 플랫폼에서는 Typography 가 Roboto 대신 .AppleSystemUIFont 를
-    // 고르는데 테스트 환경에 그 폰트가 없어 글자가 넓어지고 레이아웃이
-    // 넘칩니다. 테스트가 만들어낸 현상이라 여기서는 무시합니다. 레이아웃
-    // 검증은 실제 폰트를 쓰는 위의 렌더 테스트들이 맡습니다.
-    final previous = FlutterError.onError;
-    FlutterError.onError = (_) {};
-    addTearDown(() => FlutterError.onError = previous);
-
     await _pump(tester, 1400);
-    while (tester.takeException() != null) {}
 
     final body = find.byType(SingleChildScrollView).first;
     expect(

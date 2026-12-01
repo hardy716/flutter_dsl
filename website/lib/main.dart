@@ -46,6 +46,14 @@ class _DocsAppState extends State<DocsApp> {
       brightness: brightness,
     ),
     useMaterial3: true,
+    // Typography picks a family per platform: Roboto on Android,
+    // .AppleSystemUIFont on macOS, Segoe UI on Windows. Every width measured
+    // on this page — the 820px column, the sidebar labels, the pager buttons
+    // — was checked against Roboto alone, so on the other two the layout was
+    // untested. Pinning the platform here, with the faces bundled in
+    // pubspec.yaml, makes what the tests measure the thing readers get.
+    typography: Typography.material2021(platform: TargetPlatform.android),
+    fontFamily: 'Roboto',
   );
 
   @override

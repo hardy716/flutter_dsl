@@ -15,7 +15,10 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n.dart';
 
 /// The monospace stack used for every code sample and measured figure.
-const codeFont = 'monospace';
+// Bundled (see pubspec.yaml). 'monospace' is a generic family that
+// resolves to a different face on every OS, which for a page whose
+// code blocks are measured and scrolled is one variable too many.
+const codeFont = 'RobotoMono';
 
 /// A section heading.
 class DocHeading extends StatelessWidget {
