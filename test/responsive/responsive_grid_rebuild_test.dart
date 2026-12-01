@@ -68,15 +68,17 @@ void main() {
     addTearDown(tester.view.reset);
 
     final key = GlobalKey<SlotHarnessState>();
-    var builds = 0;
+    // Counted per child, not as one total: which children rebuild is the
+    // whole point of the crossing assertion below, and a total of one is
+    // equally consistent with the wrong child having rebuilt. The map was
+    // documented in a comment here before it was asserted.
+    final builds = <String, int>{'a': 0, 'b': 0, 'c': 0, 'd': 0};
     // Constructed once, outside any build method. This is the whole ballgame:
     // a child created inside a build would be a new instance every frame and
     // would rebuild no matter what the grid does.
     final children = <Widget>[
-      _Counted(() => builds++),
-      _Counted(() => builds++),
-      _Counted(() => builds++),
-      _Counted(() => builds++),
+      for (final name in const <String>['a', 'b', 'c', 'd'])
+        _Counted(() => builds[name] = builds[name]! + 1),
     ];
 
     await tester.pumpWidget(
@@ -90,20 +92,27 @@ void main() {
         ),
       ),
     );
-    final base = builds;
+    // The first mount builds every child once; only what a *resize* costs is
+    // under test, so the counters start from zero after it.
+    builds.updateAll((_, _) => 0);
 
     // Twenty one-pixel resizes that never change the column count.
     for (var i = 1; i <= 20; i++) {
       key.currentState!.setWidth(600 + i.toDouble());
       await tester.pump();
     }
-    expect(builds - base, 0, reason: 'no child may rebuild on a resize');
+    expect(builds, {
+      'a': 0,
+      'b': 0,
+      'c': 0,
+      'd': 0,
+    }, reason: 'no child may rebuild on a resize');
 
     // Crossing into three columns. Assert on the column count, not the row
     // count: four items are two rows at both two and three columns, so a
     // row-count assertion would pass without the crossing ever happening.
     final columnsBefore = columnsNow(tester);
-    final beforeCrossing = builds;
+    builds.updateAll((_, _) => 0);
 
     key.currentState!.setWidth(900);
     await tester.pump();
@@ -113,7 +122,7 @@ void main() {
       greaterThan(columnsBefore),
       reason: 'it must cross',
     );
-    // Measured per child: {a: 0, b: 0, c: 1, d: 0}. `a` and `b` keep their
+    // Asserted per child below. `a` and `b` keep their
     // position in row 0 and are untouched. `c` moves from row 1 to row 0 —
     // a different `Row` element entirely — so it is mounted fresh there,
     // same as any widget appearing for the first time in a tree; no key
@@ -128,8 +137,8 @@ void main() {
     // in `children` rather than by its column, the reused `Row` recognises
     // it regardless of which column it now sits in, and `d` is skipped too.
     expect(
-      builds - beforeCrossing,
-      1,
+      builds,
+      {'a': 0, 'b': 0, 'c': 1, 'd': 0},
       reason:
           'only the one child whose cell changed parent — c, into a '
           'different Row — needs to rebuild; the one that merely changed '
