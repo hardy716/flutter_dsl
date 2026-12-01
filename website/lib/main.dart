@@ -274,54 +274,54 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
               ),
             ),
           Expanded(
-            child: Scrollbar(
-              controller: _scroll,
-              child:
-                  SingleChildScrollView(
-                    controller: _scroll,
-                    // 가운데가 아니라 왼쪽입니다. 사이드바가 왼쪽에 붙어
-                    // 있는데 본문까지 남은 영역의 한가운데로 보내면, 1600dp
-                    // 에서 본문 좌우로 254px 씩 똑같이 비면서 페이지 전체가
-                    // 오른쪽으로 쏠려 보입니다. 문서 사이트는 보통 사이드바
-                    // 바로 옆에서 본문이 시작하고, 남는 폭은 오른쪽에 둡니다.
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: ConstrainedBox(
-                        // Prose is unreadable past about 80 characters, whatever
-                        // the window does.
-                        constraints: const BoxConstraints(maxWidth: 820),
-                        // Flutter paints text onto a canvas on the web, so a
-                        // plain Text has nothing for the browser to select.
-                        // Without this the whole page was unselectable and
-                        // uncopyable, which for documentation is close to
-                        // broken. Only the body is wrapped: a drag over the
-                        // navigation should not start selecting its labels.
-                        child: SelectionArea(
-                          child:
-                              [
-                                _Breadcrumb(section: section),
-                                section.build(context),
-                                const Spacing(h: 24),
-                                _SectionPager(index: _index, onSelect: _go),
-                                const Spacing(h: 48),
-                                const _Footer(),
-                              ].column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                              ),
-                        ),
+            // No explicit Scrollbar here. On desktop — which includes
+            // desktop web — MaterialScrollBehavior already wraps every
+            // vertical scrollable in one, so adding our own produced two
+            // bars side by side on the right. Measured: 3 Scrollbar widgets
+            // for 3 Scrollables on macOS against 1 on Android, where the
+            // behavior adds none and the extra one was ours.
+            child:
+                SingleChildScrollView(
+                  controller: _scroll,
+                  // 가운데가 아니라 왼쪽입니다. 사이드바가 왼쪽에 붙어
+                  // 있는데 본문까지 남은 영역의 한가운데로 보내면, 1600dp
+                  // 에서 본문 좌우로 254px 씩 똑같이 비면서 페이지 전체가
+                  // 오른쪽으로 쏠려 보입니다. 문서 사이트는 보통 사이드바
+                  // 바로 옆에서 본문이 시작하고, 남는 폭은 오른쪽에 둡니다.
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ConstrainedBox(
+                      // Prose is unreadable past about 80 characters, whatever
+                      // the window does.
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      // Flutter paints text onto a canvas on the web, so a
+                      // plain Text has nothing for the browser to select.
+                      // Without this the whole page was unselectable and
+                      // uncopyable, which for documentation is close to
+                      // broken. Only the body is wrapped: a drag over the
+                      // navigation should not start selecting its labels.
+                      child: SelectionArea(
+                        child: [
+                          _Breadcrumb(section: section),
+                          section.build(context),
+                          const Spacing(h: 24),
+                          _SectionPager(index: _index, onSelect: _go),
+                          const Spacing(h: 48),
+                          const _Footer(),
+                        ].column(crossAxisAlignment: CrossAxisAlignment.start),
                       ),
                     ),
-                  ).paddingSymmetric(
-                    // Breathing room scales with the window.
-                    horizontal: Responsive.value<double>(
-                      context,
-                      compact: 16,
-                      medium: 24,
-                      expanded: 32,
-                      large: 40,
-                    ),
                   ),
-            ),
+                ).paddingSymmetric(
+                  // Breathing room scales with the window.
+                  horizontal: Responsive.value<double>(
+                    context,
+                    compact: 16,
+                    medium: 24,
+                    expanded: 32,
+                    large: 40,
+                  ),
+                ),
           ),
         ],
       ),

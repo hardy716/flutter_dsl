@@ -4,6 +4,7 @@
 // 실패 모드이고, 영어 문장은 한국어보다 길어서 폭이 좁을 때 먼저 깨집니다.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dsl_docs/doc_widgets.dart';
 import 'package:flutter_dsl_docs/l10n.dart';
@@ -468,6 +469,35 @@ void main() {
         reason: '${section.id} 에서 스크롤 뷰가 본문 영역을 다 채우지 않습니다',
       );
     }
+  });
+
+  testWidgets('데스크톱에서 본문 스크롤바가 하나뿐이다', (tester) async {
+    // MaterialScrollBehavior 는 데스크톱(웹 데스크톱 포함)에서 세로 스크롤러
+    // 마다 Scrollbar 를 자동으로 붙입니다. 본문을 Scrollbar 로 직접 한 번 더
+    // 감싸고 있어서 오른쪽에 두 개가 나란히 섰습니다. 실측: macOS 에서
+    // Scrollbar 3 개 / Scrollable 3 개, Android 에서 1 개 — 그 1 개가 저희 것.
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    // 데스크톱 플랫폼에서는 Typography 가 Roboto 대신 .AppleSystemUIFont 를
+    // 고르는데 테스트 환경에 그 폰트가 없어 글자가 넓어지고 레이아웃이
+    // 넘칩니다. 테스트가 만들어낸 현상이라 여기서는 무시합니다. 레이아웃
+    // 검증은 실제 폰트를 쓰는 위의 렌더 테스트들이 맡습니다.
+    final previous = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    addTearDown(() => FlutterError.onError = previous);
+
+    await _pump(tester, 1400);
+    while (tester.takeException() != null) {}
+
+    final body = find.byType(SingleChildScrollView).first;
+    expect(
+      find.ancestor(of: body, matching: find.byType(Scrollbar)),
+      findsNothing,
+      reason: '본문을 Scrollbar 로 직접 감싸면 자동 스크롤바와 둘이 됩니다',
+    );
+    // 그래도 스크롤바는 보여야 합니다 — 자동으로 붙는 쪽이 하나.
+    expect(find.byType(Scrollbar), findsWidgets);
   });
 
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
