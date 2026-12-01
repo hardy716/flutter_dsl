@@ -701,7 +701,7 @@ Widget _start(BuildContext context) => [
       '        body: Responsive.widget(\n'
       '          context,\n'
       '          compact: () => const OnePane(),\n'
-      '          expanded: () => const TwoPane(),\n'
+      '          expanded: () => const DualPane(),\n'
       '          large: () => const ThreePane(),\n'
       '        ),\n'
       '      );\n'
@@ -2144,17 +2144,17 @@ Widget _gridPanes(BuildContext context) => [
           '두 패널.',
       en:
           'A grid whose column count follows the space, and two panes that '
-          'stack when there is no room for both.',
+          'stack once the space gets narrow.',
       ja:
           '与えられた幅に応じて列数が変わるグリッドと、狭くなると縦に積まれる'
           '二つのペイン。',
-      zh: '列数跟着可用空间变化的网格，以及空间不够时改为上下堆叠的双栏。',
+      zh: '列数跟着可用空间变化的网格，以及空间变窄时改为上下堆叠的双栏。',
       es:
           'Una rejilla cuyo número de columnas sigue al espacio, y dos paneles '
-          'que se apilan cuando no caben.',
+          'que se apilan cuando el espacio se estrecha.',
       fr:
           'Une grille dont le nombre de colonnes suit l\'espace, et deux '
-          'volets qui s\'empilent quand ils ne tiennent plus côte à côte.',
+          'volets qui s\'empilent quand l\'espace devient étroit.',
     ),
   ),
   const DocText(
@@ -2162,9 +2162,9 @@ Widget _gridPanes(BuildContext context) => [
       ko:
           'ResponsiveGrid.extent를 먼저 쓰세요. 카드를 늘어놓은 그리드가 원하는 '
           '건 보통 "3열"보다 "카드 폭이 280 아래로 내려가지 않는 것"입니다. '
-          '그렇게 적어두면 1600dp 창에 놓인 300dp 사이드바 안에서도 맞고, '
-          '임계값을 세어볼 일이 없습니다. 열 수 자체가 요구사항일 때는 클래스별 '
-          '생성자를 쓰세요.',
+          '그렇게 적어두면 1600dp 창에 놓인 300dp 사이드바를 비롯해 어느 '
+          '자리에서나 맞고, 임계값을 세어볼 일이 없습니다. 열 수 자체가 '
+          '요구사항일 때는 클래스별 생성자를 쓰세요.',
       en:
           'Reach for ResponsiveGrid.extent first. A grid of cards rarely wants '
           'three columns; it wants cards no narrower than 280. Stated that way '
@@ -2174,13 +2174,14 @@ Widget _gridPanes(BuildContext context) => [
       ja:
           'まず ResponsiveGrid.extent を使ってください。カードを並べたグリッドが'
           '欲しいのは「3 列」よりも「カードを 280 より狭くしないこと」です。'
-          'そう書いておけば、1600dp のウィンドウに置かれた 300dp のサイドバーの'
-          '中でも合い、しきい値を数える必要がありません。列数そのものが要件の'
-          'ときはクラス別のコンストラクタを使います。',
+          'そう書いておけば、1600dp のウィンドウに置かれた 300dp のサイドバーを'
+          '含め、どの場所でも合い、しきい値を数える必要がありません。列数そのものが'
+          '要件のときはクラス別のコンストラクタを使います。',
       zh:
           '优先用 ResponsiveGrid.extent。一组卡片想要的多半是「卡片不窄于 '
-          '280」，而不是「三列」。这样写出来，它在 1600dp 窗口里的 300dp 侧栏中'
-          '也对，不用去数阈值。列数本身就是需求时，才用按类别的构造函数。',
+          '280」，而不是「三列」。这样写出来，它在任何位置都对，包括 1600dp '
+          '窗口里的 300dp 侧栏，也不用去数阈值。列数本身就是需求时，才用按类别的'
+          '构造函数。',
       es:
           'Usa ResponsiveGrid.extent primero. Una rejilla de tarjetas casi '
           'nunca quiere "tres columnas": quiere "tarjetas no más estrechas que '
@@ -2202,48 +2203,56 @@ Widget _gridPanes(BuildContext context) => [
     L(
       ko:
           '.extent는 자기 제약을 읽으므로, 폭이 바뀌면 배치를 다시 계산합니다. '
-          '자식은 호출자가 바깥에서 만들어 둔 인스턴스가 그대로 넘어가고, 열 '
-          '수가 유지되는 동안에는 그리드 아래에서 다시 빌드되는 것이 없습니다. '
-          '열 수가 바뀔 때는 다른 행으로 옮겨가는 칸만 다시 빌드됩니다. 클래스로 '
-          '열 수를 정하는 쪽에는 LayoutBuilder가 없어서, 클래스가 그대로인 '
-          '동안에는 위젯 자체가 돌지 않습니다.',
+          '열 수가 그대로여도 이 계산은 매번 돌고, 그때마다 행 위젯은 새로 '
+          '만들어집니다. 그대로 넘어가는 것은 호출자가 그리드 바깥에서 만들어 둔 '
+          '자식 인스턴스입니다. 열 수가 유지되는 동안 다시 빌드되는 자식은 하나도 '
+          '없습니다. 열 수가 바뀔 때 다시 빌드되는 것은 다른 행으로 옮겨간 '
+          '자식뿐입니다. 클래스로 열 수를 정하는 쪽에는 LayoutBuilder가 없어서, '
+          '클래스가 그대로인 동안에는 위젯 자체가 돌지 않습니다.',
       en:
           '.extent reads its own constraints, so a width change re-runs the '
-          'arrangement. The children are the instances the caller built above '
-          'it, passed straight through, so while the column count holds '
-          'nothing beneath the grid rebuilds. When the count does change, only '
-          'the cells that move into a different row are built again. The '
-          'per-class constructor has no LayoutBuilder at all, so while the '
-          'class holds the widget itself does not run.',
+          'arrangement. That runs on every pixel, column count or no, and each '
+          'run builds fresh rows. What passes straight through is the children, '
+          'the instances the caller built above the grid: not one of them '
+          'rebuilds while the column count holds. When the count changes, the '
+          'only children that rebuild are the ones that moved into a different '
+          'row. The per-class constructor has no LayoutBuilder at all, so while '
+          'the class holds the widget itself does not run.',
       ja:
           '.extent は自分の制約を読むので、幅が変わると並べ方を計算し直します。'
-          '子は呼び出し側が外で作ったインスタンスがそのまま渡るため、列数が'
-          '保たれているあいだはグリッドの下で再ビルドされるものがありません。'
-          '列数が変わるときは、別の行へ移る枠だけが作り直されます。クラスで列数を'
-          '決めるほうは LayoutBuilder を持たないので、クラスが変わらないあいだは'
-          'ウィジェット自体が動きません。',
+          '列数が同じでもこの計算は毎回走り、そのたびに行のウィジェットは作り直され'
+          'ます。そのまま渡るのは、呼び出し側がグリッドの外で作った子の'
+          'インスタンスです。列数が保たれているあいだ、再ビルドされる子は一つも'
+          'ありません。列数が変わるときに再ビルドされるのは、別の行へ移った子だけ'
+          'です。クラスで列数を決めるほうは LayoutBuilder を持たないので、クラスが'
+          '変わらないあいだはウィジェット自体が動きません。',
       zh:
-          '.extent 读的是自己的约束，所以宽度一变就重新算一遍排布。子节点是调用'
-          '方在外面建好、原样传进来的实例，因此只要列数不变，网格下面就没有东西'
-          '重建。列数真的变了时，也只有换到另一行的格子会重新构建。按类别决定列数'
-          '的那个构造函数没有 LayoutBuilder，类别不变时组件本身根本不会跑。',
+          '.extent 读的是自己的约束，所以宽度一变就重新算一遍排布。列数没变也照样'
+          '每次都算，每次都会新建行 widget。原样传下去的是调用方在网格外面建好的'
+          '子组件实例：只要列数不变，没有一个子组件会重建。列数变了时，重建的也'
+          '只有换到另一行的那些子组件。按类别决定列数的那个构造函数没有 '
+          'LayoutBuilder，类别不变时组件本身根本不会跑。',
       es:
           '.extent lee sus propias restricciones, así que un cambio de ancho '
-          'recalcula la disposición. Los hijos son las instancias que creó '
-          'quien lo llama, pasadas tal cual, de modo que mientras el número de '
-          'columnas se mantiene no se reconstruye nada debajo de la rejilla. '
-          'Cuando ese número cambia, solo se vuelven a construir las celdas que '
-          'pasan a otra fila. El constructor por clase no tiene LayoutBuilder, '
-          'así que mientras la clase se mantiene el widget ni se ejecuta.',
+          'recalcula la disposición. Eso ocurre con cada píxel, cambie o no el '
+          'número de columnas, y cada vuelta construye filas nuevas. Lo que '
+          'pasa tal cual son los hijos, las instancias que creó quien llama por '
+          'encima de la rejilla: ninguno se reconstruye mientras el número de '
+          'columnas se mantiene. Cuando ese número cambia, los únicos hijos que '
+          'se reconstruyen son los que pasaron a otra fila. El constructor por '
+          'clase no tiene LayoutBuilder, así que mientras la clase se mantiene '
+          'el widget ni se ejecuta.',
       fr:
           '.extent lit ses propres contraintes : un changement de largeur '
-          'recalcule donc la disposition. Les enfants sont les instances créées '
-          'par l\'appelant au-dessus, transmises telles quelles, si bien que '
-          'tant que le nombre de colonnes tient, rien ne se reconstruit sous la '
-          'grille. Quand ce nombre change, seules les cellules qui passent dans '
-          'une autre ligne sont reconstruites. Le constructeur par classe n\'a '
-          'pas de LayoutBuilder : tant que la classe tient, le widget lui-même '
-          'ne s\'exécute pas.',
+          'recalcule donc la disposition. Ce calcul tourne à chaque pixel, que '
+          'le nombre de colonnes bouge ou non, et chaque passage construit de '
+          'nouvelles lignes. Ce qui passe tel quel, ce sont les enfants, les '
+          'instances créées par l\'appelant au-dessus de la grille : aucun ne se '
+          'reconstruit tant que le nombre de colonnes tient. Quand ce nombre '
+          'change, les seuls enfants qui se reconstruisent sont ceux qui sont '
+          'passés dans une autre ligne. Le constructeur par classe n\'a pas de '
+          'LayoutBuilder : tant que la classe tient, le widget lui-même ne '
+          's\'exécute pas.',
     ),
   ),
   const DocSubheading(
@@ -2307,92 +2316,103 @@ Widget _gridPanes(BuildContext context) => [
   const DocText(
     L(
       ko:
-          '어느 쪽 패널도 사라지지 않습니다. 쌓기는 순서만 바꾸므로, 실수로 '
-          '한쪽을 빠뜨릴 호출 지점이 없습니다. 기준 폭 아래에서 한쪽을 숨기면 '
-          '내용이 사라지고, 되살리려면 네비게이션 상태가 필요합니다. 그건 '
-          '레이아웃 위젯이 아니라 앱이 들고 있어야 할 것입니다. 한쪽이 다른 쪽을 '
-          '대체해야 하는 화면이라면 Responsive.widget이 그 자리입니다.',
+          '어느 쪽 패널도 사라지지 않습니다. 쌓기가 바꾸는 것은 축뿐입니다. '
+          'start가 먼저, end가 그다음이라는 순서는 가로로 놓일 때나 세로로 '
+          '쌓일 때나 같습니다. 그래서 실수로 한쪽을 빠뜨릴 호출 지점이 '
+          '없습니다. 한쪽이 다른 쪽을 대체해야 하는 화면이라면 Responsive.widget'
+          '이 그 자리입니다. 기준 폭 아래에서 한쪽을 숨기면 내용이 사라지고, '
+          '되살리려면 네비게이션 상태가 필요합니다. 그건 레이아웃 위젯이 아니라 '
+          '앱이 들고 있어야 할 것입니다.',
       en:
-          'Neither pane is ever dropped. Stacking only reorders them, so there '
-          'is no call site where one can go missing by accident. Hiding a pane '
-          'below the breakpoint loses content, and getting it back needs '
-          'navigation state, which belongs to the app and not to a layout '
-          'widget. When one pane really should replace the other, '
-          'Responsive.widget is the tool.',
+          'Neither pane is ever dropped. Stacking changes the axis and nothing '
+          'else: start comes first and end after it, beside it in a row and '
+          'below it in a column, so there is no call site where one can go '
+          'missing by accident. If one pane really should replace the other, '
+          'that is Responsive.widget. Hiding a pane below the breakpoint loses '
+          'content, and getting it back needs navigation state, which belongs '
+          'to the app and not to a layout widget.',
       ja:
-          'どちらのペインも消えません。積むときは順番が変わるだけなので、'
-          'うっかり片方を落とす呼び出し箇所がありません。しきい値より狭いところで'
+          'どちらのペインも消えません。積んでも変わるのは軸だけです。start が'
+          '先、end が後という順番は、横並びでも縦積みでも同じです。だから'
+          'うっかり片方を落とす呼び出し箇所がありません。片方が他方を置き換える'
+          'べき画面なら、Responsive.widget の出番です。しきい値より狭いところで'
           '片方を隠すと内容が失われ、戻すにはナビゲーションの状態が必要になり'
-          'ます。それはレイアウトウィジェットではなくアプリが持つものです。片方が'
-          '本当に他方を置き換えるべき画面なら、Responsive.widget の出番です。',
+          'ます。それはレイアウトウィジェットではなくアプリが持つものです。',
       zh:
-          '两栏都不会消失。堆叠只是换了顺序，所以没有哪个调用点会不小心漏掉一栏。'
-          '在阈值以下把一栏藏起来就会丢内容，要找回来得有导航状态，而那是应用该'
-          '拿着的东西，不是布局组件的事。如果一栏确实该替换掉另一栏，那是 '
-          'Responsive.widget 的位置。',
+          '两栏都不会消失。堆叠改的只是轴：start 在前、end 在后，并排时在旁边，'
+          '堆叠时在下面，所以没有哪个调用点会不小心漏掉一栏。如果一栏确实该替换掉'
+          '另一栏，那是 Responsive.widget 的位置。在阈值以下把一栏藏起来就会丢'
+          '内容，要找回来得有导航状态，而那是应用该拿着的东西，不是布局组件的事。',
       es:
-          'Ningún panel desaparece. Apilar solo cambia el orden, así que no hay '
-          'punto de uso donde uno se pierda por descuido. Ocultar un panel por '
-          'debajo del umbral pierde contenido, y recuperarlo exige estado de '
-          'navegación, que es de la app y no de un widget de disposición. '
-          'Cuando un panel sí debe reemplazar al otro, la herramienta es '
-          'Responsive.widget.',
+          'Ningún panel desaparece. Apilar cambia el eje y nada más: start va '
+          'primero y end después, al lado en una fila y debajo en una columna, '
+          'así que no hay punto de uso donde uno se pierda por descuido. Si un '
+          'panel debe reemplazar de verdad al otro, eso es Responsive.widget. '
+          'Ocultar un panel por debajo del umbral pierde contenido, y '
+          'recuperarlo exige estado de navegación, que es de la app y no de un '
+          'widget de disposición.',
       fr:
-          'Aucun volet ne disparaît. Empiler ne fait que changer l\'ordre, donc '
-          'aucun point d\'appel ne peut en perdre un par inadvertance. Masquer '
-          'un volet sous le seuil fait perdre du contenu, et le récupérer '
-          'demande un état de navigation, qui appartient à l\'application et non '
-          'à un widget de disposition. Quand un volet doit vraiment remplacer '
-          'l\'autre, l\'outil est Responsive.widget.',
+          'Aucun volet ne disparaît. Empiler ne change que l\'axe : start vient '
+          'd\'abord et end ensuite, à côté dans une ligne et en dessous dans '
+          'une colonne, donc aucun point d\'appel ne peut en perdre un par '
+          'inadvertance. Si un volet doit vraiment remplacer l\'autre, c\'est '
+          'le rôle de Responsive.widget. Masquer un volet sous le seuil fait '
+          'perdre du contenu, et le récupérer demande un état de navigation, '
+          'qui appartient à l\'application et non à un widget de disposition.',
     ),
   ),
   _twoPaneDemo(context),
   const Callout(
     L(
       ko:
-          '칸이 Expanded라서, 가로 스크롤 뷰 안에서는 나눌 폭이 없습니다. '
-          'TwoPane은 가로로 놓일 때의 이야기이고, 쌓인 뒤에는 상관없습니다. '
-          '교차축 정렬도 파라미터가 아닙니다. 가로에서는 start, 쌓였을 때는 '
-          'stretch로 고정이라 다른 정렬이 필요하면 Row나 Column을 직접 만들어야 '
-          '합니다.',
+          '둘 다 폭이 정해진 자리에 놓여야 합니다. 칸이 Expanded라서, 가로 스크롤 '
+          '뷰 안에서는 나눌 폭이 없습니다. TwoPane은 가로로 놓일 때의 '
+          '이야기이고, 쌓인 뒤에는 상관없습니다. 교차축 정렬도 둘 다 '
+          '고정입니다. 가로줄에서는 start, 세로로는 stretch이고 바꿀 파라미터가 '
+          '없습니다. 다른 정렬이 필요하면 Row나 Column을 직접 만들어야 합니다.',
       en:
-          'The cells are Expanded, and inside a horizontal scroll view there is '
-          'nothing for them to divide. For TwoPane that applies to the row; '
-          'once stacked it does not. Cross-axis alignment is not a parameter '
-          'either: start in the row, stretch when stacked. Anything else means '
+          'Both want a slot of known width. The cells are Expanded, and inside '
+          'a horizontal scroll view there is nothing for them to divide; for '
+          'TwoPane that applies to the row, not to the stack. Cross-axis '
+          'alignment is fixed in both as well: start across a row, stretch down '
+          'a column, with no parameter to change it. Other alignments mean '
           'building the row or column yourself.',
       ja:
-          '枠が Expanded なので、横スクロールビューの中では分ける幅がありません。'
-          'TwoPane については横並びのときの話で、積まれたあとは関係ありません。'
-          '交差軸の揃え方もパラメータではありません。横並びでは start、積まれた'
-          'ときは stretch に固定で、ほかの揃え方が必要なら Row や Column を自分で'
+          '二つとも幅が決まった場所に置く必要があります。枠が Expanded なので、'
+          '横スクロールビューの中には分ける幅がありません。TwoPane については'
+          '横並びのときの話で、積まれたあとは関係ありません。交差軸の揃え方も'
+          '両方で固定です。横の行では start、縦では stretch で、変える'
+          'パラメータはありません。ほかの揃え方が必要なら Row や Column を自分で'
           '組むことになります。',
       zh:
-          '格子是 Expanded，在横向滚动视图里没有宽度可分。对 TwoPane 来说这只针对'
-          '并排的那一侧，堆叠之后就无关了。交叉轴对齐也不是参数：并排时固定为 '
-          'start，堆叠时固定为 stretch，要别的对齐只能自己搭 Row 或 Column。',
+          '两者都要放在宽度确定的位置上。格子是 Expanded，横向滚动视图里没有宽度'
+          '可分；对 TwoPane 来说这只针对并排那一侧，堆叠之后就无关了。交叉轴对齐'
+          '在两者里也都是固定的：横排时是 start，纵向是 stretch，没有参数可改。'
+          '要别的对齐只能自己搭 Row 或 Column。',
       es:
-          'Las celdas son Expanded y dentro de un scroll horizontal no hay nada '
-          'que repartir. En TwoPane eso vale para la fila; una vez apilado, no. '
-          'La alineación en el eje cruzado tampoco es un parámetro: start en la '
-          'fila, stretch al apilar. Cualquier otra cosa implica montar la fila '
-          'o la columna a mano.',
+          'Los dos quieren un hueco de ancho conocido. Las celdas son Expanded '
+          'y dentro de un scroll horizontal no hay nada que repartir; en '
+          'TwoPane eso vale para la fila, no para la pila. La alineación en el '
+          'eje cruzado también es fija en ambos: start a lo ancho de una fila, '
+          'stretch a lo largo de una columna, sin parámetro que lo cambie. '
+          'Otras alineaciones implican montar la fila o la columna a mano.',
       fr:
-          'Les cellules sont des Expanded, et dans une vue à défilement '
-          'horizontal il n\'y a rien à partager. Pour TwoPane cela concerne la '
-          'ligne ; une fois empilé, non. L\'alignement transversal n\'est pas un '
-          'paramètre non plus : start dans la ligne, stretch à l\'empilement. '
-          'Pour autre chose, il faut construire la ligne ou la colonne '
-          'soi-même.',
+          'Les deux veulent un emplacement de largeur connue. Les cellules sont '
+          'des Expanded et, dans une vue à défilement horizontal, elles n\'ont '
+          'rien à partager ; pour TwoPane cela concerne la ligne, pas la pile. '
+          'L\'alignement transversal est fixe dans les deux aussi : start en '
+          'travers d\'une ligne, stretch le long d\'une colonne, sans paramètre '
+          'pour en changer. Pour d\'autres alignements, il faut construire la '
+          'ligne ou la colonne soi-même.',
     ),
     tone: CalloutTone.warning,
     title: L(
-      ko: '폭이 정해진 자리에 놓아야 합니다',
-      en: 'Both need a bounded width',
-      ja: '幅が決まった場所に置いてください',
-      zh: '需要一个宽度确定的位置',
-      es: 'Necesitan un ancho acotado',
-      fr: 'Il leur faut une largeur bornée',
+      ko: '두 위젯에 똑같이 걸리는 제약',
+      en: 'Limits both widgets share',
+      ja: '両方に共通する制約',
+      zh: '两者共同的限制',
+      es: 'Límites comunes a los dos',
+      fr: 'Limites communes aux deux',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -2573,6 +2593,49 @@ Widget _perf(BuildContext context) => [
           zh: '越过阈值',
           es: 'Cruzar un umbral',
           fr: 'Franchir un seuil',
+        ),
+        L.same('—'),
+        L.same('1'),
+      ],
+      [
+        L(
+          ko: '`ResponsiveGrid.extent` 리사이즈, 열 수 유지',
+          en: '`ResponsiveGrid.extent` resize, column count held',
+          ja: '`ResponsiveGrid.extent` のリサイズ、列数は同じ',
+          zh: '`ResponsiveGrid.extent` 调整宽度，列数不变',
+          es: 'Redimensionar `ResponsiveGrid.extent`, mismas columnas',
+          fr: 'Redimensionner `ResponsiveGrid.extent`, colonnes inchangées',
+        ),
+        L.same('—'),
+        L(
+          ko: '자식 0 (배치는 20회)',
+          en: '0 children (20 arrangements)',
+          ja: '子 0（配置は 20 回）',
+          zh: '子组件 0（排布 20 次）',
+          es: '0 hijos (20 disposiciones)',
+          fr: '0 enfants (20 dispositions)',
+        ),
+      ],
+      [
+        L(
+          ko: '클래스별 `ResponsiveGrid`와 `TwoPane`, 클래스 유지',
+          en: '`ResponsiveGrid` by class and `TwoPane`, inside one class',
+          ja: 'クラス別 `ResponsiveGrid` と `TwoPane`、同じクラス内',
+          zh: '按类别的 `ResponsiveGrid` 和 `TwoPane`，同一类别内',
+          es: '`ResponsiveGrid` por clase y `TwoPane`, dentro de una clase',
+          fr: '`ResponsiveGrid` par classe et `TwoPane`, dans une même classe',
+        ),
+        L.same('—'),
+        L.same('0'),
+      ],
+      [
+        L(
+          ko: '`TwoPane`, 클래스가 바뀔 때',
+          en: '`TwoPane`, when the class changes',
+          ja: '`TwoPane`、クラスが変わるとき',
+          zh: '`TwoPane`，类别发生变化时',
+          es: '`TwoPane`, cuando cambia la clase',
+          fr: '`TwoPane`, quand la classe change',
         ),
         L.same('—'),
         L.same('1'),

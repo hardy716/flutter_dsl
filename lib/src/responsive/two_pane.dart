@@ -23,8 +23,8 @@ import 'window_size.dart';
 /// that once. [from] is a value, a [WindowSize], and `Responsive.widget`'s
 /// named-parameter classes cannot express "a row from this class upward"
 /// without a hand-written `switch`. And neither pane is ever dropped:
-/// stacking only reorders them, so there is no call site at which a caller
-/// can make one disappear by accident.
+/// stacking changes the axis and not the order, so there is no call site at
+/// which a caller can make one disappear by accident.
 ///
 /// That last point is also this widget's one real restriction: if what you
 /// want is one pane *replacing* the other rather than stacking below it,
