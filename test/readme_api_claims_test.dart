@@ -32,22 +32,29 @@
 //    so they are not in its vocabulary and are not this file's business.
 //    `buildResponsive` *is* declared here, which is why defect 1 is in
 //    scope.
-// 2. **The migration sections are excluded entirely.** "Coming from 1.x" and
-//    the "Migration Guide" document APIs that were deliberately removed. By
-//    construction they name members that no longer exist — and some of those
-//    names, `of` and `maybeOf` among them, are still declared elsewhere in
-//    the package, so rule 1 alone would not spare them. Holding a migration
-//    table to the current API would flag the removals it exists to describe.
+// 2. **In the migration sections, three member names are skipped.** Not the
+//    sections: just `of`, `maybeOf` and `when`. "Coming from 1.x" and the
+//    "Migration Guide" name APIs that were deliberately removed, and those
+//    three names are the entire overlap between "named there as removed" and
+//    "still declared somewhere in this package" — measured by running those
+//    sections with no exclusion at all, which fires five claims over exactly
+//    those three names. Everything else in them stays checked, the
+//    right-hand column of each table included, which is current API.
 // 3. **A qualified claim is checked against its own receiver, not the row.**
 //    `Responsive.value` inside a `ResponsiveGrid` row is a claim about
 //    `Responsive`. Checking it against the row's subject is how a guard like
-//    this drowns.
+//    this drowns. Two lower-case receivers are mapped the same way,
+//    `context` to `BuildContext` and `widget` to `Widget`, because they are
+//    never instances of the row's subject — see `_receiverTypes`.
 // 4. **An unqualified claim is checked against every type the row's first
 //    cell names.** `| ... | implement `buildResponsive(...)` |` is a claim
 //    about the row's subject and only makes sense there, so these are read
 //    from table rows only. A row whose first cell names no type of this
-//    package (`context.windowSize`, `entry.name`) has no subject to check
-//    against, and its unqualified claims are skipped rather than guessed at.
+//    package has no subject to check against, and its unqualified claims are
+//    skipped rather than guessed at. A bare *type* name is never read as a
+//    claim about the row's subject either: constructors are recorded under
+//    their own class's name, so "pair it with `Spacing(16)`" in a `TwoPane`
+//    row would otherwise fail on a correct sentence. Reproduced, then fixed.
 //
 // Rule 4 says *every*, and that is the rule defect 1 turns on. The shipped
 // row listed two base classes and then said "implement `buildResponsive`",
@@ -57,10 +64,14 @@
 // README says which by qualifying the claim: `ResponsiveState
 // .buildResponsive`, which rule 3 then checks against that type alone.
 //
-// What this leaves uncovered is worth stating: prose outside a table, and
-// rows with an implicit subject, are only checked for qualified claims. The
-// alternative is inventing a subject, and a wrong subject is a false
-// positive.
+// What this leaves uncovered is worth stating twice over. Prose outside a
+// table, and rows with an implicit subject, are only checked for qualified
+// claims; the alternative is inventing a subject, and a wrong subject is a
+// false positive. And the three names rule 2 skips are checked by nothing
+// else: `migration_equivalence_test.dart` pins the 1.x -> 2.0 *semantics* by
+// transcribing them into test code, and never reads the README, so the text
+// of those tables can still drift. "Excluded here" does not mean "covered
+// elsewhere".
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -222,16 +233,21 @@ final _setter = RegExp(r'\bset\s+(\w+)');
 final _trailingName = RegExp(r'(\w+)\s*$');
 
 /// The index of the `=` that makes this header a field with an initializer,
-/// or -1. Only a top-level one counts: a default parameter value and a
-/// constructor's initializer list both sit inside brackets of some kind, and
-/// `==` / `=>` / `>=` / `<=` / `!=` are not assignments at all.
+/// or of the `:` that opens a constructor's initializer list, or -1.
+///
+/// Only a top-level one counts: a default parameter value sits inside
+/// brackets, and `==` / `=>` / `>=` / `<=` / `!=` are not assignments at
+/// all. Everything from that point on is a value or an initializer list, not
+/// part of the declaration being named.
 int _initializer(String header) {
   var depth = 0;
   for (var i = 0; i < header.length; i++) {
     final c = header[i];
     if (c == '(' || c == '[' || c == '{' || c == '<') depth++;
     if (c == ')' || c == ']' || c == '}' || c == '>') depth--;
-    if (c != '=' || depth > 0) continue;
+    if (depth > 0) continue;
+    if (c == ':') return i;
+    if (c != '=') continue;
     final before = i > 0 ? header[i - 1] : '';
     final after = i + 1 < header.length ? header[i + 1] : '';
     if (after == '=' || after == '>') continue;
@@ -243,8 +259,41 @@ int _initializer(String header) {
   return -1;
 }
 
+/// The index of the `(` that opens this declaration's parameter list, or -1
+/// if it has none.
+///
+/// Not simply the first `(`: in `final void Function()? onTap;` that one
+/// belongs to the *type*, and taking it would name the member `Function`.
+/// The parameter list is the one whose matching `)` is followed by nothing
+/// but punctuation — no identifier can come after it, where a function type
+/// is always followed by the name it types.
+int _parameterList(String declaration) {
+  for (var i = 0; i < declaration.length; i++) {
+    if (declaration[i] != '(') continue;
+    var depth = 0;
+    var j = i;
+    for (; j < declaration.length; j++) {
+      if (declaration[j] == '(') depth++;
+      if (declaration[j] == ')') {
+        depth--;
+        if (depth == 0) break;
+      }
+    }
+    final tail = j + 1 < declaration.length ? declaration.substring(j + 1) : '';
+    if (!RegExp(r'\w').hasMatch(tail)) return i;
+  }
+  return -1;
+}
+
 /// The member name a declaration header introduces, or null for the ones
 /// this file does not track (operators, and anything unrecognised).
+///
+/// Implicit members are invisible to it by construction, since it only reads
+/// what is written: `Object`'s `hashCode` / `toString` / `==` unless they are
+/// overridden (`DesignTokens` overrides two, so those *are* seen), a
+/// `StatefulWidget`'s inherited `key`, and anything an enum gets for free
+/// beyond the three synthesised in [_scanPackage]. None of them is a claim
+/// the README makes about this package, and rule 1 drops them anyway.
 String? _nameOf(String header) {
   final getter = _getter.firstMatch(header);
   if (getter != null) return getter.group(1);
@@ -254,14 +303,14 @@ String? _nameOf(String header) {
 
   // `static const DesignTokens fallback = DesignTokens()` is `fallback`, not
   // `DesignTokens`: everything right of the `=` is the value, not the
-  // declaration. A constructor's initializer list is cut here too, which
+  // declaration. A constructor's initializer list is cut the same way, which
   // leaves its own signature intact for the branch below.
   final assignment = _initializer(header);
   final declaration = assignment >= 0
       ? header.substring(0, assignment)
       : header;
 
-  final paren = declaration.indexOf('(');
+  final paren = _parameterList(declaration);
   if (paren >= 0) {
     // `const ResponsiveGrid.extent(` -> `extent`, which is exactly how the
     // README names it. The unnamed constructor lands under the class's own
@@ -316,6 +365,13 @@ Map<String, _Declared> _scanPackage() {
         type.supertypes.add(word);
       }
 
+      if (kind == 'enum') {
+        // What the language adds to every enum. Written nowhere, so the
+        // parser cannot see them, and `WindowSize.values` is a perfectly
+        // ordinary thing for the README to name.
+        type.members.addAll(const <String>['values', 'index', 'name']);
+      }
+
       final body = _body(source, match.end - 1);
       final headers = _headers(body);
       for (var h = 0; h < headers.length; h++) {
@@ -367,6 +423,21 @@ class _Claim {
 final _inlineCode = RegExp(r'`([^`]+)`');
 final _chain = RegExp(r'[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*');
 
+/// Receivers the README writes in lower case that are not instances of the
+/// row's subject at all.
+///
+/// `context.windowSize` is a claim about the extension on [BuildContext],
+/// which the parser has already folded the `windowSize` / `windowWidth`
+/// getters onto. Without this it is read as a claim about whatever type the
+/// row happens to be about, which in the migration table meant attributing
+/// two live members of `BuildContext` to `ResponsiveScope` — a false
+/// positive on a correct sentence, and the reason the lower-case receiver
+/// heuristic needs this map rather than trust.
+const _receiverTypes = <String, String>{
+  'context': 'BuildContext',
+  'widget': 'Widget',
+};
+
 /// Reads claims out of one inline-code span.
 ///
 /// [subjects] is empty outside a table row, which is what confines
@@ -393,11 +464,30 @@ List<_Claim> _claimsIn(
       claims.add(_Claim(parts[1], <String>[parts.first], line));
       continue;
     }
+    final mapped = _receiverTypes[parts.first];
+    if (parts.length >= 2 && mapped != null) {
+      claims.add(_Claim(parts[1], <String>[mapped], line));
+      continue;
+    }
     if (subjects.isEmpty) continue;
     if (parts.length >= 2) {
-      // `size.atLeast(...)`, `widget.visibleFrom(...)`: a lowercase receiver
-      // stands for an instance of the row's subject.
+      // `size.atLeast(...)`: a lower-case receiver with no mapping stands
+      // for an instance of the row's subject.
       claims.add(_Claim(parts[1], subjects, line));
+    } else if (knownTypes.contains(parts.first)) {
+      // A bare type name, `Spacing(16)` or `ResponsiveScope({…})`. Not a
+      // claim about the row's subject: constructors are recorded under their
+      // class's own name, so every class name is in the vocabulary, and
+      // attributing one to the row would fail on a sentence as ordinary as
+      // "pair it with `Spacing(16)`" in the `TwoPane` row. Reproduced before
+      // this branch existed.
+      continue;
+    } else if (called &&
+        after == '<' &&
+        parts.first[0].toUpperCase() == parts.first[0]) {
+      // `State<YourWidget>` — a type application, never a member. The
+      // same hazard as above for a type this package does not declare.
+      continue;
     } else if (leadingDot || called) {
       // `.extent({…})` or `buildResponsive(context, size)`.
       claims.add(_Claim(parts.first, subjects, line));
@@ -406,9 +496,22 @@ List<_Claim> _claimsIn(
   return claims;
 }
 
+/// The member names the migration sections name as *removed*, which this
+/// package still declares somewhere else.
+///
+/// `ResponsiveScope.of` and `maybeOf` were removed in 2.0 and `of` / `maybeOf`
+/// live on `DesignTokensScope`; `Responsive.when` was removed and `when` is a
+/// current extension on `Widget`. Those three are the entire overlap between
+/// "named in a migration table" and "in this package's vocabulary", measured
+/// by running those sections with no exclusion at all. Excluding the three
+/// names rather than the two whole sections keeps every other claim in them
+/// checked — including the right-hand column, which is current API and had
+/// been going unchecked.
+const _removedButStillNamed = <String>{'of', 'maybeOf', 'when'};
+
 List<_Claim> _readmeClaims(Set<String> knownTypes) {
   final claims = <_Claim>[];
-  var excluded = false;
+  var inMigration = false;
   var inFence = false;
 
   for (final line in File('README.md').readAsLinesSync()) {
@@ -418,9 +521,8 @@ List<_Claim> _readmeClaims(Set<String> knownTypes) {
     }
     if (inFence) continue;
     if (line.startsWith('## ')) {
-      excluded = line.contains('Coming from') || line.contains('Migration');
+      inMigration = line.contains('Coming from') || line.contains('Migration');
     }
-    if (excluded) continue;
 
     final spans = _inlineCode.allMatches(line).map((m) => m.group(1)!).toList();
     if (spans.isEmpty) continue;
@@ -439,7 +541,11 @@ List<_Claim> _readmeClaims(Set<String> knownTypes) {
     }
 
     for (final span in spans) {
-      claims.addAll(_claimsIn(span, knownTypes, subjects, line));
+      claims.addAll(
+        _claimsIn(span, knownTypes, subjects, line).where(
+          (c) => !inMigration || !_removedButStillNamed.contains(c.member),
+        ),
+      );
     }
   }
   return claims;
@@ -476,6 +582,25 @@ void main() {
     expect(has('ResponsiveGrid', 'extent'), isTrue);
     expect(has('WindowSize', 'atLeast'), isTrue, reason: 'via an extension');
     expect(has('WindowSize', 'extraLarge'), isTrue, reason: 'an enum value');
+    expect(has('BuildContext', 'windowSize'), isTrue, reason: 'an extension');
+    expect(has('DesignTokens', 'fallback'), isTrue, reason: 'a static field');
+    // Function-typed fields, which is where this parser went wrong once:
+    // `final Widget Function()? orElse;` has a `(` inside its *type*, and
+    // taking the first one named the member `Function` and lost `orElse`.
+    // Silent at the time — neither name was in the vocabulary — but
+    // `void Function()? onTap` is an everyday shape, and a mis-parsed name
+    // that collides with a real member elsewhere turns silence into a false
+    // positive. Spot-checked here because the shape is invisible otherwise.
+    expect(
+      declared['WhenWidget']?.members,
+      containsAll(<String>['value', 'cases', 'orElse']),
+      reason: 'a function-typed field must be named after the field',
+    );
+    expect(
+      declared['WhenWidget']?.members,
+      isNot(contains('Function')),
+      reason: 'and must not invent a member out of its type',
+    );
     expect(
       has('ResponsiveStatefulWidget', 'buildResponsive'),
       isFalse,

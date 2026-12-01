@@ -44,18 +44,25 @@ import 'window_size.dart';
 ///
 /// This widget reads the window size class and nothing else — never a width
 /// — so a resize that stays inside one class does not rebuild it at all, and
-/// the frame that changes the class rebuilds it exactly once. Both halves are
-/// measured in `test/responsive/two_pane_test.dart`: **0** builds across 20
-/// one-pixel resizes inside one class, **1** across ten frames that cross a
-/// class boundary once. Neither number is a child's build count. They are
-/// taken on the [Row] or [Column] instance this widget constructs, because a
-/// child held at the same widget instance reads 0 however often the widget
-/// above it reran — the blind spot that let an over-broad width dependency
-/// through `ResponsiveGrid`'s first rebuild test.
+/// the frame that changes the class rebuilds it exactly once. All four
+/// numbers are measured in `test/responsive/two_pane_test.dart`: **0** builds
+/// across 20 one-pixel resizes inside one class and **1** across ten frames
+/// that cross a boundary once, each counted twice over — against the
+/// window's width, and against a slot's inside a [ConstraintScope].
+///
+/// None of the four is a pane's build count, which answers a different
+/// question. They are taken on the [Row] or [Column] instance this widget
+/// constructs, which is fresh on every run of `build`. A pane count is wrong
+/// in both directions: within one class a pane held at the same widget
+/// instance reads 0 however often the widget above it reran — the blind spot
+/// that let an over-broad width dependency through `ResponsiveGrid`'s first
+/// rebuild test — and across a crossing it reads 2, because switching the
+/// axis moves both panes to a new parent and remounts them there. Build runs
+/// are what this widget's own cost is counted in.
 ///
 /// Inside a [ConstraintScope] the class it reads is the slot's rather than
 /// the window's, so a pane layout in a narrow panel stacks without being
-/// told to, and the same two numbers hold against the slot's width.
+/// told to.
 class TwoPane extends StatelessWidget {
   /// Creates a two-pane layout.
   ///

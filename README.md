@@ -19,7 +19,7 @@ An **internal DSL for Flutter** that optimizes for everyday developer experience
 - **No `build_runner`, no `dart:mirrors`.** Everything runs on const annotations and a runtime `InheritedModel`. Nothing to generate, no pipeline to maintain.
 - **Material 3 windowing, all five classes.** `WindowSize { compact, medium, expanded, large, extraLarge }` is reachable through every helper, not just the enum — so `medium` versus `expanded` is something you can actually express. `Responsive.bucket` and a plain `switch` both make the compiler require an answer for each class.
 - **Responsive reads are nearly free — with one `ResponsiveScope`.** Asking for the window class depends on the *class*, not the pixel width, so dragging a window edge rebuilds nothing until it actually crosses a breakpoint. Rebuild-count tests hold that at zero. Without a scope the helpers still work, falling back to `MediaQuery`, but that read depends on the width and rebuilds every frame — so wrap once at the root.
-- **Layout widgets on the same rebuild contract.** `ResponsiveGrid` takes its column count from the window class, or from the narrowest an item may be with `.extent`; `TwoPane` runs two panes side by side from a class upward and stacks them below it. Both read the window size class and nothing else, so a resize inside one class does not rebuild them at all — 0 across 20 one-pixel resizes, measured on the `Row` they construct rather than on a child's build count — and only the frame that changes the class rebuilds them. Inside a `ConstraintScope`, the class they read is the slot's.
+- **Layout widgets with a measured rebuild contract, one each way.** `ResponsiveGrid` takes its column count from the window class, or from the narrowest an item may be with `.extent`; `TwoPane` runs two panes side by side from a class upward and stacks them below it. `TwoPane` and the per-class grid read the window size class and nothing else, so a resize inside one class does not rebuild them at all — 0 across 20 one-pixel resizes, counted on the `Row` they construct — and only the frame that changes the class rebuilds them; inside a `ConstraintScope` that class is the slot's. `.extent` works from its own constraints instead, so it has no class to cross and re-lays out on every pixel by design; what it holds at 0 across those 20 resizes is the children.
 - **Single source of truth.** Configure breakpoints and design tokens once at the app root; every widget below reads them.
 - **One call site per decision.** `.box(...)` sets padding, background, border, radius and shadow in one call instead of three chained wrappers, and `Responsive.value(...)` adds zero wrappers on hot paths. (`.box` is about the call site, not tree depth — see the note under Styling chains.)
 
@@ -353,9 +353,9 @@ What those two getters hand you is a `DesignSystemEntry`, which is the type a ga
 | Member | What it is |
 |---|---|
 | `DesignSystemEntry({name, builder, category})` | Const, immutable. `register` constructs one for you, so you only build these yourself when you keep your own list alongside the global registry. |
-| `entry.name` | The component name, as a `String` — `'PrimaryButton'` above. |
-| `entry.category` | The grouping, `String?`. Null is what lands an entry under `'uncategorized'` in `byCategory`. |
-| `entry.builder` | A `WidgetBuilder` that builds a preview of the component. Call it where the tile wants the widget; nothing in the catalog calls it for you. |
+| `DesignSystemEntry.name` | The component name, as a `String` — `'PrimaryButton'` above. |
+| `DesignSystemEntry.category` | The grouping, `String?`. Null is what lands an entry under `'uncategorized'` in `byCategory`. |
+| `DesignSystemEntry.builder` | A `WidgetBuilder` that builds a preview of the component. Call it where the tile wants the widget; nothing in the catalog calls it for you. |
 
 ### Functional conditionals
 
