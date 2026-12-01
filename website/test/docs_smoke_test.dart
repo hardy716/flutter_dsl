@@ -71,6 +71,20 @@ Future<void> _switchTo(WidgetTester tester, AppLocale locale) async {
 Finder _nav(Finder finder, bool permanent) =>
     permanent ? finder.first : finder.last;
 
+/// The version in the package's own `pubspec.yaml`, build metadata stripped.
+///
+/// Read rather than written down. Three places on this page carry the
+/// version — the app bar badge, the footer and the install snippet — and all
+/// three were still saying 2.0.0 after 2.1.0 shipped, while the page beside
+/// them documented widgets 2.0.0 does not contain. A reader who copied the
+/// snippet would not have got them.
+final String _packageVersion = () {
+  final line = File('../pubspec.yaml')
+      .readAsLinesSync()
+      .firstWhere((l) => l.startsWith('version:'));
+  return line.split(':')[1].trim().split('+').first;
+}();
+
 void main() {
   setUpAll(() async {
     _hasRealFont = await _loadRealFont();
@@ -408,7 +422,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(copied, hasLength(1));
-    expect(copied.single, contains('flutter_dsl: ^2.0.0'));
+    expect(copied.single, contains('flutter_dsl: ^$_packageVersion'));
     // 누른 뒤에는 상태가 바뀌어야 합니다.
     expect(find.text('복사됨'), findsOneWidget);
   });
@@ -540,5 +554,20 @@ void main() {
 
     await _pump(tester, 1400);
     expect(find.byTooltip('Open navigation menu'), findsNothing);
+  });
+
+  testWidgets('the version on the page matches the package', (tester) async {
+    await _pump(tester, 1400);
+
+    expect(
+      find.text(_packageVersion),
+      findsOneWidget,
+      reason: 'the app bar badge must show $_packageVersion',
+    );
+    expect(
+      find.textContaining('flutter_dsl $_packageVersion'),
+      findsOneWidget,
+      reason: 'the footer must show $_packageVersion',
+    );
   });
 }

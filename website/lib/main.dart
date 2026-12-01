@@ -58,7 +58,7 @@ class _DocsAppState extends State<DocsApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'flutter_dsl 2.0',
+    title: 'flutter_dsl 2.1',
     debugShowCheckedModeBanner: false,
     themeMode: _mode,
     theme: _theme(Brightness.light),
@@ -199,7 +199,7 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
             [
                   const Spacing(w: 8),
                   Text(
-                    '2.0.0',
+                    '2.1.0',
                     style: TextStyle(
                       fontFamily: codeFont,
                       fontSize: 11,
@@ -749,7 +749,7 @@ class _Footer extends StatelessWidget {
     return [
       Divider(color: Theme.of(context).colorScheme.outlineVariant),
       const Spacing(h: 12),
-      'flutter_dsl 2.0.0 · Flutter 3.47+ / Dart 3.13+'
+      'flutter_dsl 2.1.0 · Flutter 3.47+ / Dart 3.13+'
           .bodySmall(context)
           .textColor(muted),
       const Spacing(h: 4),

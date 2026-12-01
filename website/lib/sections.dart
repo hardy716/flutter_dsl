@@ -568,7 +568,7 @@ Widget _start(BuildContext context) => [
           'dans un ResponsiveScope.',
     ),
   ),
-  const CodeBlock(L.same('dependencies:\n  flutter_dsl: ^2.0.0')),
+  const CodeBlock(L.same('dependencies:\n  flutter_dsl: ^2.1.0')),
   const DocText(
     L(
       ko:
@@ -2626,7 +2626,7 @@ Widget _perf(BuildContext context) => [
         fr: 'Sur 20 frames',
       ),
       L.same('1.1.0'),
-      L.same('2.0.0'),
+      L.same('2.1.0'),
     ],
     rows: [
       [
