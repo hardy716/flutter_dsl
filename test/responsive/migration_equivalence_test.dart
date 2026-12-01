@@ -175,6 +175,13 @@ void main() {
             reason: 'onDesktop(f) -> onAtLeast(large, f)',
           );
           expect(
+            s.atMost(WindowSize.compact),
+            _isMobile(s),
+            reason:
+                'onMobile(f) -> onAtMost(compact, f); nothing is narrower '
+                'than compact, so "at most compact" is "only compact"',
+          );
+          expect(
             s == WindowSize.compact,
             _isMobile(s),
             reason: 'size.isMobile -> size == WindowSize.compact',

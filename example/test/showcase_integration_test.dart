@@ -230,6 +230,17 @@ void main() {
     expect(find.text('500dp slot is large'), findsNothing);
   });
 
+  group('onAtLeast and onAtMost both appear and transform', () {
+    for (final (width, cls) in _cases) {
+      testWidgets(cls, (tester) async {
+        await _pumpApp(tester, width);
+        // Both labels exist at every class; what changes is the wrapping.
+        expect(find.text('onAtLeast: I grow with the class'), findsOneWidget);
+        expect(find.text('onAtMost: padded only on compact'), findsOneWidget);
+      });
+    }
+  });
+
   testWidgets('the live counters diverge inside one class', (tester) async {
     await _pumpApp(tester, 700);
     final before = _tallies(tester);

@@ -404,24 +404,44 @@ class _ResponsiveTab extends StatelessWidget {
           },
         ),
         const _SectionHeader(
-          title: '.onAtLeast',
+          title: '.onAtLeast / .onAtMost',
           description:
-              'A chainable transform applied only at a class and wider. No '
-              'BuildContext argument: the extension inserts its own Builder.',
+              'Chainable transforms applied only at a class and wider, or at '
+              'a class and narrower. No BuildContext argument: each extension '
+              'inserts its own Builder. onAtMost(compact) is "only on the '
+              'narrowest class", which is what 1.x onMobile meant.',
         ),
         _DemoCard(
           code:
               'widget\n'
               '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
               '  .onAtLeast(WindowSize.large,\n'
-              '      (w) => w.constrained(maxWidth: 320))',
-          child: 'I transform per class'
-              .bodyMedium(context)
-              .paddingAll(8)
-              .backgroundColor(Theme.of(context).colorScheme.secondaryContainer)
-              .rounded(8)
-              .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))
-              .onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 320)),
+              '      (w) => w.constrained(maxWidth: 320))\n'
+              '\n'
+              'widget.onAtMost(WindowSize.compact,\n'
+              '    (w) => w.paddingAll(16))        // 1.x onMobile',
+          child: [
+            'onAtLeast: I grow with the class'
+                .bodyMedium(context)
+                .paddingAll(8)
+                .backgroundColor(
+                  Theme.of(context).colorScheme.secondaryContainer,
+                )
+                .rounded(8)
+                .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))
+                .onAtLeast(
+                  WindowSize.large,
+                  (w) => w.constrained(maxWidth: 320),
+                ),
+            'onAtMost: padded only on compact'
+                .bodyMedium(context)
+                .paddingAll(8)
+                .backgroundColor(
+                  Theme.of(context).colorScheme.tertiaryContainer,
+                )
+                .rounded(8)
+                .onAtMost(WindowSize.compact, (w) => w.paddingAll(16)),
+          ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8),
         ),
         const _SectionHeader(
           title: '.visibleFrom / .hiddenFrom / .visibleUpTo',

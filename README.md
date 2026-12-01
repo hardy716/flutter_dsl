@@ -211,6 +211,7 @@ widget.visibleFrom(WindowSize.expanded)
 widget.hiddenFrom(WindowSize.large)
 widget.visibleUpTo(WindowSize.medium)
 widget.onAtLeast(WindowSize.large, (w) => w.constrained(maxWidth: 1080))
+widget.onAtMost(WindowSize.compact, (w) => w.paddingAll(8))
 ```
 
 #### What the rebuild model actually costs
@@ -400,7 +401,7 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 | `widget.hideOnMobile()` | `widget.visibleFrom(WindowSize.medium)` |
 | `widget.hideOnDesktop()` | `widget.visibleUpTo(WindowSize.expanded)` |
 | `widget.onDesktop(f)` | `widget.onAtLeast(WindowSize.large, f)` |
-| `widget.onMobile(f)` | No one-call successor: it meant "only at `compact`", and every 2.0 range is open-ended. Branch on `context.windowSize == WindowSize.compact`. |
+| `widget.onMobile(f)` | `widget.onAtMost(WindowSize.compact, f)` — nothing is narrower than `compact`, so "at most compact" is exactly "only compact". |
 | `widget.onTablet(f)` | A *band* — 1.x `tablet` was `medium` and `expanded`. Branch on `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)`. |
 | `widget.hideOnTablet()` | The negation of that band, so it is two disjoint ranges and no single range helper can express it: `!(size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded))`. |
 | `widget.responsive(mobile: f, tablet: g, desktop: h)` | `Responsive.value<Widget Function(Widget)>(context, compact: f, medium: g, large: h)(widget)`, or just `Responsive.widget` |

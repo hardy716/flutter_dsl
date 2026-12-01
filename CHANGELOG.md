@@ -34,7 +34,7 @@
 - **`WindowSizeBreakpoints`** — `material3` (the default `[600, 840, 1200, 1600]`) and `resolve(width, [thresholds])`, replacing `Breakpoints`. Pure functions, no widgets; thresholds are `List<double>` now.
 - **`ResponsiveModel`** and **`ResponsiveAspect`** are public, for the rare case of publishing a size from elsewhere (a golden, a test) or depending on one aspect directly. `windowSizeOf` / `widthOf` / `breakpointsOf` are the typed lookups behind the context getters.
 - **`Responsive.bucket`**, which requires an answer for all five classes. A `switch` on `context.windowSize` is equally exhaustive and equally idiomatic; this form exists because named parameters read better inside a widget tree.
-- **`visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast`** on `Widget`, replacing the device-named visibility extensions.
+- **`visibleFrom` / `hiddenFrom` / `visibleUpTo` / `onAtLeast` / `onAtMost`** on `Widget`, replacing the device-named visibility extensions. `onAtMost(WindowSize.compact, f)` is the one-call successor to 1.x's `onMobile`, since nothing is narrower than `compact`.
 
 ## [1.2.0]
 
