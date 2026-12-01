@@ -44,7 +44,15 @@ grep -q "main.dart.js?v=$STAMP" website/build/web/flutter_bootstrap.js \
 echo "    v=$STAMP"
 
 echo "==> API 레퍼런스 생성"
-dart doc --output website/build/web/api .
+# 경고에서 멈춥니다. dart doc 은 해결되지 않은 참조를 경고로만 보고하고 0 으로
+# 끝나므로, 그냥 두면 깨진 레퍼런스가 조용히 배포됩니다. 실제로 한 번 그랬습니다:
+# ResponsiveStatefulWidget 의 문서가 [buildResponsive] 를 참조했는데 그 멤버는
+# 그 클래스에 없고 — 없다는 사실 자체가 그 문단이 설명하려던 내용이었습니다.
+dart doc --output website/build/web/api . 2>&1 | tee /tmp/flutter_dsl_dartdoc.log
+if ! grep -q "Found 0 warnings and 0 errors" /tmp/flutter_dsl_dartdoc.log; then
+  echo "dart doc 이 경고를 냈습니다. 위 로그를 확인하세요." >&2
+  exit 1
+fi
 
 echo "==> 결과"
 du -sh website/build/web

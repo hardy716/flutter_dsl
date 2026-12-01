@@ -41,7 +41,7 @@ abstract class ResponsiveStatelessWidget extends StatelessWidget {
 ///
 /// This half of the pair carries no build method of any kind: there is
 /// nothing to override here, and the widget looks like any other
-/// [StatefulWidget]. [buildResponsive] lives on [ResponsiveState] instead,
+/// [StatefulWidget]. [ResponsiveState.buildResponsive] lives there instead,
 /// because that is where a [StatefulWidget]'s `build` lives — see
 /// [ResponsiveState] for the whole shape.
 abstract class ResponsiveStatefulWidget extends StatefulWidget {
