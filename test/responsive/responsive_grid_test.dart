@@ -1,0 +1,390 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_dsl/flutter_dsl.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'grid_probe.dart';
+import 'rebuild_harness.dart';
+
+void main() {
+  const items = [
+    SizedBox(key: ValueKey('a')),
+    SizedBox(key: ValueKey('b')),
+    SizedBox(key: ValueKey('c')),
+    SizedBox(key: ValueKey('d')),
+  ];
+
+  testWidgets('per-class counts choose the column count', (tester) async {
+    for (final (width, expectedRows) in <(double, int)>[
+      (400, 4), // compact: 1 column  -> 4 rows
+      (700, 2), // medium:  2 columns -> 2 rows
+      (1000, 2), // expanded falls back to medium
+      (1300, 1), // large:   4 columns -> 1 row
+      (1700, 1), // extraLarge falls back to large: 4 columns -> 1 row
+    ]) {
+      await pumpAt(
+        tester,
+        width,
+        const ResponsiveGrid(compact: 1, medium: 2, large: 4, children: items),
+      );
+      expect(rowCount(tester), expectedRows, reason: '${width}dp');
+    }
+  });
+
+  testWidgets('a partly filled last row keeps the cell width', (tester) async {
+    // Three items, two columns: the second row has one item and one empty
+    // cell, so the item must be half the width, not all of it.
+    await pumpAt(
+      tester,
+      700,
+      looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 1,
+          medium: 2,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+          ],
+        ),
+      ),
+    );
+    expect(rowCount(tester), 2);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('c'))).width,
+      tester.getSize(find.byKey(const ValueKey('a'))).width,
+      reason: 'the lone item in the last row must not stretch',
+    );
+  });
+
+  testWidgets('spacing separates columns and runSpacing rows', (tester) async {
+    await pumpAt(
+      tester,
+      700,
+      looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          spacing: 20,
+          runSpacing: 40,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+            SizedBox(key: ValueKey('d'), height: 10),
+          ],
+        ),
+      ),
+    );
+    final a = tester.getRect(find.byKey(const ValueKey('a')));
+    final b = tester.getRect(find.byKey(const ValueKey('b')));
+    final c = tester.getRect(find.byKey(const ValueKey('c')));
+    expect(b.left - a.right, 20, reason: 'column gap');
+    expect(c.top - a.bottom, 40, reason: 'row gap');
+  });
+
+  testWidgets('runSpacing defaults to spacing', (tester) async {
+    await pumpAt(
+      tester,
+      700,
+      looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          spacing: 16,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+          ],
+        ),
+      ),
+    );
+    final a = tester.getRect(find.byKey(const ValueKey('a')));
+    final c = tester.getRect(find.byKey(const ValueKey('c')));
+    expect(c.top - a.bottom, 16);
+  });
+
+  testWidgets('an empty list renders nothing', (tester) async {
+    // Wrapped in an Align on purpose. At the root of a test tree the
+    // constraints are tight, and a SizedBox.shrink() given tight constraints
+    // fills the whole 800x600 view — this project has already written one
+    // wrong assertion that way. The Align loosens them so the measurement
+    // means what it looks like it means.
+    await pumpAt(
+      tester,
+      700,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: ResponsiveGrid(compact: 2, children: <Widget>[]),
+      ),
+    );
+    expect(insideGrid(Row), findsNothing);
+    expect(tester.getSize(find.byType(ResponsiveGrid)), Size.zero);
+  });
+
+  testWidgets('a row is as tall as its tallest child', (tester) async {
+    await pumpAt(
+      tester,
+      700,
+      looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          children: [
+            SizedBox(key: ValueKey('short'), height: 10),
+            SizedBox(key: ValueKey('tall'), height: 50),
+          ],
+        ),
+      ),
+    );
+    expect(tester.getSize(insideGrid(Row)).height, 50);
+    // crossAxisAlignment.start, so the short one sits at the top rather than
+    // being centred against the tall one.
+    expect(
+      tester.getRect(find.byKey(const ValueKey('short'))).top,
+      tester.getRect(find.byKey(const ValueKey('tall'))).top,
+    );
+  });
+
+  testWidgets('inside a ConstraintScope the per-class grid follows the slot', (
+    tester,
+  ) async {
+    // A wide window, a narrow slot. Without the scope this would read the
+    // window and lay out four columns in 300dp.
+    await pumpAt(
+      tester,
+      1600,
+      looseWidth(
+        300,
+        ConstraintScope(
+          builder: (_) => const ResponsiveGrid(
+            compact: 1,
+            medium: 2,
+            large: 4,
+            children: [SizedBox(height: 10), SizedBox(height: 10)],
+          ),
+        ),
+      ),
+    );
+    expect(
+      rowCount(tester),
+      2,
+      reason: '300dp is compact, so one column and two rows',
+    );
+  });
+
+  testWidgets('a single child fills its cell', (tester) async {
+    await pumpAt(
+      tester,
+      700,
+      looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 1,
+          children: [SizedBox(key: ValueKey('a'), height: 10)],
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const ValueKey('a'))).width, 600);
+  });
+
+  group('.extent', () {
+    testWidgets('fits as many columns as the width allows', (tester) async {
+      // 280 minimum, 20 spacing. 600 wide fits two (280+20+280 = 580);
+      // 900 fits three (280*3 + 20*2 = 880); 200 fits one, never zero.
+      for (final (slot, expectedRows) in <(double, int)>[
+        (200, 6), // 1 column
+        (600, 3), // 2 columns
+        (900, 2), // 3 columns
+      ]) {
+        await pumpAt(
+          tester,
+          1400,
+          looseWidth(
+            slot,
+            const ResponsiveGrid.extent(
+              minItemWidth: 280,
+              spacing: 20,
+              children: [
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+                SizedBox(height: 10),
+              ],
+            ),
+          ),
+        );
+        expect(rowCount(tester), expectedRows, reason: '${slot}dp slot');
+      }
+    });
+
+    testWidgets('ignores the window and follows its own slot', (tester) async {
+      // A wide window, a narrow slot. A per-class grid would read the window
+      // unless wrapped in a ConstraintScope; .extent never does.
+      await pumpAt(
+        tester,
+        1600,
+        looseWidth(
+          300,
+          const ResponsiveGrid.extent(
+            minItemWidth: 280,
+            children: [SizedBox(height: 10), SizedBox(height: 10)],
+          ),
+        ),
+      );
+      expect(rowCount(tester), 2, reason: 'one column in a 300dp slot');
+    });
+
+    testWidgets('the gaps between columns are counted, not the one after', (
+      tester,
+    ) async {
+      // Two 280 columns and one 20 gap need exactly 580.
+      for (final (slot, expected) in <(double, int)>[
+        (200, 1), // narrower than one item, never zero
+        (579, 1),
+        (580, 2),
+        (879, 2),
+        (880, 3),
+      ]) {
+        await pumpAt(
+          tester,
+          1000,
+          looseWidth(
+            slot,
+            const ResponsiveGrid.extent(
+              minItemWidth: 280,
+              spacing: 20,
+              children: [SizedBox(height: 1), SizedBox(height: 1)],
+            ),
+          ),
+        );
+        expect(columnsNow(tester), expected, reason: '${slot}dp');
+      }
+    });
+  });
+
+  group('asserts', () {
+    test('a column count below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(compact: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('a non-positive minItemWidth is rejected', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('an infinite minItemWidth is rejected', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: double.infinity,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('negative spacing is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          spacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('a negative runSpacing is rejected on the per-class constructor', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          runSpacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('an infinite runSpacing is rejected on the per-class constructor', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          runSpacing: double.infinity,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('a negative runSpacing is rejected on .extent', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: 280,
+          runSpacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('medium below one is rejected', () {
+      expect(
+        () =>
+            ResponsiveGrid(compact: 1, medium: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('expanded below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          expanded: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('large below one is rejected', () {
+      expect(
+        () =>
+            ResponsiveGrid(compact: 1, large: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('extraLarge below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          extraLarge: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    // No test pins the release-mode guard in `_GridRows` that treats a
+    // non-positive `columns` as 1 (see the comment in
+    // lib/src/responsive/responsive_grid.dart). `_GridRows` is private to
+    // that library, so it cannot be constructed directly from this file, and
+    // every public path that could hand it a bad count — `compact`,
+    // `medium`, `expanded`, `large`, `extraLarge` — is asserted above and
+    // trips in this debug test environment before `build` ever runs. The
+    // guard only matters in release, where asserts are stripped; there is no
+    // way to reach it from a widget test without disabling asserts for the
+    // whole suite, which would also defeat every assert test in this file.
+  });
+}

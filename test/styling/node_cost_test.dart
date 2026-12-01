@@ -28,6 +28,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../responsive/rebuild_harness.dart' show looseWidth;
+
 const _surface = Color(0xFF112233);
 
 void main() {
@@ -306,10 +308,204 @@ void main() {
         2,
       );
     });
+
+    testWidgets('ResponsiveGrid builds one Row per run and one cell per '
+        'child', (tester) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: ResponsiveGrid(
+                compact: 2,
+                children: [Text('x'), Text('x'), Text('x'), Text('x')],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Row), findsNWidgets(2));
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('a partly filled row still costs a cell for the empty slot', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: ResponsiveGrid(
+                compact: 2,
+                children: [Text('x'), Text('x'), Text('x')],
+              ),
+            ),
+          ),
+        ),
+      );
+      // Three children, two columns: the empty fourth cell is what keeps the
+      // lone item in the last row from stretching.
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('an empty ResponsiveGrid is nothing but a SizedBox.shrink()', (
+      tester,
+    ) async {
+      // `build` returns early for an empty list, before `_GridRows` is ever
+      // constructed — the flat "ResponsiveGrid is one Column" claim is false
+      // here, which is why the README bullet carries a "with no children"
+      // exception for it.
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: ResponsiveScope(
+            child: ResponsiveGrid(compact: 2, children: <Widget>[]),
+          ),
+        ),
+      );
+      expect(find.byType(Column), findsNothing);
+      expect(find.byType(Row), findsNothing);
+      expect(find.byType(Expanded), findsNothing);
+      expect(find.byType(SizedBox), findsOneWidget, reason: 'the shrink box');
+    });
+
+    testWidgets('a gap costs one SizedBox each, and zero costs none', (
+      tester,
+    ) async {
+      // 4 columns, 12 children -> 3 rows: 3 column gaps per row * 3 rows = 9,
+      // plus 2 row gaps (runSpacing defaults to spacing) = 11. This is
+      // exactly the shape the `.box` failure warns about: a count that was
+      // only ever true at the default `spacing` of zero, which is the one
+      // configuration where the `if (spacing > 0)` guards in `_GridRows`
+      // build no gap nodes at all.
+      Widget grid(double spacing) => MediaQuery(
+        data: const MediaQueryData(size: Size(700, 900)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: ResponsiveScope(
+            child: ResponsiveGrid(
+              compact: 4,
+              spacing: spacing,
+              children: List.generate(12, (_) => const Text('x')),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(grid(0));
+      expect(
+        find.byType(SizedBox),
+        findsNothing,
+        reason: 'the default spacing of zero adds no gap nodes',
+      );
+
+      await tester.pumpWidget(grid(16));
+      expect(find.byType(SizedBox), findsNWidgets(11));
+    });
+
+    testWidgets('ResponsiveGrid.extent adds a LayoutBuilder over the same '
+        'Column/Row/Expanded shape', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: looseWidth(
+                600,
+                const ResponsiveGrid.extent(
+                  minItemWidth: 280,
+                  children: [Text('x'), Text('x'), Text('x'), Text('x')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // 280-wide columns fit two across a genuinely 600dp slot. `looseWidth`
+      // matters here, not just for tidiness: at the root of a test tree the
+      // incoming constraints are tight, so a bare `SizedBox(width: 600)`
+      // would be forced to the view's full 800dp instead — harmless for
+      // this particular width (both resolve to 2 columns) but silently
+      // measuring a different slot than the one the test claims.
+      expect(find.byType(LayoutBuilder), findsOneWidget);
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Row), findsNWidgets(2));
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('TwoPane is a Row of two cells, or a Column of two children', (
+      tester,
+    ) async {
+      Future<void> pumpTwoPaneAt(double width) => tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: Size(width, 900)),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: TwoPane(start: Text('a'), end: Text('b')),
+            ),
+          ),
+        ),
+      );
+
+      await pumpTwoPaneAt(1000);
+      expect(find.byType(Row), findsOneWidget);
+      expect(find.byType(Expanded), findsNWidgets(2));
+      expect(
+        find.byType(SizedBox),
+        findsNothing,
+        reason: 'the default gap of zero adds no node',
+      );
+
+      await pumpTwoPaneAt(700);
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Expanded), findsNothing);
+      expect(find.byType(SizedBox), findsNothing);
+    });
+
+    testWidgets('TwoPane costs one SizedBox for its gap, in either '
+        'orientation', (tester) async {
+      Future<void> pumpGapAt(double width) => tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: Size(width, 900)),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: TwoPane(start: Text('a'), end: Text('b'), gap: 24),
+            ),
+          ),
+        ),
+      );
+
+      await pumpGapAt(1000);
+      expect(find.byType(SizedBox), findsOneWidget, reason: 'row gap');
+
+      await pumpGapAt(700);
+      expect(find.byType(SizedBox), findsOneWidget, reason: 'column gap');
+    });
   });
 
   _readmeGuard();
 }
+
+/// Converts a number word the "Layout widgets" bullet uses into the integer
+/// it stands for, so the guard can compare the bullet's claims against the
+/// literal counts the `testWidgets` above measured, not merely confirm the
+/// bullet still exists. Only words the bullet actually uses are mapped —
+/// anything else throws, which is the signal to add it here once the bullet
+/// is checked to actually say it.
+int _wordNumber(String word) => switch (word) {
+  'no' => 0,
+  'a' => 1,
+  'one' => 1,
+  'two' => 2,
+  _ => throw ArgumentError.value(word, 'word', 'unrecognised number word'),
+};
 
 /// The numbers above live in two places: here, and the "Trade-offs" bullets in
 /// the README. They drifted apart once — the README listed `.box(...)` under
@@ -356,6 +552,123 @@ void _readmeGuard() {
     test('the free ones are listed at zero', () {
       expect(bulletFor('`.fontSize`'), 0);
       expect(bulletFor('`Iterable.row`'), 0);
+    });
+
+    // Not a `**N nodes**:` bullet — it describes a layout's *shape* rather
+    // than a single added-node total, so it lives outside `bullets` above.
+    // Resolved fresh inside each test below rather than once in `setUpAll`
+    // for the whole group: a `setUpAll` that throws fails every test in the
+    // group before any of them runs, which would take the five pre-existing
+    // `.box`/`onTap`/`Spacing`/one-node/zero-node checks down with it the
+    // moment this one bullet is renamed or removed. Verified: deleting the
+    // bullet and re-running reported exactly that — one failure in
+    // `setUpAll` and the other six tests never running at all. Resolving it
+    // lazily, inside only the tests that need it, confines a missing bullet
+    // to failing those tests and nothing else.
+    String layoutBullet() => File('README.md').readAsLinesSync().firstWhere(
+      (l) => l.contains('**Layout widgets**:'),
+      orElse: () =>
+          throw StateError('No "Layout widgets" bullet found in README.'),
+    );
+
+    // The five tests below pull the number words out of the "Layout
+    // widgets" prose bullet and check them against the literal counts
+    // `find.byType` measured in the `testWidgets` above — not just that the
+    // bullet still mentions `ResponsiveGrid` or `TwoPane`. A rewritten
+    // bullet that still names both types but gets a count wrong (two Rows
+    // per run, say, or a gap left uncosted) fails one of these; a bullet
+    // rewritten into a shape none of the regexes match fails loudly via the
+    // `orElse` inside each one, which is the signal to update the regex (or
+    // the bullet) rather than evidence the claim is still true.
+    test('ResponsiveGrid clause: one Column, one Row per run, one Expanded '
+        'per cell, nothing with no children', () {
+      final bullet = layoutBullet();
+      final m = RegExp(
+        r'ResponsiveGrid` is (\w+) `Column`, (\w+) `Row` per run of '
+        r'items, (\w+) `Expanded` per cell',
+      ).firstMatch(bullet);
+      if (m == null) {
+        throw StateError(
+          'The ResponsiveGrid clause of the layout bullet no longer '
+          'matches this regex — update the regex, or check the bullet '
+          'still says what '
+          '"ResponsiveGrid builds one Row per run and one cell per '
+          'child" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1, reason: 'Column');
+      expect(_wordNumber(m.group(2)!), 1, reason: 'Row per run');
+      expect(_wordNumber(m.group(3)!), 1, reason: 'Expanded per cell');
+      expect(
+        bullet,
+        contains('with no children'),
+        reason:
+            'the flat "is one Column" is false for an empty list — the '
+            'bullet must carry the exception',
+      );
+    });
+
+    test('ResponsiveGrid gap clause: one SizedBox per non-zero gap', () {
+      final m = RegExp(
+        r'(\w+) `SizedBox` for every non-zero `spacing` or `runSpacing` '
+        r'gap',
+      ).firstMatch(layoutBullet());
+      if (m == null) {
+        throw StateError(
+          'The ResponsiveGrid gap clause of the layout bullet no longer '
+          'matches this regex — update the regex, or check the bullet '
+          'still says what "a gap costs one SizedBox each, and zero '
+          'costs none" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1);
+    });
+
+    test('ResponsiveGrid.extent clause: adds one LayoutBuilder', () {
+      final m = RegExp(r'ResponsiveGrid\.extent` adds (\w+) `LayoutBuilder`')
+          .firstMatch(layoutBullet());
+      if (m == null) {
+        throw StateError(
+          'The ResponsiveGrid.extent clause of the layout bullet no '
+          'longer matches this regex — update the regex, or check the '
+          'bullet still says what the LayoutBuilder test measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1);
+    });
+
+    test('TwoPane clause: one Row plus two Expanded above the breakpoint, one '
+        'Column with no Expanded below it', () {
+      final m = RegExp(
+        r'TwoPane` is (\w+) `Row` plus (\w+) `Expanded` above its '
+        r'breakpoint, and (\w+) `Column` with (\w+) `Expanded` below it',
+      ).firstMatch(layoutBullet());
+      if (m == null) {
+        throw StateError(
+          'The TwoPane clause of the layout bullet no longer matches '
+          'this regex — update the regex, or check the bullet still '
+          'says what '
+          '"TwoPane is a Row of two cells, or a Column of two '
+          'children" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1, reason: 'Row above breakpoint');
+      expect(_wordNumber(m.group(2)!), 2, reason: 'Expanded above breakpoint');
+      expect(_wordNumber(m.group(3)!), 1, reason: 'Column below breakpoint');
+      expect(_wordNumber(m.group(4)!), 0, reason: 'Expanded below breakpoint');
+    });
+
+    test('TwoPane gap clause: one more SizedBox when gap is non-zero', () {
+      final m = RegExp(r'(\w+) more `SizedBox` when `gap` is non-zero')
+          .firstMatch(layoutBullet());
+      if (m == null) {
+        throw StateError(
+          'The TwoPane gap clause of the layout bullet no longer matches '
+          'this regex — update the regex, or check the bullet still says '
+          'what "TwoPane costs one SizedBox for its gap" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1);
     });
   });
 }

@@ -20,6 +20,8 @@ export 'src/responsive/window_size_breakpoints.dart';
 export 'src/responsive/responsive_model.dart';
 export 'src/responsive/responsive_scope.dart';
 export 'src/responsive/constraint_scope.dart';
+export 'src/responsive/responsive_grid.dart';
+export 'src/responsive/two_pane.dart';
 export 'src/responsive/responsive_context.dart';
 export 'src/responsive/responsive.dart';
 export 'src/responsive/responsive_visibility.dart';

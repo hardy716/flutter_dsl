@@ -542,6 +542,76 @@ class _ResponsiveTab extends StatelessWidget {
           },
         ),
         const _SectionHeader(
+          title: 'ResponsiveGrid',
+          description:
+              'Equal-width columns whose count adapts. Reach for .extent '
+              'first: a grid of cards wants "no narrower than 280", not '
+              '"three columns", and stated that way it is right in any slot '
+              'without a breakpoint in sight.',
+        ),
+        _DemoCard(
+          code:
+              'ResponsiveGrid.extent(\n'
+              '  minItemWidth: 280,\n'
+              '  spacing: 8,\n'
+              '  children: cards,\n'
+              ')',
+          child: ResponsiveGrid.extent(
+            minItemWidth: 280,
+            spacing: 8,
+            children: [
+              for (var i = 1; i <= 6; i++)
+                Builder(
+                  builder: (context) => 'card $i'
+                      .bodyMedium(context)
+                      .center()
+                      .box(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        radius: 8,
+                      ),
+                ),
+            ],
+          ),
+        ),
+        const _SectionHeader(
+          title: 'TwoPane',
+          description:
+              'Side by side from expanded upwards, stacked below it. Neither '
+              'pane is ever hidden — dropping one would need navigation '
+              'state to get it back, and that belongs to the app.',
+        ),
+        _DemoCard(
+          code:
+              'TwoPane(\n'
+              '  start: const ListPane(),\n'
+              '  end: const DetailPane(),\n'
+              '  startFlex: 2,\n'
+              '  endFlex: 3,\n'
+              '  gap: 12,\n'
+              ')',
+          child: Builder(
+            builder: (context) {
+              final scheme = Theme.of(context).colorScheme;
+              Widget pane(String label, Color color) => label
+                  .bodyMedium(context)
+                  .center()
+                  .box(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    color: color,
+                    radius: 8,
+                  );
+              return TwoPane(
+                startFlex: 2,
+                endFlex: 3,
+                gap: 12,
+                start: pane('list', scheme.secondaryContainer),
+                end: pane('detail', scheme.tertiaryContainer),
+              );
+            },
+          ),
+        ),
+        const _SectionHeader(
           title: 'Breakpoints of your own',
           description:
               'Thresholds are List<double> in 2.0, so a bare '

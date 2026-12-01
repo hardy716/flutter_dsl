@@ -114,7 +114,7 @@ class DashboardPage extends ResponsiveStatelessWidget {
       body: Responsive.widget(
         context,
         compact: () => const OnePane(),
-        expanded: () => const TwoPane(),
+        expanded: () => const DualPane(),
         large: () => const ThreePane(),
       ),
     );
@@ -178,6 +178,8 @@ SizedBox(
 | `Responsive.value<T>(context, {compact, medium?, expanded?, large?, extraLarge?})` | Picks a value per class, cascading down to the nearest class you supplied. Adds no widget nodes. |
 | `Responsive.widget(context, {compact, medium?, …})` | The same, for widgets. Takes builders, so only the selected branch is ever constructed. |
 | `Responsive.bucket<T>(context, {compact, medium, expanded, large, extraLarge})` | Requires an answer for all five classes. |
+| `ResponsiveGrid({compact, medium?, …, spacing, runSpacing})` / `.extent({minItemWidth, …})` | Equal-width columns. The count comes from the window class, cascading like `Responsive.value`, or — with `.extent` — is fitted from the narrowest an item may be. Prefer `.extent`: no breakpoints to count, and it reads its own slot rather than the window. Needs a bounded width. |
+| `TwoPane({start, end, from, startFlex, endFlex, gap})` | Two panes side by side from `from` upwards — `expanded` by default — and stacked below it. The axis comes from the class alone; nothing measures whether the panes would fit. Neither pane is ever dropped, so for one *replacing* the other reach for `Responsive.widget`. |
 | `WindowSizeBreakpoints.resolve(width, [thresholds])` | Width → `WindowSize`, with no widgets involved. `WindowSizeBreakpoints.material3` is the default `[600, 840, 1200, 1600]`. |
 | `ResponsiveModel.windowSizeOf` / `.widthOf` / `.breakpointsOf` | The typed lookups behind the context getters. `breakpointsOf` is the only way to read the thresholds in force. |
 | `ResponsiveModel` / `ResponsiveAspect` | Public for the rare case: publishing a size from elsewhere (a golden, a test), or subscribing to one aspect directly. `ResponsiveScope` and `ConstraintScope` are what you normally want. |
@@ -429,11 +431,12 @@ Try resizing your window to see the responsive transforms kick in.
 ## ⚠️ Trade-offs
 
 - **Annotations document intent; runtime behavior comes from their counterparts** (see above) — pair `@ResponsiveView` with `ResponsiveStatelessWidget`, and `@DesignSystemComponent` with `DesignSystemCatalog`. Breakpoints live on the app-level `ResponsiveScope` (one source of truth). No `build_runner` / `dart:mirrors`.
-- **Most wrappers add one widget node; two do not.** Measured, each against the same tree without it (`test/styling/node_cost_test.dart` pins all of these):
+- **Most wrappers add one widget node; two do not, and two layout widgets are a shape rather than a single node.** The wrapper numbers are measured against the same tree without the wrapper; the layout widgets are measured by the absolute `Column`/`Row`/`Expanded`/`SizedBox`/`LayoutBuilder` counts in the tree they build (`test/styling/node_cost_test.dart` pins all of these):
   - **1 node**: `paddingAll` / `paddingSymmetric` / `paddingOnly`, `center`, `align`, `rounded`, `backgroundColor`, `width` / `height` / `size` / `square` / `constrained` / `aspectRatio`.
   - **4 nodes**: `onTap` — it wraps in a `GestureDetector`, which inflates to `RawGestureDetector` → `_GestureSemantics` → `Listener`. Worth knowing before putting it inside a long list.
   - **4 nodes**: `.box(...)` with a radius — `Container` plus the `DecoratedBox`, `ClipPath` and `Padding` it inflates to. **3** with `clipBehavior: Clip.none` or no radius, which is where the clip goes. This bullet said 2 until it was measured.
   - **2 nodes**: `Spacing` (the widget plus the `SizedBox` it builds).
+  - **Layout widgets**: with at least one child, `ResponsiveGrid` is one `Column`, one `Row` per run of items, one `Expanded` per cell — including the empty cells that keep a partly filled last row from stretching — and one `SizedBox` for every non-zero `spacing` or `runSpacing` gap, none at the default zero; with no children it is nothing but a `SizedBox.shrink()`. `ResponsiveGrid.extent` adds a `LayoutBuilder` on top of that shape. `TwoPane` is one `Row` plus two `Expanded` above its breakpoint, and one `Column` with no `Expanded` below it — either way, one more `SizedBox` when `gap` is non-zero, none when it is zero.
   - **0 nodes**: all text styling (`.fontSize`, `.fontWeight`, `.textColor`, `.letterSpacing`, `.lineHeight`, `.italic`, `.underline`) and the conditionals (`.onTrue`, `.onFalse`, `.when`, `.visible` when visible) — they merge or return in place. `Iterable.row` / `.column` are also 0: they replace the `Row` or `Column` you would have written. `Responsive.value` / `Responsive.widget` take a `BuildContext` and add nothing, and reading the window class does not rebuild them until a breakpoint is crossed.
   A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on, so keep chains short; for several decorations at once `.box(...)` is one call site, though one node *deeper* than the equivalent chain rather than shallower.
 - **`Text.rich` is not supported** by the text styling chains (`.fontSize`, `.textColor`, …). Construct a `TextSpan` with the style you want instead.

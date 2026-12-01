@@ -17,7 +17,7 @@ import 'window_size.dart';
 ///   Widget buildResponsive(BuildContext context, WindowSize size) =>
 ///       switch (size) {
 ///         WindowSize.compact || WindowSize.medium => const _OnePane(),
-///         _ => const _TwoPane(),
+///         _ => const _DualPane(),
 ///       };
 /// }
 /// ```

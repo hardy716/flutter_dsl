@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Varies one `MediaQuery` dimension via `setState` while keeping [child] the
@@ -126,4 +127,96 @@ Future<int> noDependencyRebuildCount(WidgetTester tester) => countRebuilds(
     },
   ),
   start: 700,
+);
+
+/// Varies one slot's **width** via `setState` while holding [child] the same
+/// widget instance across frames.
+///
+/// Distinct from [RebuildHarness]: that one varies a dimension of
+/// `MediaQuery`, for a consumer that reads `MediaQuery` or
+/// `context.windowSize` through `ResponsiveScope`. This one changes an
+/// actual `SizedBox` width, so the render tree's own constraints change —
+/// the shape a slot-based consumer such as `ConstraintScope` or
+/// `ResponsiveGrid.extent`'s `LayoutBuilder` needs in order to see anything
+/// happen at all. The window behind the slot is still published through
+/// `MediaQuery`/`ResponsiveScope`, held far wider than any slot used with
+/// this harness so nothing below ever follows the window instead of the
+/// slot.
+///
+/// Shared by `constraint_scope_rebuild_test.dart` and
+/// `responsive_grid_rebuild_test.dart`, which independently reinvented an
+/// identical private `_Slot` before this harness absorbed it.
+class SlotHarness extends StatefulWidget {
+  const SlotHarness({super.key, required this.start, required this.child});
+
+  /// The slot's initial width.
+  final double start;
+
+  /// The whole subtree under test. Must be constructed **once** by the
+  /// caller, outside any build method — see [RebuildHarness].
+  final Widget child;
+
+  @override
+  State<SlotHarness> createState() => SlotHarnessState();
+}
+
+class SlotHarnessState extends State<SlotHarness> {
+  late double _width = widget.start;
+
+  /// Sets the slot's width directly. Callers of this harness need to land on
+  /// specific class boundaries, not just advance by one pixel.
+  void setWidth(double value) => setState(() => _width = value);
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    // A window far wider than any slot used with this harness, so nothing
+    // below ever follows the window instead of the slot.
+    data: const MediaQueryData(size: Size(1400, 900)),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: _width, child: widget.child),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Pumps [child] with the **view** resized to [width], inside a scope.
+///
+/// Resizing the view rather than only overriding `MediaQuery` is the whole
+/// point: an override changes what widgets *read* while the render tree
+/// stays at the default 800x600, so any slot wider than 800 is silently
+/// clamped and a width assertion measures something other than what it
+/// says. Verified twice, independently, before this helper was shared: a
+/// `ResponsiveGrid.extent` test written the other way reported three rows
+/// where two were expected, because its 900dp slot was really 800; and a
+/// `TwoPane` flex test's 900dp pane was actually 800dp, which turned a
+/// clean 1:2 split into a one-ULP-off pair of halves that got blamed on
+/// `RenderFlex` before the fixture was found to be the one at fault.
+Future<void> pumpAt(WidgetTester tester, double width, Widget child) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, 900);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(child: child),
+    ),
+  );
+}
+
+/// A [width]-constrained [child], with the constraint actually loosened.
+///
+/// At the root of a test tree the constraints are tight, so a bare
+/// `SizedBox(width: ...)` is forced to the full test-view width and every
+/// width measured below it is measured against the wrong number — verified
+/// once by a single-child test that asserted 600 and got 800. Wrapping in
+/// [Align] loosens the incoming constraints so the [SizedBox] actually gets
+/// to pick its own width.
+Widget looseWidth(double width, Widget child) => Align(
+  alignment: Alignment.topLeft,
+  child: SizedBox(width: width, child: child),
 );
