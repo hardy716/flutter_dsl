@@ -22,14 +22,18 @@ class DocSection {
   final Widget Function(BuildContext context) build;
 }
 
-/// 사이드바의 한 그룹. 2단 내비게이션의 1단입니다.
+/// 사이드바의 한 그룹. 2단 내비게이션의 1단이고, 접히고 펼쳐집니다.
 class DocGroup {
   const DocGroup({
+    required this.id,
     required this.label,
     required this.icon,
     required this.sections,
   });
 
+  /// 펼침 상태를 기억하는 키. 라벨은 언어에 따라 바뀌므로 쓸 수 없습니다 —
+  /// 언어를 바꾸면 열어둔 그룹이 전부 닫히게 됩니다.
+  final String id;
   final L label;
   final IconData icon;
   final List<DocSection> sections;
@@ -39,6 +43,7 @@ class DocGroup {
 /// 만들기 쉬웠기 때문이었고, 내용은 원래 이렇게 묶입니다.
 final docGroups = <DocGroup>[
   DocGroup(
+    id: 'start',
     label: const L('시작', 'Getting started'),
     icon: Icons.play_arrow_outlined,
     sections: [
@@ -55,6 +60,7 @@ final docGroups = <DocGroup>[
     ],
   ),
   DocGroup(
+    id: 'responsive',
     label: const L('반응형', 'Responsive'),
     icon: Icons.aspect_ratio_outlined,
     sections: [
@@ -84,6 +90,7 @@ final docGroups = <DocGroup>[
     ],
   ),
   DocGroup(
+    id: 'styling',
     label: const L('스타일링', 'Styling'),
     icon: Icons.palette_outlined,
     sections: [
@@ -106,6 +113,7 @@ final docGroups = <DocGroup>[
     ],
   ),
   DocGroup(
+    id: 'utilities',
     label: const L('유틸리티', 'Utilities'),
     icon: Icons.handyman_outlined,
     sections: [
@@ -122,6 +130,7 @@ final docGroups = <DocGroup>[
     ],
   ),
   DocGroup(
+    id: 'design-system',
     label: const L('디자인 시스템', 'Design system'),
     icon: Icons.category_outlined,
     sections: [
@@ -133,6 +142,7 @@ final docGroups = <DocGroup>[
     ],
   ),
   DocGroup(
+    id: 'upgrading',
     label: const L('업그레이드', 'Upgrading'),
     icon: Icons.swap_horiz_outlined,
     sections: [

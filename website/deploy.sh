@@ -23,6 +23,26 @@ echo "==> 문서 앱 웹 빌드"
 # 실제로 2단 내비게이션 배포가 그렇게 묻혔습니다.
 ( cd website && flutter build web --release --pwa-strategy=none )
 
+echo "==> 번들 URL 에 버전 도장"
+# Flutter 웹 산출물은 파일명에 콘텐츠 해시가 없습니다 — 배포해도 index.html 은
+# 늘 같은 flutter_bootstrap.js 를, 그건 늘 같은 main.dart.js 를 가리킵니다.
+# 방문자의 브라우저에 그 이름들이 한 번 캐시되면 새 배포가 보이지 않습니다
+# (2단 내비게이션 배포가 실제로 그렇게 묻혔습니다). no-cache 헤더로 재검증을
+# 강제했지만, 그건 '다음부터'만 듣습니다 — 이미 들어간 캐시는 못 지웁니다.
+#
+# 빌드 내용의 해시를 쿼리로 붙여 URL 자체를 바꿉니다. 내용이 같으면 도장도
+# 같으므로 불필요한 재다운로드는 생기지 않습니다.
+STAMP=$(shasum -a 256 website/build/web/main.dart.js | cut -c1-12)
+perl -pi -e "s{src=\"flutter_bootstrap\.js\"}{src=\"flutter_bootstrap.js?v=$STAMP\"}g" \
+  website/build/web/index.html
+perl -pi -e 's{"mainJsPath":"main\.dart\.js"}{"mainJsPath":"main.dart.js?v='"$STAMP"'"}g' \
+  website/build/web/flutter_bootstrap.js
+grep -q "src=\"flutter_bootstrap.js?v=$STAMP\"" website/build/web/index.html \
+  || { echo "도장 실패: index.html"; exit 1; }
+grep -q "main.dart.js?v=$STAMP" website/build/web/flutter_bootstrap.js \
+  || { echo "도장 실패: flutter_bootstrap.js"; exit 1; }
+echo "    v=$STAMP"
+
 echo "==> API 레퍼런스 생성"
 dart doc --output website/build/web/api .
 

@@ -111,12 +111,27 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
   int _index = 0;
   final _scroll = ScrollController();
 
+  /// 펼쳐져 있는 그룹들.
+  ///
+  /// 사이드바가 아니라 여기에 두는 이유: 상주 사이드바와 드로어는 서로 다른
+  /// 두 개의 _SidebarNav 인스턴스입니다. 상태를 위젯 안에 두면 창을 넓혔을 때
+  /// 열어둔 그룹이 사라집니다.
+  late final Set<String> _expanded = {groupOf(docSections[_index]).id};
+
   void _go(int i) {
-    setState(() => _index = i);
+    setState(() {
+      _index = i;
+      // 보고 있는 섹션이 접힌 그룹 안에 있으면 지금 어디에 있는지 알 수 없습니다.
+      _expanded.add(groupOf(docSections[i]).id);
+    });
     if (_scroll.hasClients) {
       _scroll.jumpTo(0);
     }
   }
+
+  void _toggleGroup(String id) => setState(() {
+    if (!_expanded.remove(id)) _expanded.add(id);
+  });
 
   @override
   void dispose() {
@@ -140,6 +155,8 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
               child: SafeArea(
                 child: _SidebarNav(
                   index: _index,
+                  expanded: _expanded,
+                  onToggleGroup: _toggleGroup,
                   onSelect: (i) {
                     Navigator.of(context).pop();
                     _go(i);
@@ -227,7 +244,12 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
                     right: BorderSide(color: scheme.outlineVariant),
                   ),
                 ),
-                child: _SidebarNav(index: _index, onSelect: _go),
+                child: _SidebarNav(
+                  index: _index,
+                  expanded: _expanded,
+                  onToggleGroup: _toggleGroup,
+                  onSelect: _go,
+                ),
               ),
             ),
           Expanded(
@@ -305,53 +327,130 @@ void _openApiReference(BuildContext context) {
   );
 }
 
-/// 그룹 → 섹션. 2단 내비게이션의 1단은 펼친 채로 두고, 선택된 그룹만 강조합니다.
+/// 접히는 2단 내비게이션.
 ///
-/// `ExpansionTile`로 접을 수도 있지만, 그룹이 여섯 개이고 섹션이 열다섯 개라 전부
-/// 펼쳐도 한 화면에 들어옵니다. 접는 UI는 찾는 항목이 접힌 그룹 안에 있을 때
-/// 한 번 더 클릭하게 만들고, 그 비용이 이 규모에서는 이득보다 큽니다.
+/// 1단은 그룹이고, 누르면 열리고 닫힙니다. 처음에는 보고 있는 섹션의 그룹만
+/// 열려 있습니다 — 열다섯 줄을 한 번에 세우면 1단 목록과 다를 게 없습니다.
+/// 연 그룹은 다른 그룹을 열어도 닫히지 않습니다: 두 그룹을 오가며 읽는 것이
+/// 문서에서는 흔한 일이고, 아코디언은 그때마다 방금 연 것을 닫아버립니다.
 class _SidebarNav extends StatelessWidget {
-  const _SidebarNav({required this.index, required this.onSelect});
+  const _SidebarNav({
+    required this.index,
+    required this.expanded,
+    required this.onSelect,
+    required this.onToggleGroup,
+  });
 
   final int index;
+  final Set<String> expanded;
   final ValueChanged<int> onSelect;
+  final ValueChanged<String> onToggleGroup;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final selected = docSections[index];
 
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       children: [
-        for (final group in docGroups) ...[
-          Row(
-            children: [
-              Icon(group.icon, size: 15, color: scheme.onSurfaceVariant),
-              const Spacing(w: 8),
-              Expanded(
-                child: group
-                    .label(context)
-                    .labelSmall(context)
-                    .fontWeight(FontWeight.w700)
-                    .textColor(scheme.onSurfaceVariant)
-                    .letterSpacing(0.4),
-              ),
-            ],
-          ).paddingOnly(left: 6, top: 14, bottom: 4),
-          for (final s in group.sections)
-            _NavItem(
-              label: s.label(context),
-              isSelected: s == selected,
-              onTap: () => onSelect(docSections.indexOf(s)),
-            ),
-        ],
+        for (final group in docGroups)
+          _NavGroup(
+            group: group,
+            isOpen: expanded.contains(group.id),
+            selected: selected,
+            onToggle: () => onToggleGroup(group.id),
+            onSelect: (section) => onSelect(docSections.indexOf(section)),
+          ),
       ],
     );
   }
 }
 
-/// 2단의 2단. 왼쪽 선으로 그룹에 속해 있음을 보입니다.
+/// 한 그룹: 누를 수 있는 머리줄과, 접히는 섹션들.
+class _NavGroup extends StatelessWidget {
+  const _NavGroup({
+    required this.group,
+    required this.isOpen,
+    required this.selected,
+    required this.onToggle,
+    required this.onSelect,
+  });
+
+  final DocGroup group;
+  final bool isOpen;
+  final DocSection selected;
+  final VoidCallback onToggle;
+  final ValueChanged<DocSection> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final holdsSelection = group.sections.contains(selected);
+    // 닫힌 그룹이 현재 섹션을 품고 있으면, 그 사실이 머리줄에 보여야 합니다.
+    final accent = holdsSelection ? scheme.primary : scheme.onSurfaceVariant;
+
+    final header =
+        Row(
+              children: [
+                Icon(group.icon, size: 17, color: accent),
+                const Spacing(w: 10),
+                Expanded(
+                  child: group
+                      .label(context)
+                      .labelLarge(context)
+                      .fontWeight(FontWeight.w700)
+                      .textColor(accent),
+                ),
+                AnimatedRotation(
+                  turns: isOpen ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(Icons.chevron_right, size: 18, color: accent),
+                ),
+              ],
+            )
+            .paddingSymmetric(horizontal: 10, vertical: 9)
+            .box(
+              color: holdsSelection && !isOpen
+                  ? scheme.primary.withValues(alpha: 0.08)
+                  : Colors.transparent,
+              radius: 8,
+            )
+            .onTap(onToggle);
+
+    final children = [
+      for (final section in group.sections)
+        _NavItem(
+          label: section.label(context),
+          isSelected: section == selected,
+          onTap: () => onSelect(section),
+        ),
+    ].column(crossAxisAlignment: CrossAxisAlignment.stretch);
+
+    return [
+      header,
+      // 높이 0 으로 접습니다. `if (isOpen)` 로 통째로 빼면 애니메이션 없이
+      // 툭 사라집니다. 접힌 항목은 여전히 빌드되어 있으므로 — 그래야 다시 펼칠
+      // 때 부드럽습니다 — 탭과 스크린 리더에서 명시적으로 빼냅니다. 보이지
+      // 않는 링크를 읽어주는 내비게이션은 1단보다 나쁩니다.
+      ClipRect(
+        key: ValueKey('nav-body-${group.id}'),
+        child: AnimatedAlign(
+          alignment: Alignment.topCenter,
+          heightFactor: isOpen ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          child: ExcludeSemantics(
+            excluding: !isOpen,
+            child: IgnorePointer(ignoring: !isOpen, child: children),
+          ),
+        ),
+      ),
+    ].column(crossAxisAlignment: CrossAxisAlignment.stretch);
+  }
+}
+
+/// 2단의 한 줄. 왼쪽 선이 그룹에 매달려 있음을 보입니다.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
@@ -367,26 +466,34 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Row(
-      children: [
-        Container(
-          width: 2,
-          height: 30,
-          margin: const EdgeInsets.only(left: 11, right: 11),
-          color: isSelected ? scheme.primary : scheme.outlineVariant,
-        ),
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              height: 1.3,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              color: isSelected ? scheme.primary : scheme.onSurface,
+          children: [
+            Container(
+              width: 2,
+              height: 32,
+              margin: const EdgeInsets.only(left: 17, right: 12),
+              color: isSelected ? scheme.primary : scheme.outlineVariant,
             ),
-          ),
-        ),
-      ],
-    ).paddingSymmetric(vertical: 2, horizontal: 2).onTap(onTap);
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.3,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  color: isSelected ? scheme.primary : scheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        )
+        .paddingOnly(right: 10)
+        .box(
+          color: isSelected
+              ? scheme.primary.withValues(alpha: 0.10)
+              : Colors.transparent,
+          radius: 8,
+        )
+        .onTap(onTap);
   }
 }
 

@@ -60,6 +60,10 @@ Future<void> _switchTo(WidgetTester tester, AppLocale locale) async {
   await tester.pumpAndSettle();
 }
 
+/// 상주 사이드바는 트리에서 본문보다 앞에, 드로어는 뒤에 있습니다.
+Finder _nav(Finder finder, bool permanent) =>
+    permanent ? finder.first : finder.last;
+
 void main() {
   setUpAll(() async {
     _hasRealFont = await _loadRealFont();
@@ -124,17 +128,26 @@ void main() {
             await _pump(tester, width);
             await _switchTo(tester, locale);
             expect(errors, isEmpty, reason: '언어 전환 직후 ${width.toInt()}dp');
+            // 처음 열려 있는 그룹은 첫 섹션의 그룹 하나뿐입니다.
+            final opened = <String>{groupOf(docSections.first).id};
             for (final section in docSections) {
               final label = section.label.forLocale(locale);
+              final group = groupOf(section);
               // 사이드바가 상주하는 폭에서는 직접, 좁은 폭에서는 드로어를 열어
               // 탭합니다.
-              if (width >= 840) {
-                await tester.tap(find.text(label).first);
-              } else {
+              final permanent = width >= 840;
+              if (!permanent) {
                 await tester.tap(find.byTooltip('Open navigation menu'));
                 await tester.pumpAndSettle();
-                await tester.tap(find.text(label).last);
               }
+              if (opened.add(group.id)) {
+                // 접힌 그룹의 항목은 IgnorePointer 뒤에 있어 탭이 닿지 않습니다.
+                await tester.tap(
+                  _nav(find.text(group.label.forLocale(locale)), permanent),
+                );
+                await tester.pumpAndSettle();
+              }
+              await tester.tap(_nav(find.text(label), permanent));
               await tester.pumpAndSettle();
               expect(
                 errors,
@@ -182,15 +195,78 @@ void main() {
     expect(find.widgetWithText(TextButton, AppLocale.ko.short), findsOneWidget);
   });
 
-  testWidgets('언어를 바꿔도 보고 있던 섹션이 유지된다', (tester) async {
+  testWidgets('그룹은 접혀 있고, 머리줄을 누르면 펼쳐진다', (tester) async {
+    await _pump(tester, 1400);
+    final open = docGroups.first; // 첫 섹션이 속한 그룹
+    final closed = docGroups[1];
+
+    double bodyHeight(DocGroup g) =>
+        tester.getSize(find.byKey(ValueKey('nav-body-${g.id}'))).height;
+
+    expect(bodyHeight(open), greaterThan(0));
+    expect(bodyHeight(closed), 0, reason: '처음에는 활성 그룹만 열려 있어야 합니다');
+
+    await tester.tap(find.text(closed.label.ko).first);
+    await tester.pumpAndSettle();
+    expect(bodyHeight(closed), greaterThan(0));
+    expect(bodyHeight(open), greaterThan(0), reason: '아코디언이 아니라 독립 토글입니다');
+
+    await tester.tap(find.text(closed.label.ko).first);
+    await tester.pumpAndSettle();
+    expect(bodyHeight(closed), 0);
+  });
+
+  testWidgets('접힌 그룹의 항목은 탭이 닿지 않는다', (tester) async {
+    // 높이 0 으로 클립될 뿐 위젯은 살아 있습니다. IgnorePointer 가 없으면
+    // 보이지 않는 줄이 눌려 엉뚱한 섹션으로 이동합니다.
+    await _pump(tester, 1400);
+    final hidden = docGroups[1].sections.first;
+    await tester.tap(find.text(hidden.label.ko).first, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(FilledButton, docSections[1].label.ko),
+      findsOneWidget,
+      reason: '여전히 첫 섹션에 있어야 합니다 — 다음 버튼이 두 번째 섹션을 가리킵니다',
+    );
+  });
+
+  testWidgets('선택한 섹션이 본문까지 실제로 바뀐다', (tester) async {
     await _pump(tester, 1400);
     final target = docSections[3];
+    await tester.tap(find.text(groupOf(target).label.ko).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(target.label.ko).first);
     await tester.pumpAndSettle();
 
+    // 사이드바 하이라이트가 아니라 본문이 바뀐 것을 봅니다: 페이저의 다음
+    // 버튼은 현재 위치에서만 결정됩니다.
+    expect(
+      find.widgetWithText(FilledButton, docSections[4].label.ko),
+      findsOneWidget,
+    );
+
     await _switchTo(tester, AppLocale.en);
-    // 빵조각과 사이드바 양쪽에 영어 라벨이 떠 있어야 합니다.
-    expect(find.text(target.label.en), findsWidgets);
+    expect(
+      find.widgetWithText(FilledButton, docSections[4].label.en),
+      findsOneWidget,
+      reason: '언어를 바꿔도 같은 섹션에 머물러야 합니다',
+    );
+  });
+
+  testWidgets('언어를 바꿔도 펼쳐둔 그룹이 닫히지 않는다', (tester) async {
+    // 펼침 상태를 라벨로 기억했다면 여기서 전부 닫힙니다.
+    await _pump(tester, 1400);
+    final group = docGroups[2];
+    await tester.tap(find.text(group.label.ko).first);
+    await tester.pumpAndSettle();
+
+    double bodyHeight() =>
+        tester.getSize(find.byKey(ValueKey('nav-body-${group.id}'))).height;
+    final before = bodyHeight();
+    expect(before, greaterThan(0));
+
+    await _switchTo(tester, AppLocale.en);
+    expect(bodyHeight(), greaterThan(0));
   });
 
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
