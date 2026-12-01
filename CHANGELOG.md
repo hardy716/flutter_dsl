@@ -1,4 +1,13 @@
-## [2.1.0]
+## [2.1.0-dev.1]
+
+A preview of 2.1.0. `^2.0.0` does not resolve to a prerelease, so this
+reaches only people who ask for it by name:
+`flutter_dsl: 2.1.0-dev.1`. Two decisions in it are one-way doors once
+2.1.0 is final and are the reason this is a preview: the name `TwoPane`,
+which collides with `dual_screen`'s widget of the same name, and its
+fixed `crossAxisAlignment`, which a caller who needs `center` has to
+abandon the widget to get. Both would be cheap to change now and
+expensive to change later.
 
 ### Added
 
