@@ -15,16 +15,50 @@ import 'window_size.dart';
 /// )
 /// ```
 ///
-/// Neither pane is ever hidden. Dropping one below the breakpoint would need
-/// navigation state to get it back, which belongs to the app rather than to a
-/// layout widget; if you want replacement rather than stacking, that is
-/// `Responsive.widget`.
+/// `Responsive.widget` can build the same two arrangements by hand, but this
+/// earns its place over that on three points. Both panes appear in both
+/// arrangements, so the hand-rolled form repeats the same `Row` /
+/// `Expanded` / gap plumbing in one branch and `Column` / gap plumbing in
+/// the other, at every call site — the whole reason this exists is to write
+/// that once. [from] is a value, a [WindowSize], and `Responsive.widget`'s
+/// named-parameter classes cannot express "a row from this class upward"
+/// without a hand-written `switch`. And neither pane is ever dropped:
+/// stacking only reorders them, so there is no call site at which a caller
+/// can make one disappear by accident.
+///
+/// That last point is also this widget's one real restriction: if what you
+/// want is one pane *replacing* the other rather than stacking below it,
+/// this is the wrong tool — that is what `Responsive.widget` is for.
+/// Dropping a pane needs navigation state to get it back, which belongs to
+/// the app, not to a layout widget.
+///
+/// The other honest limit: `crossAxisAlignment` is fixed in both branches —
+/// `start` in the row, `stretch` when stacked — and is not a parameter. A
+/// caller who needs `center`, or anything else, has to drop to
+/// `Responsive.widget` and build the row or column directly.
+///
+/// Needs a bounded width above [from]: the row's cells are [Expanded], which
+/// has nothing to divide inside a horizontal scroll view.
 ///
 /// Depends on the window size class only, so it rebuilds once per crossing —
 /// and inside a [ConstraintScope] that class is the slot's, so a pane layout
 /// in a narrow panel stacks without being told to.
 class TwoPane extends StatelessWidget {
   /// Creates a two-pane layout.
+  ///
+  /// [start] is the leading pane: first in the row, on top when stacked.
+  /// [end] is the trailing pane: second in the row, on the bottom when
+  /// stacked.
+  ///
+  /// [from] is the narrowest class that still gets a row; every class
+  /// narrower than it stacks instead. Material 3 puts a two-pane layout at
+  /// `expanded` and wider, which is the default here.
+  ///
+  /// [startFlex] and [endFlex] are each pane's share of the row. Ignored
+  /// once stacked, where both panes take the full width regardless.
+  ///
+  /// [gap] is the space between the panes: horizontal in a row, vertical
+  /// when stacked.
   const TwoPane({
     super.key,
     required this._start,
@@ -41,26 +75,16 @@ class TwoPane extends StatelessWidget {
        );
 
   // Private, not merely undocumented: see ResponsiveGrid's identical note.
-  // The public surface is the constructor's named parameters; these fields
-  // are how `build` reaches them, not a second contract for callers to read.
+  // The public surface is the constructor's named parameters, documented
+  // there — dartdoc does not publish docs attached to a private field, so
+  // repeating that prose here would be dead text nobody reading the
+  // generated API docs ever sees.
 
-  /// The leading pane: left in a row, top when stacked.
   final Widget _start;
-
-  /// The trailing pane: right in a row, bottom when stacked.
   final Widget _end;
-
-  /// The narrowest class that still gets a row. Material 3 puts a two-pane
-  /// layout at `expanded` and wider, which is the default here.
   final WindowSize _from;
-
-  /// The leading pane's share of the row.
   final int _startFlex;
-
-  /// The trailing pane's share of the row.
   final int _endFlex;
-
-  /// Space between the panes, horizontal in a row and vertical when stacked.
   final double _gap;
 
   @override
@@ -75,6 +99,12 @@ class TwoPane extends StatelessWidget {
         )
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          // min, not the default max: otherwise, inside a parent that hands
+          // this widget more vertical room than its two panes need but
+          // still bounds it — a fixed-height Card, say — the Column would
+          // stretch to fill that height instead of sizing to its content.
+          // Matches `_GridRows`' outer `Column` in responsive_grid.dart,
+          // which carries the identical fix for the identical reason.
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             _start,

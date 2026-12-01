@@ -114,7 +114,7 @@ class DashboardPage extends ResponsiveStatelessWidget {
       body: Responsive.widget(
         context,
         compact: () => const OnePane(),
-        expanded: () => const TwoPane(),
+        expanded: () => const DualPane(),
         large: () => const ThreePane(),
       ),
     );

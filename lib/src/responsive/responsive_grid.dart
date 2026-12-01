@@ -24,6 +24,18 @@ import 'responsive.dart';
 /// divide inside a horizontal scroll view.
 class ResponsiveGrid extends StatelessWidget {
   /// Creates a grid whose column count comes from the window size class.
+  ///
+  /// [compact] is the column count below the first breakpoint; it is the
+  /// only one of the five required. [medium], [expanded], [large], and
+  /// [extraLarge] each set the count from that class upward, falling back
+  /// to the nearest smaller class actually supplied — set [medium] alone
+  /// and every class from medium up uses it, the same cascade
+  /// `Responsive.value` uses.
+  ///
+  /// [spacing] is the horizontal gap between columns. [runSpacing] is the
+  /// vertical gap between rows, defaulting to [spacing] when omitted.
+  ///
+  /// [children] are the items, in order.
   const ResponsiveGrid({
     super.key,
     required int compact,
@@ -71,6 +83,15 @@ class ResponsiveGrid extends StatelessWidget {
 
   /// Creates a grid that fits as many columns of at least [minItemWidth] as
   /// the available width allows.
+  ///
+  /// [minItemWidth] is the narrowest an item may be; the grid fits as many
+  /// columns of at least this width as its own slot allows, never fewer
+  /// than one.
+  ///
+  /// [spacing] is the horizontal gap between columns. [runSpacing] is the
+  /// vertical gap between rows, defaulting to [spacing] when omitted.
+  ///
+  /// [children] are the items, in order.
   const ResponsiveGrid.extent({
     super.key,
     required double minItemWidth,
@@ -104,34 +125,18 @@ class ResponsiveGrid extends StatelessWidget {
   // of these nine permanently null in whichever constructor did not set
   // them — is a constructor-time contract, not a readable shape. A public
   // field publishes that union to every caller as something to pattern-match
-  // on; the constructor parameters already carry the same documentation and
-  // are where a caller actually meets it.
+  // on; the constructor parameters already carry the same documentation,
+  // moved there because dartdoc does not publish docs attached to a private
+  // field, and are where a caller actually meets it.
 
-  /// Columns at [WindowSize.compact]. Null for [ResponsiveGrid.extent].
   final int? _compact;
-
-  /// Columns at [WindowSize.medium], falling back to [_compact].
   final int? _medium;
-
-  /// Columns at [WindowSize.expanded], falling back to [_medium].
   final int? _expanded;
-
-  /// Columns at [WindowSize.large], falling back to [_expanded].
   final int? _large;
-
-  /// Columns at [WindowSize.extraLarge], falling back to [_large].
   final int? _extraLarge;
-
-  /// The narrowest an item may be. Null for the per-class constructor.
   final double? _minItemWidth;
-
-  /// Horizontal gap between columns.
   final double _spacing;
-
-  /// Vertical gap between rows. Defaults to [_spacing].
   final double? _runSpacing;
-
-  /// The items, in order.
   final List<Widget> _children;
 
   @override
@@ -277,6 +282,14 @@ class _GridRows extends StatelessWidget {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      // min, not the default max: otherwise, inside a parent that hands this
+      // widget more vertical room than its rows need but still bounds it —
+      // a fixed-height Card, say — the Column would stretch to fill that
+      // height instead of sizing to its content. Matches `TwoPane`'s stacked
+      // `Column` in two_pane.dart, which carries the identical fix for the
+      // identical reason; the two previously disagreed with no comment on
+      // either side saying which was right.
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (var i = 0; i < rows.length; i++) ...<Widget>[
           if (i > 0 && runSpacing > 0) SizedBox(height: runSpacing),

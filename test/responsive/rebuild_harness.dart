@@ -183,3 +183,40 @@ class SlotHarnessState extends State<SlotHarness> {
     ),
   );
 }
+
+/// Pumps [child] with the **view** resized to [width], inside a scope.
+///
+/// Resizing the view rather than only overriding `MediaQuery` is the whole
+/// point: an override changes what widgets *read* while the render tree
+/// stays at the default 800x600, so any slot wider than 800 is silently
+/// clamped and a width assertion measures something other than what it
+/// says. Verified twice, independently, before this helper was shared: a
+/// `ResponsiveGrid.extent` test written the other way reported three rows
+/// where two were expected, because its 900dp slot was really 800; and a
+/// `TwoPane` flex test's 900dp pane was actually 800dp, which turned a
+/// clean 1:2 split into a one-ULP-off pair of halves that got blamed on
+/// `RenderFlex` before the fixture was found to be the one at fault.
+Future<void> pumpAt(WidgetTester tester, double width, Widget child) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, 900);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(child: child),
+    ),
+  );
+}
+
+/// A [width]-constrained [child], with the constraint actually loosened.
+///
+/// At the root of a test tree the constraints are tight, so a bare
+/// `SizedBox(width: ...)` is forced to the full test-view width and every
+/// width measured below it is measured against the wrong number — verified
+/// once by a single-child test that asserted 600 and got 800. Wrapping in
+/// [Align] loosens the incoming constraints so the [SizedBox] actually gets
+/// to pick its own width.
+Widget looseWidth(double width, Widget child) => Align(
+  alignment: Alignment.topLeft,
+  child: SizedBox(width: width, child: child),
+);

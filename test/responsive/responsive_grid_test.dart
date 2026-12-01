@@ -3,39 +3,7 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'grid_probe.dart';
-
-/// Pumps [child] with the **view** resized to [width], inside a scope.
-///
-/// Resizing the view rather than only overriding `MediaQuery` is the whole
-/// point. An override changes what widgets *read* while the render tree stays
-/// at the default 800x600, so any slot wider than 800 is silently clamped and
-/// a width assertion measures something other than what it says. Verified: a
-/// `.extent` test written the other way reported three rows where two were
-/// expected, because its 900dp slot was really 800.
-Future<void> _pumpAt(WidgetTester tester, double width, Widget child) async {
-  tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = Size(width, 900);
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    Directionality(
-      textDirection: TextDirection.ltr,
-      child: ResponsiveScope(child: child),
-    ),
-  );
-}
-
-/// A [width]-constrained [child], with the constraint actually loosened.
-///
-/// At the root of a test tree the constraints are tight, so a bare
-/// `SizedBox(width: ...)` is forced to the full test-view width and every
-/// width measured below it is measured against the wrong number — verified
-/// once by a single-child test that asserted 600 and got 800. Wrapping in
-/// [Align] loosens the incoming constraints so the [SizedBox] actually gets
-/// to pick its own width.
-Widget _looseWidth(double width, Widget child) => Align(
-  alignment: Alignment.topLeft,
-  child: SizedBox(width: width, child: child),
-);
+import 'rebuild_harness.dart';
 
 void main() {
   const items = [
@@ -53,7 +21,7 @@ void main() {
       (1300, 1), // large:   4 columns -> 1 row
       (1700, 1), // extraLarge falls back to large: 4 columns -> 1 row
     ]) {
-      await _pumpAt(
+      await pumpAt(
         tester,
         width,
         const ResponsiveGrid(compact: 1, medium: 2, large: 4, children: items),
@@ -65,10 +33,10 @@ void main() {
   testWidgets('a partly filled last row keeps the cell width', (tester) async {
     // Three items, two columns: the second row has one item and one empty
     // cell, so the item must be half the width, not all of it.
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
-      _looseWidth(
+      looseWidth(
         600,
         const ResponsiveGrid(
           compact: 1,
@@ -90,10 +58,10 @@ void main() {
   });
 
   testWidgets('spacing separates columns and runSpacing rows', (tester) async {
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
-      _looseWidth(
+      looseWidth(
         600,
         const ResponsiveGrid(
           compact: 2,
@@ -116,10 +84,10 @@ void main() {
   });
 
   testWidgets('runSpacing defaults to spacing', (tester) async {
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
-      _looseWidth(
+      looseWidth(
         600,
         const ResponsiveGrid(
           compact: 2,
@@ -143,7 +111,7 @@ void main() {
     // fills the whole 800x600 view — this project has already written one
     // wrong assertion that way. The Align loosens them so the measurement
     // means what it looks like it means.
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
       const Align(
@@ -156,10 +124,10 @@ void main() {
   });
 
   testWidgets('a row is as tall as its tallest child', (tester) async {
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
-      _looseWidth(
+      looseWidth(
         600,
         const ResponsiveGrid(
           compact: 2,
@@ -184,10 +152,10 @@ void main() {
   ) async {
     // A wide window, a narrow slot. Without the scope this would read the
     // window and lay out four columns in 300dp.
-    await _pumpAt(
+    await pumpAt(
       tester,
       1600,
-      _looseWidth(
+      looseWidth(
         300,
         ConstraintScope(
           builder: (_) => const ResponsiveGrid(
@@ -207,10 +175,10 @@ void main() {
   });
 
   testWidgets('a single child fills its cell', (tester) async {
-    await _pumpAt(
+    await pumpAt(
       tester,
       700,
-      _looseWidth(
+      looseWidth(
         600,
         const ResponsiveGrid(
           compact: 1,
@@ -230,10 +198,10 @@ void main() {
         (600, 3), // 2 columns
         (900, 2), // 3 columns
       ]) {
-        await _pumpAt(
+        await pumpAt(
           tester,
           1400,
-          _looseWidth(
+          looseWidth(
             slot,
             const ResponsiveGrid.extent(
               minItemWidth: 280,
@@ -256,10 +224,10 @@ void main() {
     testWidgets('ignores the window and follows its own slot', (tester) async {
       // A wide window, a narrow slot. A per-class grid would read the window
       // unless wrapped in a ConstraintScope; .extent never does.
-      await _pumpAt(
+      await pumpAt(
         tester,
         1600,
-        _looseWidth(
+        looseWidth(
           300,
           const ResponsiveGrid.extent(
             minItemWidth: 280,
@@ -281,10 +249,10 @@ void main() {
         (879, 2),
         (880, 3),
       ]) {
-        await _pumpAt(
+        await pumpAt(
           tester,
           1000,
-          _looseWidth(
+          looseWidth(
             slot,
             const ResponsiveGrid.extent(
               minItemWidth: 280,
