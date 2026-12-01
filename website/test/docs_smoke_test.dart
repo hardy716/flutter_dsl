@@ -53,10 +53,15 @@ Future<void> _pump(WidgetTester tester, double width) async {
   await tester.pumpAndSettle();
 }
 
-/// 앱바의 언어 버튼은 '전환 대상'을 표시합니다 — 한국어일 때 EN.
+/// 앱바의 언어 메뉴를 열어 하나 고릅니다.
+///
+/// 메뉴 항목은 그 언어의 이름(한국어, 日本語, …)으로 적혀 있고, 닫힌 버튼에는
+/// 두 글자 코드만 보입니다. 그래서 여는 건 코드로, 고르는 건 이름으로 찾습니다.
 Future<void> _switchTo(WidgetTester tester, AppLocale locale) async {
   if (locale == AppLocale.ko) return; // 시작 언어
-  await tester.tap(find.widgetWithText(TextButton, locale.short));
+  await tester.tap(find.text(AppLocale.ko.short));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(locale.label).last);
   await tester.pumpAndSettle();
 }
 
@@ -191,8 +196,18 @@ void main() {
     expect(find.text(responsive.label.en), findsWidgets);
     expect(find.text(responsive.label.ko), findsNothing);
 
-    // 버튼은 이제 돌아갈 언어를 표시합니다.
-    expect(find.widgetWithText(TextButton, AppLocale.ko.short), findsOneWidget);
+    // 닫힌 버튼에는 지금 보고 있는 언어의 코드가 남습니다.
+    expect(find.text(AppLocale.en.short), findsOneWidget);
+    expect(find.text(AppLocale.ko.short), findsNothing);
+  });
+
+  testWidgets('언어 메뉴에 여섯 언어가 모두 그 언어로 적혀 있다', (tester) async {
+    await _pump(tester, 1400);
+    await tester.tap(find.text(AppLocale.ko.short));
+    await tester.pumpAndSettle();
+    for (final locale in AppLocale.values) {
+      expect(find.text(locale.label), findsWidgets, reason: locale.name);
+    }
   });
 
   testWidgets('그룹은 접혀 있고, 머리줄을 누르면 펼쳐진다', (tester) async {

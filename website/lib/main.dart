@@ -38,7 +38,7 @@ class _DocsAppState extends State<DocsApp> {
     };
   });
 
-  void _toggleLocale() => setState(() => _locale = _locale.other);
+  void _setLocale(AppLocale locale) => setState(() => _locale = locale);
 
   ThemeData _theme(Brightness brightness) => ThemeData(
     colorScheme: ColorScheme.fromSeed(
@@ -64,7 +64,11 @@ class _DocsAppState extends State<DocsApp> {
         child: ResponsiveScope(child: child!),
       ),
     ),
-    home: DocsHome(onToggleTheme: _toggleTheme, onToggleLocale: _toggleLocale),
+    home: DocsHome(
+      onToggleTheme: _toggleTheme,
+      locale: _locale,
+      onPickLocale: _setLocale,
+    ),
   );
 }
 
@@ -77,18 +81,21 @@ class DocsHome extends ResponsiveStatelessWidget {
   const DocsHome({
     super.key,
     required this.onToggleTheme,
-    required this.onToggleLocale,
+    required this.locale,
+    required this.onPickLocale,
   });
 
   final VoidCallback onToggleTheme;
-  final VoidCallback onToggleLocale;
+  final AppLocale locale;
+  final ValueChanged<AppLocale> onPickLocale;
 
   @override
   Widget buildResponsive(BuildContext context, WindowSize size) =>
       _DocsScaffold(
         size: size,
         onToggleTheme: onToggleTheme,
-        onToggleLocale: onToggleLocale,
+        locale: locale,
+        onPickLocale: onPickLocale,
       );
 }
 
@@ -96,12 +103,14 @@ class _DocsScaffold extends StatefulWidget {
   const _DocsScaffold({
     required this.size,
     required this.onToggleTheme,
-    required this.onToggleLocale,
+    required this.locale,
+    required this.onPickLocale,
   });
 
   final WindowSize size;
   final VoidCallback onToggleTheme;
-  final VoidCallback onToggleLocale;
+  final AppLocale locale;
+  final ValueChanged<AppLocale> onPickLocale;
 
   @override
   State<_DocsScaffold> createState() => _DocsScaffoldState();
@@ -208,23 +217,28 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
           // language button added the app bar still fits there.
           const WindowClassChip(),
           const Spacing(w: 4),
-          TextButton(
-            onPressed: widget.onToggleLocale,
-            child: Text(
-              DocLocale.of(context).other.short,
-              style: const TextStyle(
-                fontFamily: codeFont,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          _LanguagePicker(current: widget.locale, onPick: widget.onPickLocale),
           IconButton(
-            tooltip: const L('테마 전환', 'Toggle theme')(context),
+            tooltip: const L(
+              ko: '밝게/어둡게',
+              en: 'Light or dark',
+              ja: 'ライト／ダーク',
+              zh: '浅色/深色',
+              es: 'Claro u oscuro',
+              fr: 'Clair ou sombre',
+            )(context),
             onPressed: widget.onToggleTheme,
             icon: const Icon(Icons.brightness_6_outlined),
           ),
           IconButton(
-            tooltip: const L('API 레퍼런스', 'API reference')(context),
+            tooltip: const L(
+              ko: 'API 레퍼런스',
+              en: 'API reference',
+              ja: 'API リファレンス',
+              zh: 'API 参考',
+              es: 'Referencia de la API',
+              fr: 'Référence de l\'API',
+            )(context),
             onPressed: () => _openApiReference(context),
             icon: const Icon(Icons.menu_book_outlined),
           ),
@@ -291,18 +305,107 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
   }
 }
 
+/// 언어 선택.
+///
+/// 두 언어일 때는 버튼 하나로 번갈아 눌렀지만, 여섯이면 그 방식으로는 원하는
+/// 언어까지 최대 다섯 번을 눌러야 합니다. 목록에서 고르는 쪽으로 바꿨습니다.
+/// 각 언어 이름은 그 언어로 적혀 있습니다.
+class _LanguagePicker extends StatelessWidget {
+  const _LanguagePicker({required this.current, required this.onPick});
+
+  final AppLocale current;
+  final ValueChanged<AppLocale> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<AppLocale>(
+      tooltip: const L(
+        ko: '언어',
+        en: 'Language',
+        ja: '言語',
+        zh: '语言',
+        es: 'Idioma',
+        fr: 'Langue',
+      )(context),
+      initialValue: current,
+      onSelected: onPick,
+      position: PopupMenuPosition.under,
+      itemBuilder: (context) => [
+        for (final locale in AppLocale.values)
+          PopupMenuItem(
+            value: locale,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: locale == current
+                      ? Icon(Icons.check, size: 16, color: scheme.primary)
+                      : null,
+                ),
+                Text(
+                  locale.label,
+                  style: TextStyle(
+                    fontWeight: locale == current
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                    color: locale == current ? scheme.primary : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.language, size: 18, color: scheme.onSurfaceVariant),
+          const Spacing(w: 5),
+          Text(
+            current.short,
+            style: TextStyle(
+              fontFamily: codeFont,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ).paddingSymmetric(horizontal: 8, vertical: 10),
+    );
+  }
+}
+
 void _openApiReference(BuildContext context) {
   // Served alongside this app by Firebase Hosting at /api/.
   showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(const L('API 레퍼런스', 'API reference')(dialogContext)),
+      title: Text(
+        const L(
+          ko: 'API 레퍼런스',
+          en: 'API reference',
+          ja: 'API リファレンス',
+          zh: 'API 参考',
+          es: 'Referencia de la API',
+          fr: 'Référence de l\'API',
+        )(dialogContext),
+      ),
       content:
           [
             const L(
-              'dart doc으로 생성된 전체 공개 API 문서는 /api/ 에 있습니다.',
-              'The full generated reference for every public element is at '
-                  '/api/.',
+              ko: '공개 API 전체를 dart doc으로 뽑은 문서가 /api/ 에 있습니다.',
+              en:
+                  'The full dart doc reference for every public element lives '
+                  'at /api/.',
+              ja: '公開 API 全体の dart doc リファレンスは /api/ にあります。',
+              zh: '所有公开 API 的 dart doc 参考文档位于 /api/。',
+              es:
+                  'La referencia completa de dart doc para todo elemento '
+                  'público está en /api/.',
+              fr:
+                  'La référence dart doc complète de tous les éléments '
+                  'publics se trouve dans /api/.',
             )(dialogContext).bodyMedium(dialogContext),
             const Spacing(h: 8),
             const SelectableText(
@@ -319,7 +422,16 @@ void _openApiReference(BuildContext context) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(const L('닫기', 'Close')(dialogContext)),
+          child: Text(
+            const L(
+              ko: '닫기',
+              en: 'Close',
+              ja: '閉じる',
+              zh: '关闭',
+              es: 'Cerrar',
+              fr: 'Fermer',
+            )(dialogContext),
+          ),
         ),
       ],
     ),
@@ -464,34 +576,28 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-          children: [
-            Container(
-              width: 2,
-              height: 32,
-              margin: const EdgeInsets.only(left: 17, right: 12),
-              color: isSelected ? scheme.primary : scheme.outlineVariant,
-            ),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.3,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  color: isSelected ? scheme.primary : scheme.onSurface,
-                ),
-              ),
-            ),
-          ],
+    // 들여쓰기만으로 그룹에 속해 있음을 보입니다. 세로선을 긋던 버전은
+    // 고정 높이라, 라벨이 두 줄로 접히는 언어에서 (스페인어의
+    // 'Instalación y configuración' 은 좁은 드로어에서 두 줄입니다) 선이
+    // 글자보다 짧아졌습니다. 둥근 모서리와 한쪽만 있는 테두리는 함께 쓸 수
+    // 없어서, 선 대신 들여쓰기와 선택 표시로 갑니다.
+    return Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            height: 1.35,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            color: isSelected ? scheme.primary : scheme.onSurface,
+          ),
         )
-        .paddingOnly(right: 10)
+        .paddingSymmetric(horizontal: 12, vertical: 8)
         .box(
           color: isSelected
               ? scheme.primary.withValues(alpha: 0.10)
               : Colors.transparent,
           radius: 8,
         )
+        .paddingOnly(left: 25, top: 1, bottom: 1)
         .onTap(onTap);
   }
 }
@@ -536,24 +642,44 @@ class _SectionPager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPrev = index > 0;
-    final hasNext = index < docSections.length - 1;
-    return Row(
-      children: [
-        if (hasPrev)
-          OutlinedButton.icon(
-            onPressed: () => onSelect(index - 1),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: Text(docSections[index - 1].label(context)),
-          ),
-        const Spacer(),
-        if (hasNext)
-          FilledButton.icon(
-            onPressed: () => onSelect(index + 1),
-            icon: const Icon(Icons.arrow_forward, size: 16),
-            label: Text(docSections[index + 1].label(context)),
-          ),
-      ],
+    final prev = index > 0 ? docSections[index - 1] : null;
+    final next = index < docSections.length - 1 ? docSections[index + 1] : null;
+
+    // 라벨은 언어마다 길이가 크게 다릅니다. '설치와 설정'은 들어가지만
+    // 'Instalación y configuración'은 400dp 에서 두 버튼을 나란히 놓을 수
+    // 없습니다. 측정해서 알았습니다 — 스페인어에서 76px 넘쳤습니다.
+    Widget label(DocSection section) => Text(
+      section.label(context),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    Widget back() => OutlinedButton.icon(
+      onPressed: () => onSelect(index - 1),
+      icon: const Icon(Icons.arrow_back, size: 16),
+      label: label(prev!),
+    );
+    Widget forward() => FilledButton.icon(
+      onPressed: () => onSelect(index + 1),
+      icon: const Icon(Icons.arrow_forward, size: 16),
+      label: label(next!),
+    );
+
+    return Responsive.widget(
+      context,
+      // 좁은 창에서는 세로로 쌓고 폭을 꽉 채웁니다. 나란히 놓으면 어느
+      // 언어에서는 라벨이 두세 글자만 남습니다.
+      compact: () => [
+        if (prev != null) back(),
+        if (next != null) forward(),
+      ].column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8),
+      medium: () => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(child: prev != null ? back() : const SizedBox.shrink()),
+          const Spacing(w: 12),
+          Flexible(child: next != null ? forward() : const SizedBox.shrink()),
+        ],
+      ),
     ).paddingOnly(top: 16);
   }
 }
@@ -572,18 +698,53 @@ class _Footer extends StatelessWidget {
           .textColor(muted),
       const Spacing(h: 4),
       const L(
-        '이 문서의 모든 수치는 저장소의 테스트와 벤치마크에서 측정된 값입니다. '
-            '프레임 시간은 JIT·헤드리스·래스터 제외 조건이므로 절대값보다 비율을 보세요.',
-        'Every figure on this site is measured by a test or a benchmark in the '
-            'repository. The frame-time numbers are JIT, headless and exclude '
-            'raster, so read the ratios rather than the absolutes.',
+        ko:
+            '여기 나오는 숫자는 모두 저장소의 테스트와 벤치마크에서 실제로 잰 값입니다. '
+            '프레임 시간은 JIT 상태에 헤드리스이고 래스터가 빠져 있으니, 절대값보다 '
+            '비율을 보세요.',
+        en:
+            'Every number on this site comes from a test or a benchmark in the '
+            'repository. The frame timings are JIT, headless and exclude '
+            'raster, so read the ratios rather than the absolute values.',
+        ja:
+            'ここに出てくる数値はすべて、リポジトリのテストとベンチマークで実測した'
+            'ものです。フレーム時間は JIT・ヘッドレスでラスタを含まないため、'
+            '絶対値ではなく比率を見てください。',
+        zh:
+            '本站的每个数字都来自仓库里的测试或基准测试。帧耗时是 JIT、无头且不含'
+            '光栅化的结果，所以请看比值，而不是绝对值。',
+        es:
+            'Cada cifra de este sitio sale de una prueba o un benchmark del '
+            'repositorio. Los tiempos de fotograma son JIT, sin interfaz y sin '
+            'rasterizado, así que fíjate en las proporciones y no en los '
+            'valores absolutos.',
+        fr:
+            'Chaque chiffre de ce site provient d\'un test ou d\'un benchmark '
+            'du dépôt. Les temps de frame sont mesurés en JIT, sans affichage '
+            'et hors rastérisation : regardez les rapports plutôt que les '
+            'valeurs absolues.',
       )(context).bodySmall(context).textColor(muted).lineHeight(1.6),
       const Spacing(h: 12),
       const L(
-        '이 페이지 자체가 flutter_dsl로 만들어졌습니다 — 내비게이션이 접히는 방식, '
-            '데모가 배치되는 방식, 본문 타이포까지.',
-        'This page is built with flutter_dsl — how the navigation collapses, '
-            'how the demos lay themselves out, and the prose typography too.',
+        ko:
+            '이 페이지도 flutter_dsl로 만들었습니다. 내비게이션이 접히는 것도, 데모가 '
+            '자리를 잡는 것도, 본문 타이포도 전부 그렇습니다.',
+        en:
+            'This page is built with flutter_dsl too: the collapsing '
+            'navigation, the way the demos arrange themselves, the prose '
+            'typography.',
+        ja:
+            'このページ自体も flutter_dsl で作っています。たたまれるナビゲーションも、'
+            'デモの並び方も、本文のタイポグラフィもそうです。',
+        zh:
+            '这个页面本身也是用 flutter_dsl 写的：会折叠的导航、示例的排布方式，'
+            '还有正文的排版。',
+        es:
+            'Esta página también está hecha con flutter_dsl: la navegación '
+            'plegable, cómo se colocan las demos, la tipografía del texto.',
+        fr:
+            'Cette page est elle aussi faite avec flutter_dsl : la navigation '
+            'qui se replie, la disposition des démos, la typographie du texte.',
       )(context).bodySmall(context).textColor(muted).italic(),
     ].column(crossAxisAlignment: CrossAxisAlignment.start);
   }

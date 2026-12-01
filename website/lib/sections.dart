@@ -1,7 +1,7 @@
 // 반응형 기능 섹션과, 사이드바가 쓰는 2단 구조.
 //
-// 모든 데모는 라이브입니다: 창을 줄이면 페이지가 반응합니다. 문서가 설명하는
-// 패키지를 그대로 쓰고 있기 때문입니다.
+// 데모는 전부 살아 있습니다. 창을 줄이면 이 페이지가 같이 반응합니다. 문서가
+// 설명하는 패키지를 그대로 쓰고 있기 때문입니다.
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,37 +31,64 @@ class DocGroup {
     required this.sections,
   });
 
-  /// 펼침 상태를 기억하는 키. 라벨은 언어에 따라 바뀌므로 쓸 수 없습니다 —
-  /// 언어를 바꾸면 열어둔 그룹이 전부 닫히게 됩니다.
+  /// 펼침 상태를 기억하는 키. 라벨은 언어에 따라 바뀌므로 쓸 수 없습니다.
+  /// 라벨로 기억하면 언어를 바꾸는 순간 열어둔 그룹이 전부 닫힙니다.
   final String id;
   final L label;
   final IconData icon;
   final List<DocSection> sections;
 }
 
-/// 15개 섹션을 6개 그룹으로. 플랫 리스트였던 것이 내용이 적어서가 아니라
-/// 만들기 쉬웠기 때문이었고, 내용은 원래 이렇게 묶입니다.
+/// 열다섯 섹션을 여섯 그룹으로.
 final docGroups = <DocGroup>[
   DocGroup(
     id: 'start',
-    label: const L('시작', 'Getting started'),
+    label: const L(
+      ko: '시작하기',
+      en: 'Getting started',
+      ja: 'はじめに',
+      zh: '开始使用',
+      es: 'Primeros pasos',
+      fr: 'Démarrer',
+    ),
     icon: Icons.play_arrow_outlined,
     sections: [
       DocSection(
         id: 'overview',
-        label: const L('개요', 'Overview'),
+        label: const L(
+          ko: '개요',
+          en: 'Overview',
+          ja: '概要',
+          zh: '概览',
+          es: 'Resumen',
+          fr: 'Vue d\'ensemble',
+        ),
         build: _overview,
       ),
       DocSection(
         id: 'install',
-        label: const L('설치와 설정', 'Install & set up'),
+        label: const L(
+          ko: '설치와 설정',
+          en: 'Install & set up',
+          ja: 'インストールと設定',
+          zh: '安装与配置',
+          es: 'Instalación y configuración',
+          fr: 'Installation et configuration',
+        ),
         build: _start,
       ),
     ],
   ),
   DocGroup(
     id: 'responsive',
-    label: const L('반응형', 'Responsive'),
+    label: const L(
+      ko: '반응형',
+      en: 'Responsive',
+      ja: 'レスポンシブ',
+      zh: '响应式',
+      es: 'Diseño adaptable',
+      fr: 'Adaptatif',
+    ),
     icon: Icons.aspect_ratio_outlined,
     sections: [
       DocSection(
@@ -71,14 +98,28 @@ final docGroups = <DocGroup>[
       ),
       DocSection(
         id: 'facade',
-        // 그룹 이름(영문 'Responsive')과 같은 라벨을 쓰면 사이드바에 같은 글자가
-        // 두 줄 연속으로 서고, 빵조각이 'Responsive › Responsive'가 됩니다.
-        label: const L('Responsive 파사드', 'Responsive facade'),
+        // 그룹의 영어 라벨과 같은 글자를 쓰면 사이드바에 같은 단어가 두 줄
+        // 연속으로 서고, 빵조각이 'Responsive › Responsive'가 됩니다.
+        label: const L(
+          ko: 'Responsive 파사드',
+          en: 'The Responsive facade',
+          ja: 'Responsive ファサード',
+          zh: 'Responsive 门面',
+          es: 'La fachada Responsive',
+          fr: 'La façade Responsive',
+        ),
         build: _facade,
       ),
       DocSection(
         id: 'visibility',
-        label: const L('가시성과 변환', 'Visibility & transforms'),
+        label: const L(
+          ko: '보이기와 변환',
+          en: 'Visibility & transforms',
+          ja: '表示と変換',
+          zh: '显隐与变换',
+          es: 'Visibilidad y transformaciones',
+          fr: 'Visibilité et transformations',
+        ),
         build: _visibility,
       ),
       DocSection(
@@ -86,69 +127,168 @@ final docGroups = <DocGroup>[
         label: const L.same('ConstraintScope'),
         build: _constraint,
       ),
-      DocSection(id: 'perf', label: const L('성능', 'Performance'), build: _perf),
+      DocSection(
+        id: 'perf',
+        label: const L(
+          ko: '성능',
+          en: 'Performance',
+          ja: 'パフォーマンス',
+          zh: '性能',
+          es: 'Rendimiento',
+          fr: 'Performances',
+        ),
+        build: _perf,
+      ),
     ],
   ),
   DocGroup(
     id: 'styling',
-    label: const L('스타일링', 'Styling'),
+    label: const L(
+      ko: '스타일링',
+      en: 'Styling',
+      ja: 'スタイリング',
+      zh: '样式',
+      es: 'Estilos',
+      fr: 'Styles',
+    ),
     icon: Icons.palette_outlined,
     sections: [
-      DocSection(id: 'text', label: const L('텍스트', 'Text'), build: textSection),
+      DocSection(
+        id: 'text',
+        label: const L(
+          ko: '텍스트',
+          en: 'Text',
+          ja: 'テキスト',
+          zh: '文本',
+          es: 'Texto',
+          fr: 'Texte',
+        ),
+        build: textSection,
+      ),
       DocSection(
         id: 'layout',
-        label: const L('레이아웃과 여백', 'Layout & spacing'),
+        label: const L(
+          ko: '레이아웃과 여백',
+          en: 'Layout & spacing',
+          ja: 'レイアウトと余白',
+          zh: '布局与间距',
+          es: 'Disposición y espaciado',
+          fr: 'Disposition et espacement',
+        ),
         build: layoutSection,
       ),
       DocSection(
         id: 'sizing',
-        label: const L('크기', 'Sizing'),
+        label: const L(
+          ko: '크기',
+          en: 'Sizing',
+          ja: 'サイズ指定',
+          zh: '尺寸',
+          es: 'Tamaño',
+          fr: 'Dimensions',
+        ),
         build: sizingSection,
       ),
       DocSection(
         id: 'decoration',
-        label: const L('장식 · .box', 'Decoration · .box'),
+        label: const L(
+          ko: '장식 · .box',
+          en: 'Decoration · .box',
+          ja: '装飾 · .box',
+          zh: '装饰 · .box',
+          es: 'Decoración · .box',
+          fr: 'Décoration · .box',
+        ),
         build: decorationSection,
       ),
     ],
   ),
   DocGroup(
     id: 'utilities',
-    label: const L('유틸리티', 'Utilities'),
+    label: const L(
+      ko: '유틸리티',
+      en: 'Utilities',
+      ja: 'ユーティリティ',
+      zh: '实用工具',
+      es: 'Utilidades',
+      fr: 'Utilitaires',
+    ),
     icon: Icons.handyman_outlined,
     sections: [
       DocSection(
         id: 'collection',
-        label: const L('컬렉션과 간격', 'Collections & gaps'),
+        label: const L(
+          ko: '컬렉션과 간격',
+          en: 'Collections & gaps',
+          ja: 'コレクションと間隔',
+          zh: '集合与间隔',
+          es: 'Colecciones y huecos',
+          fr: 'Collections et espaces',
+        ),
         build: collectionSection,
       ),
       DocSection(
         id: 'conditional',
-        label: const L('조건부', 'Conditionals'),
+        label: const L(
+          ko: '조건부',
+          en: 'Conditionals',
+          ja: '条件分岐',
+          zh: '条件渲染',
+          es: 'Condicionales',
+          fr: 'Conditions',
+        ),
         build: conditionalSection,
       ),
     ],
   ),
   DocGroup(
     id: 'design-system',
-    label: const L('디자인 시스템', 'Design system'),
+    label: const L(
+      ko: '디자인 시스템',
+      en: 'Design system',
+      ja: 'デザインシステム',
+      zh: '设计系统',
+      es: 'Sistema de diseño',
+      fr: 'Design system',
+    ),
     icon: Icons.category_outlined,
     sections: [
       DocSection(
         id: 'tokens',
-        label: const L('토큰과 카탈로그', 'Tokens & catalog'),
+        label: const L(
+          ko: '토큰과 카탈로그',
+          en: 'Tokens & catalog',
+          ja: 'トークンとカタログ',
+          zh: '令牌与目录',
+          es: 'Tokens y catálogo',
+          fr: 'Tokens et catalogue',
+        ),
         build: tokensSection,
       ),
     ],
   ),
   DocGroup(
     id: 'upgrading',
-    label: const L('업그레이드', 'Upgrading'),
+    label: const L(
+      ko: '업그레이드',
+      en: 'Upgrading',
+      ja: 'アップグレード',
+      zh: '升级',
+      es: 'Actualizar',
+      fr: 'Mise à niveau',
+    ),
     icon: Icons.swap_horiz_outlined,
     sections: [
       DocSection(
         id: 'migrate',
-        label: const L('1.x에서 2.0으로', '1.x to 2.0'),
+        label: const L(
+          ko: '1.x에서 2.0으로',
+          en: 'From 1.x to 2.0',
+          ja: '1.x から 2.0 へ',
+          zh: '从 1.x 到 2.0',
+          es: 'De 1.x a 2.0',
+          fr: 'De 1.x à 2.0',
+        ),
         build: _migrate,
       ),
     ],
@@ -166,57 +306,169 @@ DocGroup groupOf(DocSection section) =>
 
 Widget _overview(BuildContext context) => [
   const DocHeading(
-    L('개요', 'Overview'),
+    L(
+      ko: '개요',
+      en: 'Overview',
+      ja: '概要',
+      zh: '概览',
+      es: 'Resumen',
+      fr: 'Vue d\'ensemble',
+    ),
     subtitle: L(
-      '기기 이름을 버리고 Material 3 창 크기 클래스로 갔습니다.',
-      'Device names are gone; Material 3 window size classes took their '
-          'place.',
+      ko: '기기 이름을 버리고 Material 3 창 크기 클래스를 씁니다.',
+      en: 'Device names are gone. Material 3 window size classes took over.',
+      ja: '端末名をやめ、Material 3 のウィンドウサイズクラスを使います。',
+      zh: '不再用设备名称，改用 Material 3 的窗口尺寸类别。',
+      es:
+          'Adiós a los nombres de dispositivo; ahora mandan las clases de '
+          'tamaño de ventana de Material 3.',
+      fr:
+          'Fini les noms d\'appareils : place aux classes de taille de '
+          'fenêtre de Material 3.',
     ),
   ),
   const DocText(
     L(
-      '1.x는 mobile / tablet / desktop 세 가지로 분기했습니다. Flutter 공식 '
+      ko:
+          '1.x는 mobile, tablet, desktop 세 갈래로 분기했습니다. Flutter 공식 '
           '가이드는 "device type and app window size aren\'t really strongly '
-          'connected"이라고 명시하고 기기 종류를 검사하는 코드를 쓰지 말라고 '
-          '경고합니다. 더 결정적인 건 세 개의 이름으로는 medium과 expanded의 차이를 '
-          '표현할 방법이 아예 없었다는 점입니다 — 그런데 그 구분이 Material 3 '
-          '윈도우잉이 추가하는 핵심입니다.',
-      '1.x branched three ways: mobile, tablet, desktop. Official Flutter '
-          'guidance is explicit that "device type and app window size '
-          'aren\'t really strongly connected", and warns against checking '
-          'what kind of device you are on. More decisively, three names '
-          'could not express the difference between medium and expanded at '
-          'all — and that distinction is exactly what Material 3 windowing '
-          'adds.',
+          'connected"라고 못 박으면서 기기 종류를 검사하지 말라고 합니다. 더 '
+          '현실적인 문제는 따로 있었습니다. 이름이 세 개뿐이면 medium과 '
+          'expanded를 구별할 방법이 없는데, 그 구별이야말로 Material 3 윈도우잉이 '
+          '가져온 핵심입니다.',
+      en:
+          '1.x branched three ways: mobile, tablet, desktop. Official Flutter '
+          'guidance is blunt about this — "device type and app window size '
+          'aren\'t really strongly connected" — and tells you not to check '
+          'what device you\'re on. The practical problem was worse, though. '
+          'With only three names there was no way to tell medium from '
+          'expanded, and that distinction is the whole point of Material 3 '
+          'windowing.',
+      ja:
+          '1.x は mobile・tablet・desktop の三分岐でした。Flutter の公式ガイドは '
+          '"device type and app window size aren\'t really strongly '
+          'connected" と明言し、端末の種類で分岐しないよう求めています。ただ、'
+          'より現実的な問題は別にありました。名前が三つしかないと medium と '
+          'expanded を区別できません。その区別こそ Material 3 のウィンドウイングが'
+          '持ち込んだ核心です。',
+      zh:
+          '1.x 分成三路：mobile、tablet、desktop。Flutter 官方指南说得很直白，'
+          '"device type and app window size aren\'t really strongly '
+          'connected"，并且不建议去判断设备类型。更实际的问题在别处：只有三个名字，'
+          '就无法区分 medium 和 expanded，而这正是 Material 3 窗口化带来的关键。',
+      es:
+          '1.x se bifurcaba en tres: mobile, tablet, desktop. La guía oficial '
+          'de Flutter lo dice sin rodeos — "device type and app window size '
+          'aren\'t really strongly connected" — y desaconseja comprobar en '
+          'qué dispositivo estás. El problema práctico era peor: con solo '
+          'tres nombres no había forma de distinguir medium de expanded, y '
+          'esa distinción es justo lo que aporta el sistema de ventanas de '
+          'Material 3.',
+      fr:
+          '1.x se ramifiait en trois : mobile, tablet, desktop. Le guide '
+          'officiel de Flutter est catégorique — "device type and app window '
+          'size aren\'t really strongly connected" — et déconseille de '
+          'tester le type d\'appareil. Le problème concret était pire : avec '
+          'trois noms seulement, impossible de distinguer medium '
+          'd\'expanded, alors que c\'est précisément ce qu\'apporte le '
+          'fenêtrage Material 3.',
     ),
   ),
   const Callout(
     L(
-      '1.x 코드에서 WindowSize.expanded와 extraLarge는 분류기가 만들어내는 곳에만 '
-          '등장하고 소비하는 곳이 한 군데도 없었습니다. 패키지가 스스로 차별점이라고 '
-          '내세운 것을 자기 DSL로는 쓸 수 없는 상태였습니다. 그게 2.0이 존재하는 '
-          '이유입니다.',
-      'Measured on the 1.x source: expanded and extraLarge appeared only '
-          'where the classifier produced them, and nowhere that consumed '
+      ko:
+          '1.x 소스를 뒤져 보면 WindowSize.expanded와 extraLarge는 분류기가 값을 '
+          '만들어내는 자리에만 있고, 그 값을 쓰는 자리는 한 군데도 없었습니다. '
+          '패키지가 스스로 차별점이라고 내세운 것을 정작 자기 DSL로는 쓸 수 없는 '
+          '상태였습니다. 2.0이 나온 이유가 이겁니다.',
+      en:
+          'Grep the 1.x source and you find expanded and extraLarge only '
+          'where the classifier produces them, never where anything consumes '
           'them. The package could not express, through its own DSL, the '
-          'thing it advertised as its differentiator. That is why 2.0 '
+          'thing it advertised as its differentiator. That gap is why 2.0 '
           'exists.',
+      ja:
+          '1.x のソースを探すと、expanded と extraLarge は分類器が値を作る場所に'
+          'しかなく、その値を使う場所はどこにもありませんでした。パッケージが'
+          '売りにしていたものを、自分の DSL では表現できない状態だったわけです。'
+          '2.0 が生まれた理由はここにあります。',
+      zh:
+          '在 1.x 源码里搜一下就会发现，expanded 和 extraLarge 只出现在分类器产生'
+          '它们的地方，没有任何地方真正消费它们。这个包把自己标榜为卖点的东西，'
+          '却无法用自己的 DSL 表达出来。2.0 就是为此而生的。',
+      es:
+          'Busca en el código de 1.x y verás que expanded y extraLarge solo '
+          'aparecen donde el clasificador los produce, nunca donde algo los '
+          'consume. El paquete no podía expresar, con su propio DSL, aquello '
+          'que anunciaba como su diferencial. Ese hueco es la razón de ser '
+          'de 2.0.',
+      fr:
+          'Cherchez dans le code de 1.x : expanded et extraLarge n\'y '
+          'apparaissent que là où le classificateur les produit, jamais là '
+          'où quelque chose les consomme. Le paquet ne pouvait pas exprimer, '
+          'avec son propre DSL, ce qu\'il mettait en avant comme atout. '
+          'C\'est ce manque qui a donné 2.0.',
     ),
     tone: CalloutTone.measured,
-    title: L('측정으로 확인한 출발점', 'The measured starting point'),
+    title: L(
+      ko: '출발점',
+      en: 'Where this started',
+      ja: '出発点',
+      zh: '起点',
+      es: 'El punto de partida',
+      fr: 'Le point de départ',
+    ),
   ),
-  const DocSubheading(L('이 페이지에 대하여', 'About this page')),
+  const DocSubheading(
+    L(
+      ko: '이 페이지에 대하여',
+      en: 'About this page',
+      ja: 'このページについて',
+      zh: '关于本页',
+      es: 'Sobre esta página',
+      fr: 'À propos de cette page',
+    ),
+  ),
   const DocText(
     L(
-      '이 문서는 Flutter로 만들어 웹으로 빌드했고, flutter_dsl을 의존성으로 씁니다. '
-          '좌측 내비게이션이 접히는 방식, 아래 모든 데모가 반응하는 방식, 코드와 결과가 '
-          '나란히 놓이는지 위아래로 쌓이는지까지 전부 이 패키지가 결정합니다. 창 너비를 '
-          '직접 바꿔 보세요 — 설명이 아니라 실행 결과입니다.',
-      'This site is a Flutter app compiled to the web, and it depends on '
-          'flutter_dsl. Whether the sidebar stays or collapses, how every '
+      ko:
+          '이 문서는 Flutter 앱을 웹으로 빌드한 것이고, flutter_dsl을 의존성으로 '
+          '씁니다. 왼쪽 내비게이션이 남아 있을지 접힐지, 아래 데모들이 어떻게 '
+          '반응할지, 코드와 결과가 나란히 놓일지 위아래로 쌓일지를 전부 이 '
+          '패키지가 정합니다. 창 너비를 직접 바꿔 보세요. 설명이 아니라 돌아가고 '
+          '있는 결과물입니다.',
+      en:
+          'This site is a Flutter app compiled for the web, and it depends on '
+          'flutter_dsl. Whether the sidebar stays or folds away, how every '
           'demo below reacts, whether code sits beside its result or above '
-          'it — the package decides all of it. Resize the window: none of '
-          'this is a description, it is the running thing.',
+          'it: the package decides all of it. Resize the window and watch. '
+          'None of this is a description of the library; it is the library '
+          'running.',
+      ja:
+          'このサイトは Flutter アプリを Web 向けにビルドしたもので、'
+          'flutter_dsl に依存しています。左のナビゲーションが残るかたたまれるか、'
+          '下のデモがどう反応するか、コードと結果が横並びになるか縦に積まれるか。'
+          'すべてこのパッケージが決めています。ウィンドウ幅を変えてみてください。'
+          '説明ではなく、動いている実物です。',
+      zh:
+          '这个站点是一个编译到 Web 的 Flutter 应用，依赖 flutter_dsl。侧栏是留下'
+          '还是收起、下面每个示例如何响应、代码与结果是并排还是上下叠放，全都由'
+          '这个包决定。拖动窗口宽度试试看。这些不是对库的描述，而是库本身在跑。',
+      es:
+          'Este sitio es una app de Flutter compilada para web, y depende de '
+          'flutter_dsl. Si la barra lateral se queda o se pliega, cómo '
+          'reacciona cada demo de abajo, si el código va al lado del '
+          'resultado o encima: lo decide todo el paquete. Cambia el ancho de '
+          'la ventana y míralo. Esto no describe la librería, es la librería '
+          'funcionando.',
+      fr:
+          'Ce site est une application Flutter compilée pour le web, et elle '
+          'dépend de flutter_dsl. Que la barre latérale reste ou se replie, '
+          'comment chaque démo ci-dessous réagit, si le code se place à côté '
+          'de son résultat ou au-dessus : tout cela, c\'est le paquet qui le '
+          'décide. Redimensionnez la fenêtre pour voir. Ce n\'est pas une '
+          'description de la bibliothèque, c\'est la bibliothèque qui '
+          'tourne.',
     ),
   ),
   _windowClassReadout(context),
@@ -225,14 +477,25 @@ Widget _overview(BuildContext context) => [
 /// 세 가지 읽기를 한 자리에서 보여주는 라이브 리드아웃.
 Widget _windowClassReadout(BuildContext context) => LiveDemo(
   code: const L.same(
-    'final size = context.windowSize;   // 클래스에 의존 / depends on the class\n'
-    'final width = context.windowWidth; // 너비에 의존 / depends on the width\n'
-    'final bp = ResponsiveModel.breakpointsOf(context);',
+    'final size  = context.windowSize;   // the class\n'
+    'final width = context.windowWidth;  // the raw width\n'
+    'final bp    = ResponsiveModel.breakpointsOf(context);',
   ),
   caption: const L(
-    '창을 좁히거나 넓히면 세 값이 각각 다른 빈도로 바뀝니다.',
-    'Narrow or widen the window: the three values change at three different '
-        'rates.',
+    ko: '창을 좁히거나 넓혀 보세요. 세 값이 서로 다른 빈도로 바뀝니다.',
+    en:
+        'Narrow or widen the window. The three values change at three '
+        'different rates.',
+    ja:
+        'ウィンドウを狭めたり広げたりしてみてください。三つの値はそれぞれ違う'
+        '頻度で変わります。',
+    zh: '把窗口拉窄或拉宽。这三个值的变化频率各不相同。',
+    es:
+        'Estrecha o ensancha la ventana: los tres valores cambian a ritmos '
+        'distintos.',
+    fr:
+        'Rétrécissez ou élargissez la fenêtre : les trois valeurs changent à '
+        'des rythmes différents.',
   ),
   child: Builder(
     builder: (c) => [
@@ -259,22 +522,56 @@ Widget _windowClassReadout(BuildContext context) => LiveDemo(
 
 Widget _start(BuildContext context) => [
   const DocHeading(
-    L('설치와 설정', 'Install & set up'),
+    L(
+      ko: '설치와 설정',
+      en: 'Install & set up',
+      ja: 'インストールと設定',
+      zh: '安装与配置',
+      es: 'Instalación y configuración',
+      fr: 'Installation et configuration',
+    ),
     subtitle: L(
-      '스코프 하나를 앱 루트에 두는 것으로 끝입니다.',
-      'One scope at the root of the app, and you are done.',
+      ko: '앱 루트에 스코프 하나를 두면 끝입니다.',
+      en: 'One scope at the root of your app, and that\'s it.',
+      ja: 'アプリのルートにスコープを一つ置けば終わりです。',
+      zh: '在应用根部放一个 scope，就这么简单。',
+      es: 'Un scope en la raíz de la app y ya está.',
+      fr: 'Un scope à la racine de l\'application, et c\'est tout.',
     ),
   ),
   const CodeBlock(L.same('dependencies:\n  flutter_dsl: ^2.0.0')),
   const DocText(
     L(
-      '앱 루트에 ResponsiveScope를 한 번 감싸면 됩니다. 이게 임계값의 단일 진실 '
-          '공급원이고, 동시에 읽기를 저렴하게 만드는 장치입니다 — 스코프가 없어도 '
-          '헬퍼는 동작하지만 그때는 raw 너비에 의존해 매 프레임 리빌드됩니다.',
-      'Wrap the app once in a ResponsiveScope. It is the single source of '
-          'truth for breakpoints, and it is also what makes the reads '
-          'cheap: the helpers work without it, but then they depend on the '
-          'raw width and rebuild on every frame.',
+      ko:
+          '앱 루트를 ResponsiveScope로 한 번 감싸세요. 임계값을 여기 한 곳에서 '
+          '정하고, 읽기가 싸지는 것도 이 스코프 덕분입니다. 스코프가 없어도 '
+          '헬퍼는 동작하지만, 그때는 raw 너비에 의존하게 되어 매 프레임 '
+          '리빌드됩니다.',
+      en:
+          'Wrap your app once in a ResponsiveScope. Thresholds are configured '
+          'here and nowhere else, and this is also what makes reads cheap. '
+          'The helpers still work without a scope, but then they depend on '
+          'the raw width and rebuild on every frame.',
+      ja:
+          'アプリのルートを ResponsiveScope で一度だけ包みます。しきい値はここ'
+          '一か所で決め、読み取りが安くなるのもこのスコープのおかげです。'
+          'スコープがなくてもヘルパーは動きますが、その場合は生の幅に依存し、'
+          '毎フレーム再ビルドされます。',
+      zh:
+          '把应用根部用 ResponsiveScope 包一次。阈值只在这里配置，读取之所以便宜'
+          '也靠它。没有 scope 时辅助方法照样能用，但会依赖原始宽度，于是每一帧都'
+          '重建。',
+      es:
+          'Envuelve la app una vez en un ResponsiveScope. Los umbrales se '
+          'configuran aquí y en ningún otro sitio, y es también lo que abarata '
+          'las lecturas. Sin scope los helpers siguen funcionando, pero pasan '
+          'a depender del ancho en bruto y se reconstruyen en cada fotograma.',
+      fr:
+          'Enveloppez l\'application une fois dans un ResponsiveScope. Les '
+          'seuils se configurent là et nulle part ailleurs, et c\'est aussi ce '
+          'qui rend les lectures bon marché. Sans scope les helpers '
+          'fonctionnent toujours, mais ils dépendent alors de la largeur brute '
+          'et se reconstruisent à chaque frame.',
     ),
   ),
   const CodeBlock(
@@ -287,19 +584,58 @@ Widget _start(BuildContext context) => [
   ),
   const Callout(
     L(
-      '2.0에서 임계값은 List<double>입니다. const [600, 840, 1200, 1600]은 '
-          'List<int>라 컴파일되지 않습니다 — const [600.0, 840.0, 1200.0, 1600.0]으로 '
-          '쓰세요. 네 개의 엄격히 증가하는 유한·음수 아닌 값이어야 하고, 디버그 '
-          '빌드에서 assert가 검사합니다.',
-      'Breakpoints are List<double> in 2.0. A bare const [600, 840, 1200, '
-          '1600] is a List<int> and will not compile — write const [600.0, '
-          '840.0, 1200.0, 1600.0]. Four strictly ascending, finite, '
-          'non-negative values; asserted in debug builds.',
+      ko:
+          '2.0에서 임계값은 List<double>입니다. const [600, 840, 1200, 1600]은 '
+          'List<int>라 컴파일되지 않으니 const [600.0, 840.0, 1200.0, 1600.0]으로 '
+          '쓰세요. 값은 네 개여야 하고, 엄격히 증가하면서 유한하고 음수가 아니어야 '
+          '합니다. 디버그 빌드에서 assert가 확인해 줍니다.',
+      en:
+          'Breakpoints are List<double> in 2.0. A bare const [600, 840, 1200, '
+          '1600] is a List<int> and won\'t compile, so write const [600.0, '
+          '840.0, 1200.0, 1600.0]. Four values, strictly ascending, finite and '
+          'non-negative. An assert checks all of that in debug builds.',
+      ja:
+          '2.0 でしきい値は List<double> です。const [600, 840, 1200, 1600] は '
+          'List<int> なのでコンパイルできません。const [600.0, 840.0, 1200.0, '
+          '1600.0] と書いてください。値は四つ、厳密に増加し、有限かつ非負である'
+          '必要があります。デバッグビルドでは assert が確認します。',
+      zh:
+          '2.0 里阈值是 List<double>。直接写 const [600, 840, 1200, 1600] 是 '
+          'List<int>，编译不过，要写成 const [600.0, 840.0, 1200.0, 1600.0]。'
+          '必须是四个值，严格递增、有限且非负。调试构建里有 assert 会检查。',
+      es:
+          'En 2.0 los breakpoints son List<double>. Un const [600, 840, 1200, '
+          '1600] a secas es List<int> y no compila: escribe const [600.0, '
+          '840.0, 1200.0, 1600.0]. Cuatro valores, estrictamente crecientes, '
+          'finitos y no negativos. Un assert lo comprueba en compilaciones de '
+          'depuración.',
+      fr:
+          'En 2.0 les seuils sont des List<double>. Un const [600, 840, 1200, '
+          '1600] brut est une List<int> et ne compile pas : écrivez const '
+          '[600.0, 840.0, 1200.0, 1600.0]. Quatre valeurs, strictement '
+          'croissantes, finies et positives ou nulles. Un assert le vérifie '
+          'en build de debug.',
     ),
     tone: CalloutTone.warning,
-    title: L('임계값 타입이 바뀌었습니다', 'The threshold type changed'),
+    title: L(
+      ko: '임계값 타입이 바뀌었습니다',
+      en: 'The threshold type changed',
+      ja: 'しきい値の型が変わりました',
+      zh: '阈值类型变了',
+      es: 'El tipo de los umbrales cambió',
+      fr: 'Le type des seuils a changé',
+    ),
   ),
-  const DocSubheading(L('베이스 클래스로 분기하기', 'Branching with the base class')),
+  const DocSubheading(
+    L(
+      ko: '베이스 클래스로 분기하기',
+      en: 'Branching with the base class',
+      ja: 'ベースクラスで分岐する',
+      zh: '用基类做分支',
+      es: 'Bifurcar con la clase base',
+      fr: 'Brancher avec la classe de base',
+    ),
+  ),
   const CodeBlock(
     L.same(
       '@ResponsiveView()\n'
@@ -322,11 +658,28 @@ Widget _start(BuildContext context) => [
   ),
   const DocText(
     L(
-      '위젯별 breakpoints 파라미터는 없습니다. 같은 임계값에 두 개의 진실 공급원이 '
-          '있으면 레이아웃이 서로 어긋나기 시작합니다.',
-      'There is no per-widget breakpoints parameter. Two sources of truth '
-          'for the same thresholds is how layouts start disagreeing with '
-          'each other.',
+      ko:
+          '위젯마다 breakpoints를 받는 파라미터는 없습니다. 같은 임계값을 두 '
+          '군데서 정할 수 있게 해두면, 레이아웃끼리 말이 어긋나기 시작합니다.',
+      en:
+          'There\'s no per-widget breakpoints parameter. Let the same '
+          'thresholds be set in two places and your layouts will start '
+          'disagreeing with each other.',
+      ja:
+          'ウィジェットごとの breakpoints パラメータはありません。同じしきい値を'
+          '二か所で決められるようにすると、レイアウト同士の言うことが食い違い'
+          '始めます。',
+      zh:
+          '没有逐个 widget 的 breakpoints 参数。一旦同一组阈值能在两个地方设置，'
+          '布局之间就会开始互相矛盾。',
+      es:
+          'No hay un parámetro breakpoints por widget. En cuanto los mismos '
+          'umbrales se pueden definir en dos sitios, los layouts empiezan a '
+          'contradecirse.',
+      fr:
+          'Il n\'y a pas de paramètre breakpoints par widget. Dès que les '
+          'mêmes seuils peuvent être définis à deux endroits, les mises en '
+          'page commencent à se contredire.',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -337,77 +690,191 @@ Widget _windowSize(BuildContext context) => [
   const DocHeading(
     L.same('WindowSize'),
     subtitle: L(
-      '다섯 클래스, 그리고 그 위의 범위 비교 두 개.',
-      'Five classes, and two range predicates over them.',
+      ko: '다섯 개의 클래스, 그 위에 올린 범위 비교 두 개.',
+      en: 'Five classes, with two range predicates on top.',
+      ja: '五つのクラスと、その上に載せた二つの範囲比較。',
+      zh: '五个类别，外加两个范围判断。',
+      es: 'Cinco clases y dos predicados de rango sobre ellas.',
+      fr: 'Cinq classes, et deux prédicats de plage par-dessus.',
     ),
   ),
   const DocTable(
     headers: [
-      L('클래스', 'Class'),
-      L('기본 임계값', 'Default range'),
-      L('전형적인 상황', 'Typical situation'),
+      L(ko: '클래스', en: 'Class', ja: 'クラス', zh: '类别', es: 'Clase', fr: 'Classe'),
+      L(
+        ko: '기본 범위',
+        en: 'Default range',
+        ja: '既定の範囲',
+        zh: '默认范围',
+        es: 'Rango por defecto',
+        fr: 'Plage par défaut',
+      ),
+      L(
+        ko: '흔한 상황',
+        en: 'Typical situation',
+        ja: '典型的な場面',
+        zh: '常见场景',
+        es: 'Situación típica',
+        fr: 'Situation typique',
+      ),
     ],
     rows: [
       [
         L.same('`compact`'),
         L.same('< 600dp'),
-        L('세로 모드 휴대폰, 좁은 창', 'Phone in portrait, narrow window'),
+        L(
+          ko: '세로로 든 휴대폰, 좁은 창',
+          en: 'Phone in portrait, narrow window',
+          ja: '縦持ちのスマートフォン、狭いウィンドウ',
+          zh: '竖屏手机、窄窗口',
+          es: 'Móvil en vertical, ventana estrecha',
+          fr: 'Téléphone en portrait, fenêtre étroite',
+        ),
       ],
       [
         L.same('`medium`'),
         L.same('600 – 839dp'),
         L(
-          '가로 모드 휴대폰, 작은 태블릿, 반분할 창',
-          'Phone in landscape, small tablet, half-screen window',
+          ko: '가로로 든 휴대폰, 작은 태블릿, 화면을 반으로 나눈 창',
+          en: 'Phone in landscape, small tablet, half-screen window',
+          ja: '横持ちのスマートフォン、小型タブレット、画面半分のウィンドウ',
+          zh: '横屏手机、小平板、半屏窗口',
+          es: 'Móvil en horizontal, tablet pequeña, ventana a media pantalla',
+          fr: 'Téléphone en paysage, petite tablette, fenêtre en demi-écran',
         ),
       ],
       [
         L.same('`expanded`'),
         L.same('840 – 1199dp'),
-        L('태블릿, 펼친 폴더블', 'Tablet, unfolded foldable'),
+        L(
+          ko: '태블릿, 펼친 폴더블',
+          en: 'Tablet, unfolded foldable',
+          ja: 'タブレット、開いた折りたたみ端末',
+          zh: '平板、展开的折叠屏',
+          es: 'Tablet, plegable desplegado',
+          fr: 'Tablette, pliable déplié',
+        ),
       ],
       [
         L.same('`large`'),
         L.same('1200 – 1599dp'),
-        L('데스크톱 창', 'Desktop window'),
+        L(
+          ko: '데스크톱 창',
+          en: 'Desktop window',
+          ja: 'デスクトップのウィンドウ',
+          zh: '桌面窗口',
+          es: 'Ventana de escritorio',
+          fr: 'Fenêtre de bureau',
+        ),
       ],
       [
         L.same('`extraLarge`'),
         L.same('≥ 1600dp'),
-        L('큰 데스크톱 창, 외부 모니터', 'Large desktop window, external monitor'),
+        L(
+          ko: '큰 데스크톱 창, 외부 모니터',
+          en: 'Large desktop window, external monitor',
+          ja: '大きなデスクトップウィンドウ、外部モニター',
+          zh: '大号桌面窗口、外接显示器',
+          es: 'Ventana de escritorio grande, monitor externo',
+          fr: 'Grande fenêtre de bureau, écran externe',
+        ),
       ],
     ],
   ),
   const DocText(
     L(
-      'dp 범위는 기본값(WindowSizeBreakpoints.material3)입니다. 커스텀 임계값을 '
-          '주면 경계는 이동하지만 순서는 그대로이고, atLeast와 atMost의 의미도 '
-          '그대로입니다.',
-      'Those dp ranges are the defaults (WindowSizeBreakpoints.material3). '
-          'Pass your own thresholds and the boundaries move, but the '
-          'ordering does not — and neither does what atLeast and atMost '
-          'mean.',
+      ko:
+          '위 dp 범위는 기본값(WindowSizeBreakpoints.material3)입니다. 임계값을 '
+          '직접 주면 경계는 옮겨가지만 순서는 그대로이고, atLeast와 atMost의 '
+          '의미도 달라지지 않습니다.',
+      en:
+          'Those dp ranges are the defaults, from '
+          'WindowSizeBreakpoints.material3. Pass your own thresholds and the '
+          'boundaries move, but the ordering stays, and so does what atLeast '
+          'and atMost mean.',
+      ja:
+          'この dp の範囲は既定値（WindowSizeBreakpoints.material3）です。'
+          '自分でしきい値を渡せば境界は動きますが、順序は変わらず、atLeast と '
+          'atMost の意味も変わりません。',
+      zh:
+          '上面的 dp 范围是默认值，来自 WindowSizeBreakpoints.material3。传入'
+          '自定义阈值后边界会移动，但顺序不变，atLeast 和 atMost 的含义也不变。',
+      es:
+          'Esos rangos en dp son los valores por defecto, de '
+          'WindowSizeBreakpoints.material3. Si pasas tus propios umbrales, los '
+          'límites se mueven, pero el orden se mantiene, igual que el '
+          'significado de atLeast y atMost.',
+      fr:
+          'Ces plages en dp sont les valeurs par défaut, issues de '
+          'WindowSizeBreakpoints.material3. Si vous passez vos propres seuils, '
+          'les bornes bougent, mais l\'ordre reste, tout comme le sens '
+          'd\'atLeast et d\'atMost.',
     ),
   ),
   _rangeDemo(context),
-  const DocSubheading(L('기기 이름이 없는 이유', 'Why there are no device names')),
+  const DocSubheading(
+    L(
+      ko: '기기 이름이 없는 이유',
+      en: 'Why there are no device names',
+      ja: '端末名がない理由',
+      zh: '为什么没有设备名称',
+      es: 'Por qué no hay nombres de dispositivo',
+      fr: 'Pourquoi il n\'y a pas de noms d\'appareils',
+    ),
+  ),
   const DocText(
     L(
-      'isMobile / isTablet / isDesktop은 의도적으로 제공하지 않습니다. 공식 '
-          '가이드가 경고하는 바로 그 분기를 이름이 유도하기 때문입니다. 범위가 '
-          '필요하면 atLeast와 atMost로 직접 쓰면 되고, 그러면 그 범위가 호출 지점에 '
-          '보입니다.',
-      'isMobile / isTablet / isDesktop are deliberately absent: the names '
-          'invite exactly the branch official guidance warns about. When '
-          'you need a range, write it with atLeast and atMost — and then '
-          'the range is visible at the call site.',
+      ko:
+          'isMobile, isTablet, isDesktop은 일부러 넣지 않았습니다. 그 이름들이 '
+          '공식 가이드가 하지 말라는 바로 그 분기를 부르기 때문입니다. 범위가 '
+          '필요하면 atLeast와 atMost로 직접 쓰세요. 그러면 어떤 범위인지가 호출 '
+          '지점에 그대로 보입니다.',
+      en:
+          'isMobile, isTablet and isDesktop are deliberately missing. Those '
+          'names invite exactly the branch the official guidance warns about. '
+          'When you need a range, spell it out with atLeast and atMost, and '
+          'the range stays visible right where you use it.',
+      ja:
+          'isMobile・isTablet・isDesktop は意図的に用意していません。これらの'
+          '名前は、公式ガイドが避けるよう求めている分岐をそのまま誘うからです。'
+          '範囲が必要なら atLeast と atMost で書いてください。どういう範囲なのかが'
+          '呼び出し側にそのまま残ります。',
+      zh:
+          'isMobile、isTablet、isDesktop 是故意不提供的。这些名字正好会诱导出'
+          '官方指南警告的那种分支。需要范围时就用 atLeast 和 atMost 写出来，'
+          '范围会直接留在调用处。',
+      es:
+          'isMobile, isTablet e isDesktop faltan a propósito: esos nombres '
+          'invitan justo a la bifurcación contra la que avisa la guía '
+          'oficial. Cuando necesites un rango, escríbelo con atLeast y '
+          'atMost; así el rango queda a la vista donde lo usas.',
+      fr:
+          'isMobile, isTablet et isDesktop manquent volontairement : ces noms '
+          'appellent exactement le branchement contre lequel le guide '
+          'officiel met en garde. Quand vous avez besoin d\'une plage, '
+          'écrivez-la avec atLeast et atMost ; elle reste alors visible là où '
+          'vous l\'utilisez.',
     ),
   ),
   const CodeBlock(
     L(
-      '// 1.x size.isTablet 과 같은 의미\n'
+      ko:
+          '// 1.x의 size.isTablet과 정확히 같은 범위\n'
           'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
-      '// Exactly what 1.x size.isTablet meant\n'
+      en:
+          '// Exactly the range 1.x size.isTablet covered\n'
+          'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
+      ja:
+          '// 1.x の size.isTablet とまったく同じ範囲\n'
+          'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
+      zh:
+          '// 与 1.x 的 size.isTablet 覆盖范围完全一致\n'
+          'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
+      es:
+          '// Exactamente el rango que cubría size.isTablet en 1.x\n'
+          'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
+      fr:
+          '// Exactement la plage que couvrait size.isTablet en 1.x\n'
           'size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)',
     ),
   ),
@@ -420,8 +887,14 @@ Widget _rangeDemo(BuildContext context) => LiveDemo(
     'size.atMost(WindowSize.medium)',
   ),
   caption: const L(
-    '현재 창에 대해 두 비교가 실제로 평가된 결과입니다.',
-    'The predicates, actually evaluated against your window right now.',
+    ko: '지금 이 창에 대해 두 비교를 실제로 평가한 결과입니다.',
+    en: 'The predicates, evaluated against your window as it is right now.',
+    ja: '今のこのウィンドウに対して、二つの比較を実際に評価した結果です。',
+    zh: '这是针对你当前窗口实际求值的结果。',
+    es: 'Los predicados, evaluados contra tu ventana tal y como está ahora.',
+    fr:
+        'Les prédicats, évalués sur votre fenêtre telle qu\'elle est en ce '
+        'moment.',
   ),
   child: Builder(
     builder: (c) {
@@ -458,64 +931,158 @@ Widget _facade(BuildContext context) => [
   const DocHeading(
     L.same('Responsive'),
     subtitle: L(
-      '값을 고르는 세 가지 방법. 전부 클래스 이름을 쓰고, 어느 것도 기기를 말하지 않습니다.',
-      'Three ways to pick a value. All of them name classes; none names a '
+      ko:
+          '값을 고르는 세 가지 방법. 셋 다 클래스 이름을 쓰고, 어느 것도 기기를 '
+          '말하지 않습니다.',
+      en:
+          'Three ways to pick a value. All three name classes; none names a '
           'device.',
+      ja: '値を選ぶ三つの方法。いずれもクラス名を使い、端末には触れません。',
+      zh: '挑选取值的三种方式。三者都用类别名，都不提设备。',
+      es:
+          'Tres formas de elegir un valor. Las tres nombran clases; ninguna '
+          'nombra un dispositivo.',
+      fr:
+          'Trois façons de choisir une valeur. Toutes nomment des classes ; '
+          'aucune ne nomme un appareil.',
     ),
   ),
   const DocTable(
     headers: [
       L.same('API'),
-      L('평가', 'Evaluation'),
-      L('미지정 클래스', 'Classes you leave out'),
+      L(
+        ko: '평가 시점',
+        en: 'Evaluation',
+        ja: '評価',
+        zh: '求值',
+        es: 'Evaluación',
+        fr: 'Évaluation',
+      ),
+      L(
+        ko: '빠뜨린 클래스',
+        en: 'Classes you leave out',
+        ja: '省いたクラス',
+        zh: '省略的类别',
+        es: 'Clases que omites',
+        fr: 'Classes omises',
+      ),
     ],
     rows: [
       [
         L.same('`Responsive.value<T>`'),
-        L('즉시', 'Eager'),
         L(
-          '한 단계씩 아래로 캐스케이드. 위젯 노드를 추가하지 않습니다.',
-          'Cascade down one class at a time. Adds no widget nodes.',
+          ko: '즉시',
+          en: 'Eager',
+          ja: '即時',
+          zh: '立即',
+          es: 'Inmediata',
+          fr: 'Immédiate',
+        ),
+        L(
+          ko: '한 단계씩 아래로 내려가며 채웁니다. 위젯 노드는 늘지 않습니다.',
+          en: 'Cascades down one class at a time. Adds no widget nodes.',
+          ja: '一段ずつ下へたどって埋めます。ウィジェットノードは増えません。',
+          zh: '逐级向下回退填充。不增加 widget 节点。',
+          es: 'Cae una clase a la vez. No añade nodos de widget.',
+          fr: 'Redescend d\'une classe à la fois. N\'ajoute aucun nœud.',
         ),
       ],
       [
         L.same('`Responsive.widget`'),
-        L('지연 (빌더)', 'Lazy (builders)'),
         L(
-          '같은 캐스케이드. 선택된 분기만 생성합니다.',
-          'The same cascade. Only the selected branch is constructed.',
+          ko: '지연 (빌더)',
+          en: 'Lazy (builders)',
+          ja: '遅延（ビルダー）',
+          zh: '惰性（builder）',
+          es: 'Perezosa (builders)',
+          fr: 'Paresseuse (builders)',
+        ),
+        L(
+          ko: '같은 방식으로 채웁니다. 고른 가지만 만듭니다.',
+          en: 'Same cascade. Only the chosen branch is built.',
+          ja: '同じようにたどります。選ばれた枝だけを作ります。',
+          zh: '同样的回退。只构建被选中的那一支。',
+          es: 'La misma cascada. Solo se construye la rama elegida.',
+          fr: 'La même cascade. Seule la branche retenue est construite.',
         ),
       ],
       [
         L.same('`Responsive.bucket<T>`'),
-        L('지연 (빌더)', 'Lazy (builders)'),
-        L('다섯 개 전부 필수 — 미지정 불가.', 'All five required — none may be left out.'),
+        L(
+          ko: '지연 (빌더)',
+          en: 'Lazy (builders)',
+          ja: '遅延（ビルダー）',
+          zh: '惰性（builder）',
+          es: 'Perezosa (builders)',
+          fr: 'Paresseuse (builders)',
+        ),
+        L(
+          ko: '다섯 개 모두 필수라, 빠뜨릴 수 없습니다.',
+          en: 'All five are required, so you can\'t leave any out.',
+          ja: '五つすべて必須で、省くことはできません。',
+          zh: '五个全部必填，不能省略。',
+          es: 'Las cinco son obligatorias, así que no puedes omitir ninguna.',
+          fr: 'Les cinq sont obligatoires : impossible d\'en omettre une.',
+        ),
       ],
     ],
   ),
   const DocText(
     L(
-      'value가 즉시 평가인 이유는 double이나 Color에 thunk를 씌우면 아낄 게 없는데 '
-          '클로저만 할당되기 때문입니다. 분기가 위젯일 때만 widget을 쓰세요 — 1.x '
-          'Responsive.when은 매 프레임 모든 분기를 만들고 하나만 쓰고 버렸습니다.',
-      'value is eager because wrapping a double or a Color in a thunk '
-          'allocates a closure to save nothing. Reach for widget when the '
-          'branches are widgets: 1.x Responsive.when built every branch on '
-          'every frame and threw all but one away.',
+      ko:
+          'value가 즉시 평가인 이유는 간단합니다. double이나 Color를 thunk로 '
+          '감싸면 아끼는 건 없고 클로저만 하나 더 생깁니다. 가지가 위젯일 때만 '
+          'widget을 쓰세요. 1.x의 Responsive.when은 매 프레임 모든 가지를 만든 '
+          '다음 하나만 쓰고 나머지를 버렸습니다.',
+      en:
+          'value is eager for a simple reason: wrapping a double or a Color in '
+          'a thunk allocates a closure and saves nothing. Reach for widget '
+          'when the branches are widgets. 1.x\'s Responsive.when built every '
+          'branch on every frame and threw all but one away.',
+      ja:
+          'value が即時評価なのは単純な理由からです。double や Color を thunk で'
+          '包んでも、節約できるものはなくクロージャが一つ増えるだけです。枝が'
+          'ウィジェットのときだけ widget を使ってください。1.x の '
+          'Responsive.when は毎フレームすべての枝を作り、一つを残して捨てて'
+          'いました。',
+      zh:
+          'value 之所以立即求值，原因很简单：把 double 或 Color 包进 thunk 什么也'
+          '省不下来，只会多分配一个闭包。只有当分支是 widget 时才用 widget。'
+          '1.x 的 Responsive.when 每帧都构建所有分支，然后只留一个、丢掉其余。',
+      es:
+          'value es inmediata por una razón sencilla: envolver un double o un '
+          'Color en un thunk asigna un closure y no ahorra nada. Usa widget '
+          'cuando las ramas sean widgets. El Responsive.when de 1.x '
+          'construía todas las ramas en cada fotograma y tiraba todas menos '
+          'una.',
+      fr:
+          'value est immédiate pour une raison simple : envelopper un double '
+          'ou une Color dans un thunk alloue une closure et n\'économise '
+          'rien. Prenez widget quand les branches sont des widgets. Le '
+          'Responsive.when de 1.x construisait toutes les branches à chaque '
+          'frame et jetait tout sauf une.',
     ),
   ),
   _cascadeDemo(context),
   const DocSubheading(
     L(
-      'Responsive.widget — 선택된 분기만 생성',
-      'Responsive.widget — only one branch is built',
+      ko: 'Responsive.widget — 고른 가지만 만듭니다',
+      en: 'Responsive.widget — only one branch gets built',
+      ja: 'Responsive.widget — 選ばれた枝だけを作る',
+      zh: 'Responsive.widget — 只构建一个分支',
+      es: 'Responsive.widget: solo se construye una rama',
+      fr: 'Responsive.widget : une seule branche est construite',
     ),
   ),
   _widgetDemo(context),
   const DocSubheading(
     L(
-      'Responsive.bucket — 다섯 개 전부 필수',
-      'Responsive.bucket — all five required',
+      ko: 'Responsive.bucket — 다섯 개 모두 필수',
+      en: 'Responsive.bucket — all five required',
+      ja: 'Responsive.bucket — 五つすべて必須',
+      zh: 'Responsive.bucket — 五个都必填',
+      es: 'Responsive.bucket: las cinco son obligatorias',
+      fr: 'Responsive.bucket : les cinq sont obligatoires',
     ),
   ),
   _bucketDemo(context),
@@ -523,23 +1090,64 @@ Widget _facade(BuildContext context) => [
 
 Widget _cascadeDemo(BuildContext context) => LiveDemo(
   code: const L(
-    'Responsive.value<double>(\n'
+    ko:
+        'Responsive.value<double>(\n'
         '  context,\n'
         '  compact: 8,\n'
         '  medium: 16,\n'
         '  large: 32,\n'
         ')  // expanded는 medium에서, extraLarge는 large에서 채워집니다',
-    'Responsive.value<double>(\n'
+    en:
+        'Responsive.value<double>(\n'
         '  context,\n'
         '  compact: 8,\n'
         '  medium: 16,\n'
         '  large: 32,\n'
-        ')  // expanded fills from medium, extraLarge from large',
+        ')  // expanded falls back to medium, extraLarge to large',
+    ja:
+        'Responsive.value<double>(\n'
+        '  context,\n'
+        '  compact: 8,\n'
+        '  medium: 16,\n'
+        '  large: 32,\n'
+        ')  // expanded は medium、extraLarge は large から埋まります',
+    zh:
+        'Responsive.value<double>(\n'
+        '  context,\n'
+        '  compact: 8,\n'
+        '  medium: 16,\n'
+        '  large: 32,\n'
+        ')  // expanded 回退到 medium，extraLarge 回退到 large',
+    es:
+        'Responsive.value<double>(\n'
+        '  context,\n'
+        '  compact: 8,\n'
+        '  medium: 16,\n'
+        '  large: 32,\n'
+        ')  // expanded cae a medium; extraLarge, a large',
+    fr:
+        'Responsive.value<double>(\n'
+        '  context,\n'
+        '  compact: 8,\n'
+        '  medium: 16,\n'
+        '  large: 32,\n'
+        ')  // expanded retombe sur medium, extraLarge sur large',
   ),
   caption: const L(
-    'expanded와 extraLarge를 지정하지 않았는데도 값이 나옵니다 — 캐스케이드입니다.',
-    'expanded and extraLarge were never supplied and still resolve. That is '
-        'the cascade.',
+    ko: 'expanded와 extraLarge는 적지 않았는데도 값이 나옵니다. 이게 캐스케이드입니다.',
+    en:
+        'expanded and extraLarge were never supplied and still resolve. '
+        'That\'s the cascade.',
+    ja:
+        'expanded と extraLarge は渡していないのに値が出ます。これがカスケード'
+        'です。',
+    zh: 'expanded 和 extraLarge 根本没传，却照样有值。这就是回退。',
+    es:
+        'expanded y extraLarge no se pasaron y aun así resuelven. Eso es la '
+        'cascada.',
+    fr:
+        'expanded et extraLarge n\'ont jamais été fournis et se résolvent '
+        'quand même. C\'est la cascade.',
   ),
   child: Builder(
     builder: (c) {
@@ -580,8 +1188,18 @@ Widget _widgetDemo(BuildContext context) => LiveDemo(
     ')',
   ),
   caption: const L(
-    '다른 네 분기는 생성조차 되지 않습니다 — 빌더를 받기 때문입니다.',
-    'The other four branches are never constructed, because it takes builders.',
+    ko: '나머지 네 가지는 만들어지지도 않습니다. 빌더를 받기 때문입니다.',
+    en:
+        'The other four branches are never constructed, because this takes '
+        'builders.',
+    ja: '残り四つの枝は作られもしません。ビルダーを受け取るからです。',
+    zh: '另外四个分支压根不会被构建，因为这里接收的是 builder。',
+    es:
+        'Las otras cuatro ramas ni siquiera se construyen, porque esto recibe '
+        'builders.',
+    fr:
+        'Les quatre autres branches ne sont même pas construites, car la '
+        'méthode reçoit des builders.',
   ),
   child: Builder(
     builder: (c) => Responsive.widget(
@@ -608,9 +1226,24 @@ Widget _bucketDemo(BuildContext context) => LiveDemo(
     ')',
   ),
   caption: const L(
-    '컴파일러가 절반만 한 결정을 거부합니다. switch로 쓰는 것도 똑같이 전수적입니다.',
-    'The compiler refuses a half-finished decision. A switch on '
-        'context.windowSize is equally exhaustive.',
+    ko:
+        '절반만 내린 결정을 컴파일러가 막아줍니다. context.windowSize로 switch를 '
+        '써도 똑같이 전수적입니다.',
+    en:
+        'The compiler blocks a half-finished decision. A switch on '
+        'context.windowSize is just as exhaustive.',
+    ja:
+        '中途半端な決定をコンパイラが止めてくれます。context.windowSize に対する '
+        'switch も同じく網羅的です。',
+    zh:
+        '编译器会挡下只做了一半的决定。对 context.windowSize 做 switch 同样是'
+        '穷尽的。',
+    es:
+        'El compilador frena una decisión a medias. Un switch sobre '
+        'context.windowSize es igual de exhaustivo.',
+    fr:
+        'Le compilateur bloque une décision à moitié prise. Un switch sur '
+        'context.windowSize est tout aussi exhaustif.',
   ),
   child: Builder(
     builder: (c) {
@@ -637,10 +1270,21 @@ Widget _bucketDemo(BuildContext context) => LiveDemo(
 
 Widget _visibility(BuildContext context) => [
   const DocHeading(
-    L('가시성과 변환', 'Visibility & transforms'),
+    L(
+      ko: '보이기와 변환',
+      en: 'Visibility & transforms',
+      ja: '表示と変換',
+      zh: '显隐与变换',
+      es: 'Visibilidad y transformaciones',
+      fr: 'Visibilité et transformations',
+    ),
     subtitle: L(
-      'Widget에 붙는 확장 다섯 개. BuildContext 인자가 필요 없습니다.',
-      'Five extensions on Widget, none of which takes a BuildContext.',
+      ko: 'Widget에 붙는 확장 다섯 개. BuildContext를 넘길 필요가 없습니다.',
+      en: 'Five extensions on Widget, and none of them wants a BuildContext.',
+      ja: 'Widget に付く五つの拡張。BuildContext を渡す必要はありません。',
+      zh: 'Widget 上的五个扩展，都不需要你传 BuildContext。',
+      es: 'Cinco extensiones sobre Widget, y ninguna te pide un BuildContext.',
+      fr: 'Cinq extensions sur Widget, et aucune ne réclame de BuildContext.',
     ),
   ),
   const CodeBlock(
@@ -654,101 +1298,280 @@ Widget _visibility(BuildContext context) => [
   ),
   const DocText(
     L(
-      '각 확장은 Builder 하나를 삽입합니다 — 그래서 BuildContext를 넘기지 않아도 '
-          '됩니다. 그 Builder는 클래스에만 의존하므로 클래스가 바뀔 때만 리빌드되고, '
-          '리사이즈의 매 픽셀마다 리빌드되지는 않습니다.',
-      'Each one inserts a single Builder, which is what lets you call them '
-          'without a BuildContext. That Builder depends on the class only, '
-          'so it rebuilds when the class changes and not on every pixel of '
-          'a resize.',
+      ko:
+          '각 확장은 Builder를 하나씩 끼워 넣습니다. BuildContext를 받지 않아도 '
+          '되는 게 그 덕분입니다. 이 Builder는 클래스에만 의존하므로 클래스가 '
+          '바뀔 때만 리빌드되고, 리사이즈하는 매 픽셀마다 리빌드되지는 않습니다.',
+      en:
+          'Each one slips in a single Builder, which is why you don\'t have '
+          'to hand it a BuildContext. That Builder depends on the class '
+          'alone, so it rebuilds when the class changes and not on every '
+          'pixel of a resize.',
+      ja:
+          'それぞれが Builder を一つ差し込みます。BuildContext を渡さずに済むのは'
+          'そのためです。この Builder はクラスにだけ依存するので、クラスが変わった'
+          'ときに再ビルドされ、リサイズの 1 ピクセルごとには再ビルドされません。',
+      zh:
+          '每个扩展都会插入一个 Builder，这正是你不用传 BuildContext 的原因。'
+          '这个 Builder 只依赖类别，所以只在类别变化时重建，而不是拖动时每一'
+          '像素都重建。',
+      es:
+          'Cada una inserta un único Builder, y por eso no tienes que pasarle '
+          'un BuildContext. Ese Builder depende solo de la clase, así que se '
+          'reconstruye cuando la clase cambia y no en cada píxel de un '
+          'redimensionado.',
+      fr:
+          'Chacune glisse un seul Builder, et c\'est pour ça que vous n\'avez '
+          'pas à lui passer de BuildContext. Ce Builder ne dépend que de la '
+          'classe : il se reconstruit quand la classe change, pas à chaque '
+          'pixel d\'un redimensionnement.',
     ),
   ),
   _visibilityDemo(context),
-  const DocSubheading(L('변환 — 양방향', 'Transforms — both directions')),
+  const DocSubheading(
+    L(
+      ko: '변환 — 양쪽 방향 모두',
+      en: 'Transforms, in both directions',
+      ja: '変換 — 両方向',
+      zh: '变换 — 两个方向',
+      es: 'Transformaciones en ambas direcciones',
+      fr: 'Transformations, dans les deux sens',
+    ),
+  ),
   _transformDemo(context),
   const Callout(
     L(
-      'hiddenUpTo는 의도적으로 없습니다. visibleFrom과 visibleUpTo가 이미 양방향을 '
-          '덮고, hiddenFrom은 visibleUpTo(한 단계 아래)의 설탕입니다. 같은 범위의 네 '
-          '번째 표기는 표면만 키우고 도달 범위를 늘리지 않습니다. 반면 onAtMost는 '
-          '추가했습니다 — "이 클래스와 그 아래에서만 변환"은 한 번 호출로 표현할 '
-          '방법이 아예 없었기 때문입니다.',
-      'There is deliberately no hiddenUpTo. visibleFrom and visibleUpTo '
-          'already cover both directions, and hiddenFrom is sugar for '
-          'visibleUpTo(theClassBelow). A fourth spelling of the same range '
-          'would grow the surface without adding reach. onAtMost was the '
-          'opposite case, and that is why it was added: "transform at this '
-          'class and narrower" had no one-call form at all.',
+      ko:
+          'hiddenUpTo는 일부러 없습니다. visibleFrom과 visibleUpTo가 이미 양쪽 '
+          '방향을 덮고, hiddenFrom은 visibleUpTo(한 단계 아래)를 짧게 쓴 것뿐입니다. '
+          '같은 범위를 네 번째 방식으로 또 적을 수 있게 하면 API만 커지고 할 수 '
+          '있는 일은 그대로입니다. onAtMost는 반대였습니다. "이 클래스와 그 '
+          '아래에서만 변환"을 한 번 호출로 쓸 방법이 아예 없어서 추가했습니다.',
+      en:
+          'There\'s deliberately no hiddenUpTo. visibleFrom and visibleUpTo '
+          'already cover both directions, and hiddenFrom is just shorthand '
+          'for visibleUpTo(the class below). A fourth way to write the same '
+          'range grows the API without letting you do anything new. '
+          'onAtMost was the opposite case: "transform at this class and '
+          'narrower" had no one-call form at all, so it got added.',
+      ja:
+          'hiddenUpTo はあえて用意していません。visibleFrom と visibleUpTo で'
+          '両方向をすでに覆えますし、hiddenFrom は visibleUpTo（一段下のクラス）'
+          'の省略形にすぎません。同じ範囲を四つ目の書き方で書けるようにしても、'
+          'API が太るだけでできることは増えません。onAtMost は逆でした。'
+          '「このクラス以下だけ変換」を一回の呼び出しで書く方法がまったく'
+          'なかったので追加しました。',
+      zh:
+          '故意没有 hiddenUpTo。visibleFrom 和 visibleUpTo 已经覆盖了两个方向，'
+          '而 hiddenFrom 不过是 visibleUpTo（下一级类别）的简写。给同一个范围再加'
+          '第四种写法，只会让 API 变大，能做的事一点没多。onAtMost 则相反："在这个'
+          '类别及更窄时变换"根本没有一次调用的写法，所以把它加了进来。',
+      es:
+          'No hay hiddenUpTo, y es a propósito. visibleFrom y visibleUpTo ya '
+          'cubren ambas direcciones, y hiddenFrom no es más que una forma '
+          'corta de visibleUpTo(la clase de abajo). Una cuarta manera de '
+          'escribir el mismo rango engorda la API sin dejarte hacer nada '
+          'nuevo. Con onAtMost pasaba lo contrario: "transforma en esta clase '
+          'y más estrechas" no tenía ninguna forma de una sola llamada, así '
+          'que se añadió.',
+      fr:
+          'Il n\'y a volontairement pas de hiddenUpTo. visibleFrom et '
+          'visibleUpTo couvrent déjà les deux sens, et hiddenFrom n\'est '
+          'qu\'un raccourci pour visibleUpTo(la classe du dessous). Une '
+          'quatrième façon d\'écrire la même plage alourdit l\'API sans rien '
+          'permettre de neuf. Pour onAtMost c\'était l\'inverse : '
+          '« transformer à cette classe et plus étroit » n\'avait aucune '
+          'forme en un appel, d\'où son ajout.',
     ),
-    title: L('왜 넷이 아니라 다섯인가', 'Why five and not four'),
+    title: L(
+      ko: '왜 넷이 아니라 다섯인가',
+      en: 'Why five and not four',
+      ja: 'なぜ四つではなく五つなのか',
+      zh: '为什么是五个而不是四个',
+      es: 'Por qué cinco y no cuatro',
+      fr: 'Pourquoi cinq et pas quatre',
+    ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
 
 Widget _visibilityDemo(BuildContext context) => LiveDemo(
   code: const L(
-    "'항상 보임'.bodyMedium(context)\n"
+    ko:
+        "'항상'.bodyMedium(context)\n"
         "'expanded부터'.bodyMedium(context)\n"
         '    .visibleFrom(WindowSize.expanded)\n'
         "'large부터 숨김'.bodyMedium(context)\n"
         '    .hiddenFrom(WindowSize.large)\n'
         "'medium까지'.bodyMedium(context)\n"
         '    .visibleUpTo(WindowSize.medium)',
-    "'always'.bodyMedium(context)\n"
+    en:
+        "'always'.bodyMedium(context)\n"
         "'from expanded'.bodyMedium(context)\n"
         '    .visibleFrom(WindowSize.expanded)\n'
         "'hidden from large'.bodyMedium(context)\n"
         '    .hiddenFrom(WindowSize.large)\n'
         "'up to medium'.bodyMedium(context)\n"
         '    .visibleUpTo(WindowSize.medium)',
+    ja:
+        "'常に'.bodyMedium(context)\n"
+        "'expanded から'.bodyMedium(context)\n"
+        '    .visibleFrom(WindowSize.expanded)\n'
+        "'large から非表示'.bodyMedium(context)\n"
+        '    .hiddenFrom(WindowSize.large)\n'
+        "'medium まで'.bodyMedium(context)\n"
+        '    .visibleUpTo(WindowSize.medium)',
+    zh:
+        "'始终显示'.bodyMedium(context)\n"
+        "'从 expanded 起'.bodyMedium(context)\n"
+        '    .visibleFrom(WindowSize.expanded)\n'
+        "'从 large 起隐藏'.bodyMedium(context)\n"
+        '    .hiddenFrom(WindowSize.large)\n'
+        "'到 medium 为止'.bodyMedium(context)\n"
+        '    .visibleUpTo(WindowSize.medium)',
+    es:
+        "'siempre'.bodyMedium(context)\n"
+        "'desde expanded'.bodyMedium(context)\n"
+        '    .visibleFrom(WindowSize.expanded)\n'
+        "'oculto desde large'.bodyMedium(context)\n"
+        '    .hiddenFrom(WindowSize.large)\n'
+        "'hasta medium'.bodyMedium(context)\n"
+        '    .visibleUpTo(WindowSize.medium)',
+    fr:
+        "'toujours'.bodyMedium(context)\n"
+        "'à partir d\\'expanded'.bodyMedium(context)\n"
+        '    .visibleFrom(WindowSize.expanded)\n'
+        "'masqué dès large'.bodyMedium(context)\n"
+        '    .hiddenFrom(WindowSize.large)\n'
+        "'jusqu\\'à medium'.bodyMedium(context)\n"
+        '    .visibleUpTo(WindowSize.medium)',
   ),
   caption: const L(
-    '창을 좁히고 넓히면 항목이 나타나고 사라집니다. 네 줄 중 몇 개가 보이는지 세어 보세요.',
-    'Narrow and widen the window and the lines appear and disappear. Count how '
+    ko:
+        '창을 좁히고 넓히면 줄이 나타났다 사라집니다. 네 줄 중 몇 개가 보이는지 '
+        '세어 보세요.',
+    en:
+        'Narrow and widen the window and the lines come and go. Count how '
         'many of the four you can see.',
+    ja:
+        'ウィンドウを狭めたり広げたりすると行が現れたり消えたりします。四行の'
+        'うち何行見えるか数えてみてください。',
+    zh: '把窗口拉窄再拉宽，这些行会出现和消失。数数四行里你能看到几行。',
+    es:
+        'Estrecha y ensancha la ventana y las líneas aparecen y desaparecen. '
+        'Cuenta cuántas de las cuatro ves.',
+    fr:
+        'Rétrécissez puis élargissez la fenêtre : les lignes apparaissent et '
+        'disparaissent. Comptez combien des quatre vous voyez.',
   ),
   child: Builder(
     builder: (c) => [
-      const L('항상 보임', 'always')(c).bodyMedium(c),
-      const L('expanded부터', 'from expanded')(c)
+      const L(
+        ko: '항상',
+        en: 'always',
+        ja: '常に',
+        zh: '始终显示',
+        es: 'siempre',
+        fr: 'toujours',
+      )(c).bodyMedium(c),
+      const L(
+            ko: 'expanded부터',
+            en: 'from expanded',
+            ja: 'expanded から',
+            zh: '从 expanded 起',
+            es: 'desde expanded',
+            fr: 'à partir d\'expanded',
+          )(c)
           .bodyMedium(c)
           .textColor(Colors.blue)
           .visibleFrom(WindowSize.expanded),
-      const L('large부터 숨김', 'hidden from large')(c)
-          .bodyMedium(c)
-          .textColor(Colors.purple)
-          .hiddenFrom(WindowSize.large),
-      const L('medium까지', 'up to medium')(c)
-          .bodyMedium(c)
-          .textColor(Colors.green)
-          .visibleUpTo(WindowSize.medium),
+      const L(
+        ko: 'large부터 숨김',
+        en: 'hidden from large',
+        ja: 'large から非表示',
+        zh: '从 large 起隐藏',
+        es: 'oculto desde large',
+        fr: 'masqué dès large',
+      )(c).bodyMedium(c).textColor(Colors.purple).hiddenFrom(WindowSize.large),
+      const L(
+        ko: 'medium까지',
+        en: 'up to medium',
+        ja: 'medium まで',
+        zh: '到 medium 为止',
+        es: 'hasta medium',
+        fr: 'jusqu\'à medium',
+      )(c).bodyMedium(c).textColor(Colors.green).visibleUpTo(WindowSize.medium),
     ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6),
   ),
 );
 
 Widget _transformDemo(BuildContext context) => LiveDemo(
   code: const L(
-    'widget\n'
+    ko:
+        'widget\n'
         '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
         '\n'
         'widget\n'
         '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
-        '  // compact보다 좁은 것은 없으므로 = 1.x onMobile',
-    'widget\n'
+        '  // compact보다 좁은 클래스는 없으니 1.x의 onMobile과 같습니다',
+    en:
+        'widget\n'
         '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
         '\n'
         'widget\n'
         '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
         '  // nothing is narrower than compact, so this is 1.x onMobile',
+    ja:
+        'widget\n'
+        '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+        '\n'
+        'widget\n'
+        '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
+        '  // compact より狭いクラスはないので 1.x の onMobile と同じです',
+    zh:
+        'widget\n'
+        '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+        '\n'
+        'widget\n'
+        '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
+        '  // 没有比 compact 更窄的类别，所以这等同于 1.x 的 onMobile',
+    es:
+        'widget\n'
+        '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+        '\n'
+        'widget\n'
+        '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
+        '  // nada es más estrecho que compact, así que esto es onMobile de 1.x',
+    fr:
+        'widget\n'
+        '  .onAtLeast(WindowSize.medium, (w) => w.paddingAll(16))\n'
+        '\n'
+        'widget\n'
+        '  .onAtMost(WindowSize.compact, (w) => w.paddingAll(16))\n'
+        '  // rien n\'est plus étroit que compact : c\'est le onMobile de 1.x',
   ),
   caption: const L(
-    '위는 넓어질 때 여백이 붙고, 아래는 좁아질 때 붙습니다.',
-    'The first gains padding as the window grows; the second as it shrinks.',
+    ko: '위쪽은 넓어질 때 여백이 붙고, 아래쪽은 좁아질 때 붙습니다.',
+    en:
+        'The first gains padding as the window grows; the second as it '
+        'shrinks.',
+    ja: '上はウィンドウが広がると余白が付き、下は狭まると付きます。',
+    zh: '上面那个在窗口变宽时加内边距，下面那个在变窄时加。',
+    es:
+        'El primero gana relleno al crecer la ventana; el segundo, al '
+        'encogerse.',
+    fr:
+        'Le premier gagne du rembourrage quand la fenêtre s\'élargit ; le '
+        'second quand elle rétrécit.',
   ),
   child: Builder(
     builder: (c) => [
       const L(
-            'onAtLeast(medium): 넓어지면 여백',
-            'onAtLeast(medium): padded when wider',
+            ko: 'onAtLeast(medium): 넓어지면 여백',
+            en: 'onAtLeast(medium): padded when wider',
+            ja: 'onAtLeast(medium): 広いと余白',
+            zh: 'onAtLeast(medium)：变宽时加边距',
+            es: 'onAtLeast(medium): con relleno si es más ancho',
+            fr: 'onAtLeast(medium) : rembourré si plus large',
           )(c)
           .bodySmall(c)
           .box(
@@ -758,8 +1581,12 @@ Widget _transformDemo(BuildContext context) => LiveDemo(
           )
           .onAtLeast(WindowSize.medium, (w) => w.paddingAll(14)),
       const L(
-            'onAtMost(compact): 좁아지면 여백',
-            'onAtMost(compact): padded when narrower',
+            ko: 'onAtMost(compact): 좁아지면 여백',
+            en: 'onAtMost(compact): padded when narrower',
+            ja: 'onAtMost(compact): 狭いと余白',
+            zh: 'onAtMost(compact)：变窄时加边距',
+            es: 'onAtMost(compact): con relleno si es más estrecho',
+            fr: 'onAtMost(compact) : rembourré si plus étroit',
           )(c)
           .bodySmall(c)
           .box(
@@ -778,29 +1605,63 @@ Widget _constraint(BuildContext context) => [
   const DocHeading(
     L.same('ConstraintScope'),
     subtitle: L(
-      '컴포넌트가 창이 아니라 자기에게 주어진 공간에 반응합니다.',
-      'A component responds to the space it was handed, not to the window.',
+      ko: '컴포넌트가 창이 아니라 자기에게 주어진 공간에 반응합니다.',
+      en: 'A component reacts to the space it was handed, not to the window.',
+      ja: 'コンポーネントがウィンドウではなく、自分に与えられた空間に反応します。',
+      zh: '组件响应的是分给它的空间，而不是整个窗口。',
+      es:
+          'Un componente reacciona al espacio que le han dado, no a la '
+          'ventana.',
+      fr:
+          'Un composant réagit à l\'espace qu\'on lui donne, pas à la '
+          'fenêtre.',
     ),
   ),
   const DocText(
     L(
-      '공식 가이드는 반응형 결정을 둘로 나눕니다. 앱 창이 페이지 골격을 정하고, '
-          '컴포넌트에 주어진 공간이 그 컴포넌트의 배치를 정합니다. 1.x에는 앞의 절반만 '
-          '있었고, 그래서 300dp 사이드바 안의 카드가 자기가 1800dp 화면에 있다고 '
-          '믿었습니다.',
-      'Official guidance splits responsive decisions in two: the app '
+      ko:
+          '공식 가이드는 반응형 결정을 둘로 나눕니다. 앱 창이 페이지의 골격을 '
+          '정하고, 컴포넌트에 주어진 공간이 그 컴포넌트의 배치를 정합니다. '
+          '1.x에는 앞쪽 절반만 있었습니다. 그래서 300dp짜리 사이드바 안에 든 '
+          '카드가 자기는 1800dp 화면에 있다고 믿었습니다.',
+      en:
+          'Official guidance splits responsive decisions in two: the app '
           'window decides the page skeleton, and the space a component is '
-          'given decides how that component lays itself out. 1.x had only '
-          'the first half, so a card in a 300dp sidebar believed it was on '
-          'an 1800dp screen.',
+          'given decides how that component arranges itself. 1.x had only '
+          'the first half. A card sitting in a 300dp sidebar believed it was '
+          'on an 1800dp screen.',
+      ja:
+          '公式ガイドはレスポンシブの判断を二つに分けます。アプリのウィンドウが'
+          'ページの骨格を決め、コンポーネントに与えられた空間がそのコンポーネント'
+          'の並べ方を決める、という分け方です。1.x には前半しかありませんでした。'
+          '300dp のサイドバーに入ったカードが、自分は 1800dp の画面にいると'
+          '思い込んでいたわけです。',
+      zh:
+          '官方指南把响应式决策分成两层：应用窗口决定页面骨架，分给组件的空间'
+          '决定这个组件自己怎么排。1.x 只有前一半。于是放在 300dp 侧栏里的卡片，'
+          '以为自己在一块 1800dp 的屏幕上。',
+      es:
+          'La guía oficial separa las decisiones adaptables en dos: la '
+          'ventana de la app define el esqueleto de la página, y el espacio '
+          'que recibe un componente define cómo se organiza ese componente. '
+          '1.x solo tenía la primera mitad. Una tarjeta dentro de una barra '
+          'lateral de 300dp creía estar en una pantalla de 1800dp.',
+      fr:
+          'Le guide officiel sépare les décisions adaptatives en deux : la '
+          'fenêtre de l\'application définit le squelette de la page, et '
+          'l\'espace donné à un composant définit comment ce composant '
+          's\'organise. 1.x n\'avait que la première moitié. Une carte posée '
+          'dans une barre latérale de 300dp se croyait sur un écran de '
+          '1800dp.',
     ),
   ),
   const CodeBlock(
     L(
-      'SizedBox(\n'
+      ko:
+          'SizedBox(\n'
           '  width: 280,\n'
           '  child: ConstraintScope(\n'
-          '    // 창이 얼마나 넓든 여기서 windowSize는 compact입니다.\n'
+          '    // 창이 아무리 넓어도 여기서 windowSize는 compact입니다.\n'
           '    builder: (context) => Responsive.widget(\n'
           '      context,\n'
           '      compact: () => const Stacked(),\n'
@@ -808,7 +1669,8 @@ Widget _constraint(BuildContext context) => [
           '    ),\n'
           '  ),\n'
           ')',
-      'SizedBox(\n'
+      en:
+          'SizedBox(\n'
           '  width: 280,\n'
           '  child: ConstraintScope(\n'
           '    // windowSize is compact in here, however wide the window is.\n'
@@ -819,83 +1681,291 @@ Widget _constraint(BuildContext context) => [
           '    ),\n'
           '  ),\n'
           ')',
+      ja:
+          'SizedBox(\n'
+          '  width: 280,\n'
+          '  child: ConstraintScope(\n'
+          '    // ウィンドウがどれだけ広くても、ここでの windowSize は compact です。\n'
+          '    builder: (context) => Responsive.widget(\n'
+          '      context,\n'
+          '      compact: () => const Stacked(),\n'
+          '      medium: () => const SideBySide(),\n'
+          '    ),\n'
+          '  ),\n'
+          ')',
+      zh:
+          'SizedBox(\n'
+          '  width: 280,\n'
+          '  child: ConstraintScope(\n'
+          '    // 无论窗口多宽，这里的 windowSize 都是 compact。\n'
+          '    builder: (context) => Responsive.widget(\n'
+          '      context,\n'
+          '      compact: () => const Stacked(),\n'
+          '      medium: () => const SideBySide(),\n'
+          '    ),\n'
+          '  ),\n'
+          ')',
+      es:
+          'SizedBox(\n'
+          '  width: 280,\n'
+          '  child: ConstraintScope(\n'
+          '    // aquí windowSize es compact, por ancha que sea la ventana.\n'
+          '    builder: (context) => Responsive.widget(\n'
+          '      context,\n'
+          '      compact: () => const Stacked(),\n'
+          '      medium: () => const SideBySide(),\n'
+          '    ),\n'
+          '  ),\n'
+          ')',
+      fr:
+          'SizedBox(\n'
+          '  width: 280,\n'
+          '  child: ConstraintScope(\n'
+          '    // ici windowSize vaut compact, quelle que soit la fenêtre.\n'
+          '    builder: (context) => Responsive.widget(\n'
+          '      context,\n'
+          '      compact: () => const Stacked(),\n'
+          '      medium: () => const SideBySide(),\n'
+          '    ),\n'
+          '  ),\n'
+          ')',
     ),
   ),
   _slotDemo(context),
-  const DocSubheading(L('무엇이 리빌드되는가', 'What rebuilds')),
+  const DocSubheading(
+    L(
+      ko: '무엇이 리빌드되는가',
+      en: 'What rebuilds',
+      ja: '何が再ビルドされるか',
+      zh: '什么会重建',
+      es: 'Qué se reconstruye',
+      fr: 'Ce qui se reconstruit',
+    ),
+  ),
   const DocText(
     L(
-      '슬롯 안에서 리빌드되는 것은 "슬롯이 얼마나 자주 레이아웃되는지"가 아니라 '
-          '"서브트리가 무엇을 읽는지"가 결정합니다. ResponsiveScope와 똑같은 '
-          '계약입니다.',
-      'What rebuilds inside the slot is decided by what the subtree reads, '
-          'not by how often the slot is laid out. It is the same contract '
+      ko:
+          '슬롯 안에서 무엇이 리빌드될지는 슬롯이 얼마나 자주 레이아웃되는지가 '
+          '아니라 서브트리가 무엇을 읽는지로 정해집니다. ResponsiveScope가 '
+          '내거는 계약과 똑같습니다.',
+      en:
+          'What rebuilds inside the slot comes down to what the subtree '
+          'reads, not to how often the slot is laid out. Same contract '
           'ResponsiveScope offers.',
+      ja:
+          'スロットの中で何が再ビルドされるかは、スロットが何回レイアウトされるか'
+          'ではなく、サブツリーが何を読むかで決まります。ResponsiveScope が結ぶ'
+          '契約とまったく同じです。',
+      zh:
+          '插槽里什么会重建，取决于子树读了什么，而不是插槽被布局了多少次。'
+          '这和 ResponsiveScope 给出的契约是同一个。',
+      es:
+          'Lo que se reconstruye dentro del hueco depende de lo que lee el '
+          'subárbol, no de cuántas veces se calcula su layout. Es el mismo '
+          'contrato que ofrece ResponsiveScope.',
+      fr:
+          'Ce qui se reconstruit dans l\'emplacement dépend de ce que lit le '
+          'sous-arbre, pas du nombre de fois où l\'emplacement est mis en '
+          'page. C\'est le contrat qu\'offre déjà ResponsiveScope.',
     ),
   ),
   const DocTable(
     headers: [
-      L('슬롯 builder가 읽는 것', 'What the builder reads'),
-      L('슬롯 폭 변경 20회', '20 slot resizes'),
-      L('설명', 'Why'),
+      L(
+        ko: 'builder가 읽는 것',
+        en: 'What the builder reads',
+        ja: 'builder が読むもの',
+        zh: 'builder 读了什么',
+        es: 'Qué lee el builder',
+        fr: 'Ce que lit le builder',
+      ),
+      L(
+        ko: '슬롯 폭 20회 변경',
+        en: '20 slot resizes',
+        ja: 'スロット幅を 20 回変更',
+        zh: '插槽宽度改 20 次',
+        es: '20 cambios de ancho',
+        fr: '20 redimensionnements',
+      ),
+      L(ko: '이유', en: 'Why', ja: '理由', zh: '原因', es: 'Por qué', fr: 'Pourquoi'),
     ],
     rows: [
       [
-        L('아무것도', 'nothing'),
+        L(
+          ko: '아무것도',
+          en: 'nothing',
+          ja: '何も読まない',
+          zh: '什么都不读',
+          es: 'nada',
+          fr: 'rien',
+        ),
         L.same('0'),
-        L('의존하는 게 없으므로 한 번만 호출됩니다', 'It depends on nothing, so it runs once'),
+        L(
+          ko: '의존하는 게 없어서 한 번만 돕니다',
+          en: 'Depends on nothing, so it runs once',
+          ja: '依存先がないので一度だけ動きます',
+          zh: '没有依赖，只跑一次',
+          es: 'No depende de nada, así que corre una vez',
+          fr: 'Ne dépend de rien, donc s\'exécute une fois',
+        ),
       ],
       [
         L.same('`context.windowSize`'),
-        L('0 (교차 시 1)', '0 (1 per crossing)'),
-        L('클래스가 바뀔 때만', 'Only when the class changes'),
+        L(
+          ko: '0 (경계를 넘을 때만 1)',
+          en: '0 (1 per crossing)',
+          ja: '0（境界を越えるたびに 1）',
+          zh: '0（每越过一次阈值为 1）',
+          es: '0 (1 por cada cruce)',
+          fr: '0 (1 à chaque franchissement)',
+        ),
+        L(
+          ko: '클래스가 바뀔 때만',
+          en: 'Only when the class changes',
+          ja: 'クラスが変わったときだけ',
+          zh: '只有类别变化时',
+          es: 'Solo cuando cambia la clase',
+          fr: 'Seulement quand la classe change',
+        ),
       ],
       [
         L.same('`context.windowWidth`'),
         L.same('20'),
-        L('요청한 대로 매 변경마다', 'Every change, as asked'),
+        L(
+          ko: '요청한 대로 매번',
+          en: 'Every change, as asked',
+          ja: '要求どおり毎回',
+          zh: '每次都重建，如你所求',
+          es: 'Cada cambio, como pediste',
+          fr: 'À chaque changement, comme demandé',
+        ),
       ],
     ],
   ),
   const Callout(
     L(
-      '이 계약은 처음에 성립하지 않았습니다. ConstraintScope가 자식 위젯을 '
-          'LayoutBuilder 콜백 안에서 만들었기 때문에, 제약이 바뀔 때마다 '
-          'Element.updateChild에 새 인스턴스를 넘겨 서브트리를 강제 리빌드했습니다 — '
-          '의존성 시스템을 통째로 우회한 것입니다. 측정: 클래스 안에서 슬롯을 20회 '
-          '리사이즈할 때 20회 리빌드, 그리고 builder가 클래스를 읽든 너비를 읽든 '
-          '아무것도 읽지 않든 전부 동일. 2.0의 핵심 주장이 2.0이 추가한 기능에는 '
-          '적용되지 않고 있었습니다. 자식 생성을 콜백 밖으로 올려 고쳤고, 회귀 테스트 '
-          '4개로 고정했습니다.',
-      'This contract did not hold at first. ConstraintScope built its child '
-          'inside the LayoutBuilder callback, so every constraint change '
-          'handed Element.updateChild a new instance and force-rebuilt the '
-          'subtree — bypassing the dependency system entirely. Measured: 20 '
-          'rebuilds across 20 within-class slot resizes, and identical '
-          'whether the builder read the class, the width, or nothing at '
-          'all. The central claim of 2.0 did not apply to the feature 2.0 '
-          'added. Fixed by constructing the child one level up, and pinned '
-          'by four regression tests.',
+      ko:
+          '이 계약은 처음에 지켜지지 않았습니다. ConstraintScope가 자식 위젯을 '
+          'LayoutBuilder 콜백 안에서 만들고 있었고, 그래서 제약이 바뀔 때마다 '
+          'Element.updateChild에 새 인스턴스가 넘어가 서브트리가 통째로 '
+          '리빌드됐습니다. 의존성 시스템을 그냥 지나친 셈입니다. 측정해 보니 '
+          '클래스 안에서 슬롯을 20번 리사이즈할 때 20번 리빌드됐고, builder가 '
+          '클래스를 읽든 너비를 읽든 아무것도 읽지 않든 결과가 같았습니다. '
+          '2.0이 내세우는 핵심 주장이 정작 2.0이 새로 넣은 기능에는 적용되지 '
+          '않고 있었습니다. 자식 생성을 콜백 바깥으로 올려 고쳤고, 회귀 테스트 '
+          '네 개로 묶어뒀습니다.',
+      en:
+          'This contract didn\'t hold at first. ConstraintScope was building '
+          'its child inside the LayoutBuilder callback, so every constraint '
+          'change handed Element.updateChild a brand-new instance and '
+          'force-rebuilt the subtree, walking straight past the dependency '
+          'system. Measured: 20 rebuilds across 20 within-class slot '
+          'resizes, and the same number whether the builder read the class, '
+          'the width, or nothing at all. The central claim of 2.0 didn\'t '
+          'apply to the feature 2.0 added. The fix was to construct the '
+          'child one level up, and four regression tests hold it there.',
+      ja:
+          'この契約は、最初は守られていませんでした。ConstraintScope が子ウィ'
+          'ジェットを LayoutBuilder のコールバック内で作っていたため、制約が'
+          '変わるたびに Element.updateChild へ新しいインスタンスが渡り、'
+          'サブツリーが丸ごと再ビルドされていたのです。依存関係の仕組みを'
+          'そのまま素通りしていました。実測では、クラス内でスロットを 20 回'
+          'リサイズすると 20 回再ビルドされ、builder がクラスを読もうと幅を'
+          '読もうと何も読むまいと結果は同じでした。2.0 の中心的な主張が、'
+          '2.0 が追加した機能には当てはまっていなかったわけです。子の生成を'
+          'コールバックの外へ出して直し、四つの回帰テストで固定しています。',
+      zh:
+          '这个契约一开始并不成立。ConstraintScope 把子 widget 建在 '
+          'LayoutBuilder 的回调里，于是每次约束变化都会给 Element.updateChild '
+          '一个全新实例，强制重建整棵子树，等于绕过了依赖机制。实测：在同一类别'
+          '内调整插槽宽度 20 次，就重建 20 次，而且 builder 读类别、读宽度还是'
+          '什么都不读，结果都一样。2.0 最核心的主张，恰恰没用在 2.0 新加的功能'
+          '上。修法是把子 widget 的构建上提一层，并用四个回归测试钉住。',
+      es:
+          'Este contrato no se cumplía al principio. ConstraintScope '
+          'construía su hijo dentro del callback de LayoutBuilder, así que '
+          'cada cambio de restricciones le pasaba a Element.updateChild una '
+          'instancia nueva y forzaba la reconstrucción del subárbol, '
+          'saltándose el sistema de dependencias. Medido: 20 '
+          'reconstrucciones en 20 cambios de ancho dentro de una misma '
+          'clase, y el mismo número tanto si el builder leía la clase como '
+          'el ancho o nada. La afirmación central de 2.0 no se aplicaba a la '
+          'función que 2.0 añadía. Se arregló construyendo el hijo un nivel '
+          'más arriba, y cuatro pruebas de regresión lo mantienen ahí.',
+      fr:
+          'Ce contrat n\'était pas tenu au départ. ConstraintScope '
+          'construisait son enfant dans le callback de LayoutBuilder : '
+          'chaque changement de contraintes passait donc une instance toute '
+          'neuve à Element.updateChild et forçait la reconstruction du '
+          'sous-arbre, en contournant le système de dépendances. Mesuré : 20 '
+          'reconstructions pour 20 redimensionnements au sein d\'une même '
+          'classe, et le même chiffre que le builder lise la classe, la '
+          'largeur ou rien du tout. L\'argument central de 2.0 ne '
+          's\'appliquait pas à la fonctionnalité que 2.0 ajoutait. Corrigé '
+          'en construisant l\'enfant un niveau plus haut, et verrouillé par '
+          'quatre tests de régression.',
     ),
     tone: CalloutTone.measured,
-    title: L('감사에서 찾은 결함', 'A defect the audit found'),
+    title: L(
+      ko: '감사에서 나온 결함',
+      en: 'A defect the audit turned up',
+      ja: '監査で見つかった欠陥',
+      zh: '审查发现的一个缺陷',
+      es: 'Un defecto que destapó la auditoría',
+      fr: 'Un défaut révélé par l\'audit',
+    ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
 
 Widget _slotDemo(BuildContext context) => LiveDemo(
   code: const L(
-    '// 같은 위젯, 다른 슬롯\n'
+    ko:
+        '// 같은 위젯, 다른 슬롯\n'
         'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
         'SizedBox(width: 620, child: ConstraintScope(builder: card))',
-    '// Same widget, different slots\n'
+    en:
+        '// Same widget, different slots\n'
+        'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
+        'SizedBox(width: 620, child: ConstraintScope(builder: card))',
+    ja:
+        '// 同じウィジェット、違うスロット\n'
+        'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
+        'SizedBox(width: 620, child: ConstraintScope(builder: card))',
+    zh:
+        '// 同一个 widget，不同的插槽\n'
+        'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
+        'SizedBox(width: 620, child: ConstraintScope(builder: card))',
+    es:
+        '// El mismo widget, huecos distintos\n'
+        'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
+        'SizedBox(width: 620, child: ConstraintScope(builder: card))',
+    fr:
+        '// Le même widget, deux emplacements\n'
         'SizedBox(width: 280, child: ConstraintScope(builder: card))\n'
         'SizedBox(width: 620, child: ConstraintScope(builder: card))',
   ),
   caption: const L(
-    '창이 extraLarge여도 왼쪽은 compact, 오른쪽은 medium입니다. 폭을 고정했으므로 창 '
-        '크기와 무관하게 항상 다릅니다.',
-    'Even on an extraLarge window the left slot is compact and the right one '
-        'medium. Both widths are fixed, so they disagree at any window size.',
+    ko:
+        '창이 extraLarge여도 왼쪽은 compact, 오른쪽은 medium입니다. 폭을 '
+        '고정했으니 창 크기와 상관없이 늘 다릅니다.',
+    en:
+        'Even on an extraLarge window the left slot is compact and the right '
+        'one medium. Both widths are fixed, so they disagree at any window '
+        'size.',
+    ja:
+        'ウィンドウが extraLarge でも、左は compact、右は medium です。幅を'
+        '固定しているので、ウィンドウの大きさに関係なく常に食い違います。',
+    zh:
+        '哪怕窗口是 extraLarge，左边仍是 compact，右边是 medium。两者宽度都写死'
+        '了，所以在任何窗口尺寸下都不一致。',
+    es:
+        'Incluso en una ventana extraLarge, el hueco izquierdo es compact y '
+        'el derecho medium. Ambos anchos son fijos, así que discrepan con '
+        'cualquier tamaño de ventana.',
+    fr:
+        'Même sur une fenêtre extraLarge, l\'emplacement de gauche est '
+        'compact et celui de droite medium. Les deux largeurs sont fixes : '
+        'ils divergent quelle que soit la taille de la fenêtre.',
   ),
   child: SingleChildScrollView(
     scrollDirection: Axis.horizontal,
@@ -922,15 +1992,34 @@ Widget _slotCard(BuildContext context) =>
           Responsive.widget(
             context,
             compact: () => [
-              const L('stacked', 'stacked')(context).bodySmall(context),
-              const L('좁은 슬롯이라', 'because the slot is narrow')(context)
-                  .bodySmall(context),
+              const L(
+                ko: 'stacked',
+                en: 'stacked',
+                ja: 'stacked',
+                zh: 'stacked',
+                es: 'stacked',
+                fr: 'stacked',
+              )(context).bodySmall(context),
+              const L(
+                ko: '슬롯이 좁아서',
+                en: 'because the slot is narrow',
+                ja: 'スロットが狭いので',
+                zh: '因为插槽窄',
+                es: 'porque el hueco es estrecho',
+                fr: 'parce que l\'emplacement est étroit',
+              )(context).bodySmall(context),
             ].column(crossAxisAlignment: CrossAxisAlignment.start),
             medium: () => [
-              const L('side by side', 'side by side')(context)
-                  .bodySmall(context),
+              const L.same('side by side')(context).bodySmall(context),
               const Spacing(w: 8),
-              const L('넓은 슬롯', 'wider slot')(context).bodySmall(context),
+              const L(
+                ko: '넓은 슬롯',
+                en: 'wider slot',
+                ja: '広いスロット',
+                zh: '更宽的插槽',
+                es: 'hueco más ancho',
+                fr: 'emplacement plus large',
+              )(context).bodySmall(context),
             ].row(),
           ),
         ]
@@ -945,40 +2034,105 @@ Widget _slotCard(BuildContext context) =>
 
 Widget _perf(BuildContext context) => [
   const DocHeading(
-    L('성능', 'Performance'),
+    L(
+      ko: '성능',
+      en: 'Performance',
+      ja: 'パフォーマンス',
+      zh: '性能',
+      es: 'Rendimiento',
+      fr: 'Performances',
+    ),
     subtitle: L(
-      '주장이 아니라 측정값입니다. 전부 저장소의 테스트로 고정돼 있습니다.',
-      'Measurements, not claims. Every figure here is pinned by a test in '
-          'the repository.',
+      ko: '주장이 아니라 측정값입니다. 전부 저장소의 테스트가 붙잡고 있습니다.',
+      en:
+          'Measurements, not claims. Every figure here is held in place by a '
+          'test in the repository.',
+      ja:
+          '主張ではなく実測値です。どの数値もリポジトリのテストで固定して'
+          'います。',
+      zh: '这些是实测值，不是口号。每个数字都有仓库里的测试钉着。',
+      es:
+          'Mediciones, no afirmaciones. Cada cifra la sujeta una prueba del '
+          'repositorio.',
+      fr:
+          'Des mesures, pas des affirmations. Chaque chiffre est tenu par un '
+          'test du dépôt.',
     ),
   ),
   const DocSubheading(
     L(
-      '리빌드 횟수 — 실제 1.1.0 코드와 같은 하네스로 측정',
-      'Rebuild counts — measured against real 1.1.0 with the same harness',
+      ko: '리빌드 횟수 — 실제 1.1.0 코드를 같은 하네스로 측정',
+      en: 'Rebuild counts, measured against real 1.1.0 on the same harness',
+      ja: '再ビルド回数 — 実際の 1.1.0 を同じハーネスで計測',
+      zh: '重建次数 — 用同一套测试环境对比真实的 1.1.0',
+      es:
+          'Reconstrucciones, medidas contra el 1.1.0 real con el mismo banco '
+          'de pruebas',
+      fr:
+          'Nombre de reconstructions, mesuré face au vrai 1.1.0 sur le même '
+          'banc d\'essai',
     ),
   ),
   const DocTable(
     headers: [
-      L('20프레임 측정', 'Over 20 frames'),
+      L(
+        ko: '20프레임 동안',
+        en: 'Over 20 frames',
+        ja: '20 フレーム中',
+        zh: '20 帧内',
+        es: 'En 20 fotogramas',
+        fr: 'Sur 20 frames',
+      ),
       L.same('1.1.0'),
       L.same('2.0.0'),
     ],
     rows: [
       [
-        L('같은 클래스 내 리사이즈', 'Resize inside one class'),
+        L(
+          ko: '같은 클래스 안에서 리사이즈',
+          en: 'Resize inside one class',
+          ja: '同じクラス内でリサイズ',
+          zh: '同一类别内调整大小',
+          es: 'Redimensionar dentro de una clase',
+          fr: 'Redimensionner dans une même classe',
+        ),
         L.same('20'),
         L.same('0'),
       ],
       [L.same('`Responsive.value`'), L.same('20'), L.same('0')],
-      [L('임계값 통과', 'Crossing a threshold'), L.same('—'), L.same('1')],
       [
-        L('소프트 키보드 / 높이 변경', 'Soft keyboard / height change'),
+        L(
+          ko: '임계값 넘기',
+          en: 'Crossing a threshold',
+          ja: 'しきい値をまたぐ',
+          zh: '越过阈值',
+          es: 'Cruzar un umbral',
+          fr: 'Franchir un seuil',
+        ),
+        L.same('—'),
+        L.same('1'),
+      ],
+      [
+        L(
+          ko: '소프트 키보드 / 높이 변경',
+          en: 'Soft keyboard or height change',
+          ja: 'ソフトキーボード・高さの変化',
+          zh: '软键盘或高度变化',
+          es: 'Teclado virtual o cambio de alto',
+          fr: 'Clavier virtuel ou changement de hauteur',
+        ),
         L.same('0'),
         L.same('0'),
       ],
       [
-        L('스코프 없이 클래스 읽기', 'Reading the class with no scope'),
+        L(
+          ko: '스코프 없이 클래스 읽기',
+          en: 'Reading the class with no scope',
+          ja: 'スコープなしでクラスを読む',
+          zh: '没有 scope 时读取类别',
+          es: 'Leer la clase sin scope',
+          fr: 'Lire la classe sans scope',
+        ),
         L.same('—'),
         L.same('20'),
       ],
@@ -986,42 +2140,119 @@ Widget _perf(BuildContext context) => [
   ),
   const DocText(
     L(
-      '키보드와 높이는 1.1.0에서 이미 0이었습니다 — 고친 게 아니라 고정한 것입니다. '
-          '마지막 행이 중요합니다: 0을 사주는 것은 enum이 아니라 ResponsiveScope입니다.',
-      'The keyboard and height rows were already 0 in 1.1.0 — they are '
-          'pinned, not fixed. The last row is the important one: what buys '
-          'the zero is the ResponsiveScope, not the enum.',
+      ko:
+          '키보드와 높이 줄은 1.1.0에서도 이미 0이었습니다. 고친 게 아니라 '
+          '테스트로 붙잡아 둔 것입니다. 중요한 건 마지막 줄입니다. 0을 만들어 '
+          '주는 건 enum이 아니라 ResponsiveScope입니다.',
+      en:
+          'The keyboard and height rows were already 0 in 1.1.0. They\'re '
+          'pinned, not fixed. The last row is the one that matters: what '
+          'buys you the zero is the ResponsiveScope, not the enum.',
+      ja:
+          'キーボードと高さの行は 1.1.0 の時点ですでに 0 でした。直したので'
+          'はなく、テストで固定しただけです。大事なのは最後の行です。0 を'
+          '買っているのは enum ではなく ResponsiveScope です。',
+      zh:
+          '键盘和高度这两行在 1.1.0 里本来就是 0，不是修好的，只是用测试钉住了。'
+          '真正要看的是最后一行：带来这个 0 的是 ResponsiveScope，不是枚举。',
+      es:
+          'Las filas del teclado y del alto ya daban 0 en 1.1.0: están '
+          'sujetas por pruebas, no arregladas. La fila importante es la '
+          'última: lo que te compra el cero es el ResponsiveScope, no el '
+          'enum.',
+      fr:
+          'Les lignes clavier et hauteur étaient déjà à 0 en 1.1.0 : elles '
+          'sont verrouillées, pas corrigées. La ligne qui compte est la '
+          'dernière : ce qui vous offre le zéro, c\'est le ResponsiveScope, '
+          'pas l\'enum.',
     ),
   ),
   _rebuildRaceDemo(context),
   const DocSubheading(
     L(
-      '프레임 시간 — 실제 앱, A/B 교대 5쌍 중앙값',
-      'Frame cost — a real app, median of five alternating A/B pairs',
+      ko: '프레임 시간 — 실제 앱, A/B 교대 다섯 쌍의 중앙값',
+      en: 'Frame cost in a real app, median of five alternating A/B pairs',
+      ja: 'フレーム時間 — 実アプリ、A/B 交互 5 組の中央値',
+      zh: '帧耗时 — 真实应用，A/B 交替五组的中位数',
+      es:
+          'Coste por fotograma en una app real, mediana de cinco pares A/B '
+          'alternos',
+      fr:
+          'Coût par frame dans une vraie application, médiane de cinq paires '
+          'A/B alternées',
     ),
   ),
   const DocTable(
     headers: [
-      L('프레임당', 'Per frame'),
+      L(
+        ko: '프레임당',
+        en: 'Per frame',
+        ja: '1 フレームあたり',
+        zh: '每帧',
+        es: 'Por fotograma',
+        fr: 'Par frame',
+      ),
       L.same('2.0'),
-      L('모든 소비자 리빌드', 'Every consumer rebuilding'),
-      L('비율', 'Ratio'),
+      L(
+        ko: '모든 소비자가 리빌드될 때',
+        en: 'Every consumer rebuilding',
+        ja: '全消費側が再ビルドする場合',
+        zh: '所有消费方都重建时',
+        es: 'Con todos los consumidores reconstruyendo',
+        fr: 'Avec tous les consommateurs reconstruits',
+      ),
+      L(
+        ko: '비율',
+        en: 'Ratio',
+        ja: '比',
+        zh: '比值',
+        es: 'Relación',
+        fr: 'Rapport',
+      ),
     ],
     rows: [
       [
-        L('클래스 내', 'Inside one class'),
+        L(
+          ko: '클래스 안에서',
+          en: 'Inside one class',
+          ja: 'クラス内',
+          zh: '同一类别内',
+          es: 'Dentro de una clase',
+          fr: 'Dans une même classe',
+        ),
         L.same('3,447 µs'),
         L.same('4,835 µs'),
         L.same('1.47× (1.20–1.79)'),
       ],
       [
-        L('임계값 통과', 'Crossing'),
+        L(
+          ko: '임계값 넘기',
+          en: 'Crossing',
+          ja: 'しきい値をまたぐ',
+          zh: '越过阈值',
+          es: 'Al cruzar',
+          fr: 'Au franchissement',
+        ),
         L.same('5,074 µs'),
         L.same('4,620 µs'),
-        L('차이 측정 불가', 'no measurable difference'),
+        L(
+          ko: '차이를 잴 수 없음',
+          en: 'no measurable difference',
+          ja: '有意差なし',
+          zh: '测不出差异',
+          es: 'sin diferencia medible',
+          fr: 'aucune différence mesurable',
+        ),
       ],
       [
-        L('전체 드래그 500→1700dp', 'A full drag, 500→1700dp'),
+        L(
+          ko: '500→1700dp 전체 드래그',
+          en: 'A full drag, 500→1700dp',
+          ja: '500→1700dp を通しでドラッグ',
+          zh: '从 500 拖到 1700dp',
+          es: 'Un arrastre completo, 500→1700dp',
+          fr: 'Un glissement complet, 500→1700dp',
+        ),
         L.same('2,548 µs'),
         L.same('3,204 µs'),
         L.same('1.27× (1.15–1.46)'),
@@ -1030,22 +2261,84 @@ Widget _perf(BuildContext context) => [
   ),
   const Callout(
     L(
-      '실제 앱에서 체감 이득은 합성 벤치마크의 3.6배가 아니라 약 1.3배입니다. 창 '
-          '리사이즈는 아무 위젯도 리빌드되지 않아도 보이는 트리의 레이아웃 패스를 '
-          '강제하고, 실제 앱에서는 레이아웃이 프레임 비용의 대부분입니다. 리빌드 '
-          '횟수는 정확히 0이지만, 그게 차지하는 프레임 시간 몫은 소수입니다.',
-      'In a real app the win is about 1.3×, not the 3.6× the isolated '
-          'benchmark reports. A window resize forces a layout pass over the '
-          'visible tree whether or not anything rebuilds, and in a real app '
-          'layout is most of the frame. The rebuild count is exactly zero; '
-          'the share of frame time it accounts for is a minority.',
+      ko:
+          '실제 앱에서 체감하는 이득은 합성 벤치마크가 말하는 3.6배가 아니라 '
+          '1.3배쯤입니다. 창을 리사이즈하면 아무 위젯도 리빌드되지 않아도 보이는 '
+          '트리 전체에 레이아웃 패스가 돌고, 실제 앱에서는 레이아웃이 프레임 '
+          '비용의 대부분을 차지합니다. 리빌드 횟수가 정확히 0인 건 맞지만, '
+          '그게 프레임 시간에서 차지하는 몫은 작습니다.',
+      en:
+          'In a real app the win is about 1.3×, not the 3.6× the isolated '
+          'benchmark reports. Resizing a window forces a layout pass over '
+          'the visible tree whether or not anything rebuilds, and in a real '
+          'app layout is most of the frame. The rebuild count really is '
+          'zero; the share of frame time it accounts for is small.',
+      ja:
+          '実アプリで体感できる差は、合成ベンチマークが言う 3.6 倍ではなく '
+          '1.3 倍ほどです。ウィンドウをリサイズすると、何も再ビルドされなくても'
+          '可視ツリー全体にレイアウトパスが走りますし、実アプリではレイアウトが'
+          'フレーム時間の大半を占めます。再ビルド回数が 0 なのは本当ですが、'
+          'それがフレーム時間に占める割合は小さいのです。',
+      zh:
+          '在真实应用里，收益大约是 1.3 倍，而不是孤立基准测试说的 3.6 倍。'
+          '调整窗口时，哪怕没有任何 widget 重建，可见树照样要走一遍布局，而真实'
+          '应用里布局占了帧时间的大头。重建次数确实是 0，但它在帧时间里占的比重'
+          '很小。',
+      es:
+          'En una app real la ganancia ronda 1,3×, no el 3,6× que da el '
+          'benchmark aislado. Redimensionar una ventana fuerza una pasada de '
+          'layout sobre el árbol visible se reconstruya algo o no, y en una '
+          'app real el layout es la mayor parte del fotograma. El recuento '
+          'de reconstrucciones es cero de verdad; lo que ocupa del tiempo de '
+          'fotograma es poco.',
+      fr:
+          'Dans une vraie application, le gain tourne autour de 1,3×, pas le '
+          '3,6× annoncé par le benchmark isolé. Redimensionner une fenêtre '
+          'force une passe de layout sur l\'arbre visible, que quelque chose '
+          'se reconstruise ou non, et dans une vraie application le layout '
+          'occupe l\'essentiel de la frame. Le nombre de reconstructions est '
+          'bien nul ; la part de temps de frame qu\'il représente est '
+          'faible.',
     ),
     tone: CalloutTone.measured,
-    title: L('정직한 수치', 'The honest number'),
+    title: L(
+      ko: '정직한 숫자',
+      en: 'The honest number',
+      ja: '正直な数字',
+      zh: '诚实的数字',
+      es: 'La cifra honesta',
+      fr: 'Le chiffre honnête',
+    ),
   ),
-  const DocSubheading(L('노드 비용', 'Node cost')),
+  const DocSubheading(
+    L(
+      ko: '노드 비용',
+      en: 'Node cost',
+      ja: 'ノードのコスト',
+      zh: '节点开销',
+      es: 'Coste en nodos',
+      fr: 'Coût en nœuds',
+    ),
+  ),
   const DocTable(
-    headers: [L('래퍼', 'Wrapper'), L('추가 노드', 'Nodes added')],
+    headers: [
+      L(
+        ko: '래퍼',
+        en: 'Wrapper',
+        ja: 'ラッパー',
+        zh: '包装',
+        es: 'Envoltorio',
+        fr: 'Enveloppe',
+      ),
+      L(
+        ko: '늘어나는 노드',
+        en: 'Nodes added',
+        ja: '増えるノード',
+        zh: '新增节点',
+        es: 'Nodos añadidos',
+        fr: 'Nœuds ajoutés',
+      ),
+    ],
     rows: [
       [
         L.same(
@@ -1056,16 +2349,35 @@ Widget _perf(BuildContext context) => [
       ],
       [
         L(
-          '`onTap` — GestureDetector가 3개를 더 펼칩니다',
-          '`onTap` — GestureDetector inflates to three more',
+          ko: '`onTap` — GestureDetector가 세 개를 더 펼칩니다',
+          en: '`onTap` — GestureDetector inflates to three more',
+          ja: '`onTap` — GestureDetector がさらに三つに展開します',
+          zh: '`onTap` — GestureDetector 还会展开出三个',
+          es: '`onTap`: GestureDetector se despliega en tres más',
+          fr: '`onTap` : GestureDetector se déploie en trois de plus',
         ),
         L.same('4'),
       ],
       [L.same('`.box(...)`, `Spacing`'), L.same('2')],
       [
         L(
-          '텍스트 스타일링 7개, 조건부 확장, `Iterable.row`/`.column`, `Responsive.value`',
-          'All 7 text styling members, the conditionals, '
+          ko:
+              '텍스트 스타일링 7종, 조건부 확장, `Iterable.row`/`.column`, '
+              '`Responsive.value`',
+          en:
+              'All seven text styling members, the conditionals, '
+              '`Iterable.row`/`.column`, `Responsive.value`',
+          ja:
+              'テキストスタイリング 7 種、条件分岐の拡張、'
+              '`Iterable.row`/`.column`、`Responsive.value`',
+          zh:
+              '七个文本样式成员、条件扩展、`Iterable.row`/`.column`、'
+              '`Responsive.value`',
+          es:
+              'Los siete miembros de estilo de texto, los condicionales, '
+              '`Iterable.row`/`.column`, `Responsive.value`',
+          fr:
+              'Les sept membres de style de texte, les conditions, '
               '`Iterable.row`/`.column`, `Responsive.value`',
         ),
         L.same('0'),
@@ -1074,34 +2386,98 @@ Widget _perf(BuildContext context) => [
   ),
   const DocText(
     L(
-      '분류기 WindowSizeBreakpoints.resolve 자체는 호출당 3.6 ns라 병목이 되는 일이 '
-          '없습니다. 그리고 .box는 트리를 얕게 하지 않습니다 — 클립을 맞춰 비교하면 '
-          '체인이 3노드, .box가 4노드입니다. Container가 그 자체로 '
-          'DecoratedBox·Padding·클립을 만드는 위젯이기 때문입니다.',
-      'The classifier itself costs 3.6 ns per call, so it is never the '
-          'bottleneck. And .box does not give you a shallower tree: '
-          'comparing only forms that clip alike, the chain is 3 nodes and '
-          '.box is 4, because Container is itself a widget that builds a '
-          'DecoratedBox, a Padding and a clip.',
+      ko:
+          '분류기인 WindowSizeBreakpoints.resolve는 호출당 3.6 ns라 병목이 될 '
+          '일이 없습니다. 그리고 .box는 트리를 얕게 만들지 않습니다. 클립 조건을 '
+          '맞춰 비교하면 체인이 3노드, .box가 4노드입니다. Container 자체가 '
+          'DecoratedBox와 Padding과 클립을 만드는 위젯이기 때문입니다.',
+      en:
+          'The classifier, WindowSizeBreakpoints.resolve, costs 3.6 ns per '
+          'call, so it is never the bottleneck. And .box does not give you a '
+          'shallower tree: compare only forms that clip alike and the chain '
+          'is 3 nodes while .box is 4, because Container is itself a widget '
+          'that builds a DecoratedBox, a Padding and a clip.',
+      ja:
+          '分類器である WindowSizeBreakpoints.resolve は 1 呼び出し 3.6 ns なので'
+          'ボトルネックになりません。それから .box はツリーを浅くしません。'
+          'クリップの条件をそろえて比べるとチェーンが 3 ノード、.box が 4 '
+          'ノードです。Container 自体が DecoratedBox と Padding とクリップを作る'
+          'ウィジェットだからです。',
+      zh:
+          '分类器 WindowSizeBreakpoints.resolve 每次调用 3.6 ns，永远不会是瓶颈。'
+          '另外 .box 并不会让树更浅：在裁剪条件对齐的前提下比较，链式是 3 个节点，'
+          '.box 是 4 个，因为 Container 本身就是一个会构建 DecoratedBox、Padding '
+          '和裁剪的 widget。',
+      es:
+          'El clasificador, WindowSizeBreakpoints.resolve, cuesta 3,6 ns por '
+          'llamada, así que nunca es el cuello de botella. Y .box no te da '
+          'un árbol más plano: comparando solo formas que recortan igual, la '
+          'cadena son 3 nodos y .box son 4, porque Container es en sí mismo '
+          'un widget que construye un DecoratedBox, un Padding y un '
+          'recorte.',
+      fr:
+          'Le classificateur, WindowSizeBreakpoints.resolve, coûte 3,6 ns par '
+          'appel : il n\'est jamais le goulot d\'étranglement. Et .box ne '
+          'donne pas un arbre plus plat : à rognage équivalent, la chaîne '
+          'fait 3 nœuds et .box en fait 4, parce que Container est '
+          'lui-même un widget qui construit un DecoratedBox, un Padding et '
+          'un rognage.',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
 
 Widget _rebuildRaceDemo(BuildContext context) => LiveDemo(
   code: const L(
-    'context.windowSize   // 클래스 의존 -> 드물게 리빌드\n'
-        'context.windowWidth  // 너비 의존   -> 매 프레임',
-    'context.windowSize   // class dependency -> rare rebuilds\n'
+    ko:
+        'context.windowSize   // 클래스에 의존 -> 가끔 리빌드\n'
+        'context.windowWidth  // 너비에 의존   -> 매 프레임',
+    en:
+        'context.windowSize   // class dependency -> rare rebuilds\n'
         'context.windowWidth  // width dependency -> every frame',
+    ja:
+        'context.windowSize   // クラス依存 -> まれに再ビルド\n'
+        'context.windowWidth  // 幅に依存   -> 毎フレーム',
+    zh:
+        'context.windowSize   // 依赖类别 -> 很少重建\n'
+        'context.windowWidth  // 依赖宽度 -> 每帧都重建',
+    es:
+        'context.windowSize   // depende de la clase -> pocas veces\n'
+        'context.windowWidth  // depende del ancho   -> cada fotograma',
+    fr:
+        'context.windowSize   // dépend de la classe -> rarement\n'
+        'context.windowWidth  // dépend de la largeur -> chaque frame',
   ),
   caption: const L(
-    '창 가장자리를 드래그해 보세요. 오른쪽 숫자는 계속 올라가고 왼쪽은 임계값을 넘을 '
-        '때만 움직입니다. 두 카운터는 const라 바깥이 리빌드돼도 강제로 다시 그려지지 '
-        '않습니다 — 그게 없으면 둘이 똑같이 올라가 데모가 거짓말을 합니다.',
-    'Drag the window edge. The right number climbs continuously; the left one '
-        'moves only when you cross a breakpoint. Both counters are const, so a '
-        'rebuild of the page around them does not force them to rebuild — '
-        'without that they would tick together and the demo would lie.',
+    ko:
+        '창 가장자리를 끌어 보세요. 오른쪽 숫자는 계속 올라가고, 왼쪽은 임계값을 '
+        '넘을 때만 움직입니다. 두 카운터는 const라서 바깥이 리빌드돼도 억지로 '
+        '다시 그려지지 않습니다. 그 장치가 없으면 둘이 똑같이 올라가서 데모가 '
+        '거짓말을 하게 됩니다.',
+    en:
+        'Drag the window edge. The right number climbs continuously; the left '
+        'one moves only when you cross a breakpoint. Both counters are '
+        'const, so a rebuild of the page around them doesn\'t drag them '
+        'along. Without that they\'d tick together and the demo would lie.',
+    ja:
+        'ウィンドウの端をドラッグしてみてください。右の数字は上がり続け、左は'
+        'しきい値をまたいだときだけ動きます。どちらのカウンターも const なので、'
+        '周囲が再ビルドされても巻き込まれません。これがないと二つが同じように'
+        '増えてしまい、デモが嘘をつきます。',
+    zh:
+        '拖一下窗口边缘。右边的数字会一直涨，左边只在越过阈值时才动。两个计数器'
+        '都是 const，所以外层重建不会把它们拖下水。少了这一点，两边就会一起跳，'
+        '这个示例就在撒谎了。',
+    es:
+        'Arrastra el borde de la ventana. El número de la derecha sube sin '
+        'parar; el de la izquierda solo se mueve al cruzar un breakpoint. '
+        'Ambos contadores son const, así que una reconstrucción de la página '
+        'no los arrastra. Sin eso subirían a la vez y la demo mentiría.',
+    fr:
+        'Faites glisser le bord de la fenêtre. Le nombre de droite grimpe en '
+        'continu ; celui de gauche ne bouge qu\'au franchissement d\'un '
+        'seuil. Les deux compteurs sont const : une reconstruction de la '
+        'page autour d\'eux ne les entraîne pas. Sans cela ils monteraient '
+        'ensemble et la démo mentirait.',
   ),
   child: const Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1178,30 +2554,84 @@ class _WidthCounter extends StatelessWidget {
 
 Widget _migrate(BuildContext context) => [
   const DocHeading(
-    L('1.x에서 2.0으로', '1.x to 2.0'),
+    L(
+      ko: '1.x에서 2.0으로',
+      en: 'From 1.x to 2.0',
+      ja: '1.x から 2.0 へ',
+      zh: '从 1.x 到 2.0',
+      es: 'De 1.x a 2.0',
+      fr: 'De 1.x à 2.0',
+    ),
     subtitle: L(
-      '함정이 하나 있고, 직관적인 쪽이 틀린 쪽입니다.',
-      'There is one trap, and the intuitive answer is the wrong one.',
+      ko: '함정이 하나 있는데, 하필 직관적인 쪽이 틀린 답입니다.',
+      en: 'There\'s one trap, and the intuitive answer is the wrong one.',
+      ja: '落とし穴が一つあり、よりによって直感的なほうが誤りです。',
+      zh: '有一个坑，而且偏偏是直觉上的那个答案错了。',
+      es:
+          'Hay una trampa, y resulta que la respuesta intuitiva es la '
+          'equivocada.',
+      fr:
+          'Il y a un piège, et c\'est justement la réponse intuitive qui est '
+          'fausse.',
     ),
   ),
   const Callout(
     L(
-      '1.x는 세 버킷을 다섯 클래스에 걸쳐 썼습니다. mobile은 compact, tablet은 '
-          'medium과 expanded, desktop은 large와 extraLarge였습니다. 따라서 3인자 '
-          '호출은 compact: / medium: / large: 로 번역되고, 2.0의 캐스케이드가 '
-          'expanded를 medium에서, extraLarge를 large에서 채워 1.x와 정확히 '
-          '일치시킵니다. 1.x가 desktop:이라고 한 자리에 expanded:를 쓰면 '
-          '840–1199dp에서 동작이 조용히 달라집니다.',
-      '1.x had three buckets spread over five classes: mobile was compact, '
-          'tablet was medium AND expanded, desktop was large AND '
+      ko:
+          '1.x의 세 버킷은 다섯 클래스에 걸쳐 있었습니다. mobile은 compact, '
+          'tablet은 medium과 expanded, desktop은 large와 extraLarge였습니다. '
+          '그래서 인자 세 개짜리 호출은 compact: / medium: / large: 로 옮겨야 '
+          '하고, 2.0의 캐스케이드가 expanded를 medium에서, extraLarge를 large에서 '
+          '채워 1.x와 똑같이 맞춰 줍니다. 1.x가 desktop: 이라고 쓰던 자리에 '
+          'expanded: 를 넣으면 840–1199dp 구간에서 동작이 조용히 달라집니다.',
+      en:
+          '1.x had three buckets spread over five classes: mobile was '
+          'compact, tablet was medium AND expanded, desktop was large AND '
           'extraLarge. So a three-argument call translates to compact: / '
-          'medium: / large:, and 2.0\'s cascade refills expanded from '
-          'medium and extraLarge from large to match 1.x exactly. Reaching '
-          'for expanded: where 1.x said desktop: silently changes behaviour '
-          'at 840–1199dp.',
+          'medium: / large:, and 2.0\'s cascade refills expanded from medium '
+          'and extraLarge from large to land exactly where 1.x did. Reach '
+          'for expanded: where 1.x said desktop: and behaviour changes '
+          'quietly between 840 and 1199dp.',
+      ja:
+          '1.x の三つのバケットは五つのクラスにまたがっていました。mobile は '
+          'compact、tablet は medium と expanded、desktop は large と '
+          'extraLarge です。したがって引数三つの呼び出しは compact: / '
+          'medium: / large: に移し替え、2.0 のカスケードが expanded を medium '
+          'から、extraLarge を large から埋めて 1.x とぴったり一致させます。'
+          '1.x が desktop: と書いていた場所に expanded: を入れると、'
+          '840–1199dp で挙動が静かに変わります。',
+      zh:
+          '1.x 的三个桶横跨五个类别：mobile 对应 compact，tablet 同时是 medium '
+          '和 expanded，desktop 同时是 large 和 extraLarge。所以三参数调用要改写'
+          '成 compact: / medium: / large:，再由 2.0 的回退把 expanded 从 medium、'
+          'extraLarge 从 large 补齐，结果与 1.x 完全一致。如果在 1.x 写 desktop: '
+          '的地方改用 expanded:，840–1199dp 之间的行为会悄悄变样。',
+      es:
+          '1.x tenía tres cubos repartidos por cinco clases: mobile era '
+          'compact, tablet era medium Y expanded, desktop era large Y '
+          'extraLarge. Por eso una llamada de tres argumentos se traduce a '
+          'compact: / medium: / large:, y la cascada de 2.0 rellena expanded '
+          'desde medium y extraLarge desde large para caer justo donde caía '
+          '1.x. Si pones expanded: donde 1.x decía desktop:, el '
+          'comportamiento cambia en silencio entre 840 y 1199dp.',
+      fr:
+          '1.x avait trois seaux répartis sur cinq classes : mobile valait '
+          'compact, tablet valait medium ET expanded, desktop valait large '
+          'ET extraLarge. Un appel à trois arguments se traduit donc par '
+          'compact: / medium: / large:, et la cascade de 2.0 remplit '
+          'expanded depuis medium et extraLarge depuis large pour retomber '
+          'exactement sur 1.x. Mettez expanded: là où 1.x disait desktop: et '
+          'le comportement change discrètement entre 840 et 1199dp.',
     ),
     tone: CalloutTone.warning,
-    title: L('한 클래스 어긋남', 'Off by one class'),
+    title: L(
+      ko: '한 클래스씩 어긋납니다',
+      en: 'Off by one class',
+      ja: 'クラス一つ分ずれます',
+      zh: '会差一个类别',
+      es: 'Desviado por una clase',
+      fr: 'Décalé d\'une classe',
+    ),
   ),
   const DocTable(
     headers: [L.same('1.x'), L.same('2.0')],
@@ -1211,18 +2641,40 @@ Widget _migrate(BuildContext context) => [
       [
         L.same('`ResponsiveScope.dataOf(context)`'),
         L(
-          '`context.windowSize`와 `context.windowWidth`를 따로. 셋을 한꺼번에 '
-              '의존하는 것이 2.0이 없앤 과다 구독입니다.',
-          '`context.windowSize` and `context.windowWidth`, separately. '
-              'Depending on all three at once is the over-subscription 2.0 '
-              'removes.',
+          ko:
+              '`context.windowSize`와 `context.windowWidth`를 따로 읽으세요. '
+              '셋을 한꺼번에 구독하는 것이 2.0이 없앤 과다 구독입니다.',
+          en:
+              '`context.windowSize` and `context.windowWidth`, read '
+              'separately. Subscribing to all three at once is the '
+              'over-subscription 2.0 removes.',
+          ja:
+              '`context.windowSize` と `context.windowWidth` を別々に読んで'
+              'ください。三つまとめて購読するのが、2.0 がなくした過剰購読です。',
+          zh:
+              '分别读 `context.windowSize` 和 `context.windowWidth`。一次性订阅'
+              '三者正是 2.0 要去掉的过度订阅。',
+          es:
+              '`context.windowSize` y `context.windowWidth`, por separado. '
+              'Suscribirse a los tres de golpe es la sobre-suscripción que '
+              'elimina 2.0.',
+          fr:
+              '`context.windowSize` et `context.windowWidth`, séparément. '
+              'S\'abonner aux trois d\'un coup, c\'est le sur-abonnement que '
+              'supprime 2.0.',
         ),
       ],
       [
         L.same('`ResponsiveScope.maybeOf`'),
         L(
-          '후속 없음 — `context.windowSize`는 null을 반환하지 않습니다',
-          'No successor — `context.windowSize` never returns null',
+          ko: '후속이 없습니다. `context.windowSize`는 null을 돌려주지 않습니다',
+          en: 'No successor: `context.windowSize` never returns null',
+          ja: '後継はありません。`context.windowSize` は null を返しません',
+          zh: '没有后继：`context.windowSize` 不会返回 null',
+          es: 'Sin sucesor: `context.windowSize` nunca devuelve null',
+          fr:
+              'Pas de successeur : `context.windowSize` ne renvoie jamais '
+              'null',
         ),
       ],
       [
@@ -1272,59 +2724,174 @@ Widget _migrate(BuildContext context) => [
       [
         L.same('`widget.onTablet(f)`'),
         L(
-          '밴드이므로 한 번 호출로는 불가: `size.atLeast(medium) && '
-              'size.atMost(expanded)`로 분기',
-          'A band, so no one-call form: branch on `size.atLeast(medium) && '
-              'size.atMost(expanded)`',
+          ko:
+              '가운데 구간이라 한 번 호출로는 안 됩니다. '
+              '`size.atLeast(medium) && size.atMost(expanded)`로 분기하세요',
+          en:
+              'A band, so there\'s no one-call form: branch on '
+              '`size.atLeast(medium) && size.atMost(expanded)`',
+          ja:
+              '中間の帯なので一回の呼び出しでは書けません。'
+              '`size.atLeast(medium) && size.atMost(expanded)` で分岐します',
+          zh:
+              '这是中间的一段区间，没有一次调用的写法：用 '
+              '`size.atLeast(medium) && size.atMost(expanded)` 分支',
+          es:
+              'Es una banda, así que no hay forma de una sola llamada: '
+              'bifurca con `size.atLeast(medium) && size.atMost(expanded)`',
+          fr:
+              'C\'est une bande : pas de forme en un appel. Branchez sur '
+              '`size.atLeast(medium) && size.atMost(expanded)`',
         ),
       ],
       [
         L.same('`widget.hideOnTablet()`'),
         L(
-          '그 밴드의 부정이라 서로 떨어진 두 구간입니다: '
+          ko:
+              '그 구간의 부정이라 서로 떨어진 두 범위가 됩니다: '
               '`!(size.atLeast(medium) && size.atMost(expanded))`',
-          'The negation of that band, so two disjoint ranges: '
+          en:
+              'The negation of that band, so two disjoint ranges: '
+              '`!(size.atLeast(medium) && size.atMost(expanded))`',
+          ja:
+              'その帯の否定なので、離れた二つの範囲になります: '
+              '`!(size.atLeast(medium) && size.atMost(expanded))`',
+          zh:
+              '它是那段区间的取反，于是变成两段不相连的范围：'
+              '`!(size.atLeast(medium) && size.atMost(expanded))`',
+          es:
+              'La negación de esa banda, o sea dos rangos disjuntos: '
+              '`!(size.atLeast(medium) && size.atMost(expanded))`',
+          fr:
+              'La négation de cette bande, donc deux plages disjointes : '
               '`!(size.atLeast(medium) && size.atMost(expanded))`',
         ),
       ],
       [
         L.same('`@ResponsiveView(breakpoints: […])` / `@BreakpointOverride`'),
-        L('삭제 — 스코프 한 곳에서 설정', 'Removed — configure once on the scope'),
+        L(
+          ko: '삭제했습니다. 스코프 한 곳에서 설정하세요',
+          en: 'Removed. Configure it once on the scope',
+          ja: '削除しました。スコープ一か所で設定してください',
+          zh: '已移除。改在 scope 里设置一次',
+          es: 'Eliminado. Configúralo una vez en el scope',
+          fr: 'Supprimé. Configurez-le une fois sur le scope',
+        ),
       ],
     ],
   ),
-  const DocSubheading(L('대체 없이 삭제된 것', 'Removed with no replacement')),
+  const DocSubheading(
+    L(
+      ko: '대체 없이 사라진 것',
+      en: 'Removed with nothing to replace it',
+      ja: '代替なしで削除したもの',
+      zh: '直接移除、没有替代的部分',
+      es: 'Eliminado sin reemplazo',
+      fr: 'Supprimé sans remplacement',
+    ),
+  ),
   const DocText(
     L(
-      '0.1.x API(marginAll, String.text, gap 계열, ifTrue/ifFalse)와 프레임워크 '
-          '내장 package:flutter/material.dart 테마 지원입니다. 후자는 2.0에서 조용히 '
-          '폴백 타이포그래피로 떨어집니다 — 예외도 컴파일 에러도 없이 텍스트가 자기 '
-          '테마를 잃습니다. 올리기 전에 flutter pub add material_ui 후 dart fix '
-          '--apply --code=migrate_design_widgets 를 실행하세요.',
-      'The 0.1.x APIs (marginAll, String.text, the gap family, '
+      ko:
+          '0.1.x 시절 API(marginAll, String.text, gap 계열, ifTrue/ifFalse)와 '
+          '프레임워크 내장 package:flutter/material.dart 테마 지원입니다. 뒤쪽이 '
+          '성가십니다. 2.0에서는 예외도 컴파일 에러도 없이 조용히 폴백 '
+          '타이포그래피로 떨어져서, 텍스트가 테마만 잃습니다. 올리기 전에 '
+          'flutter pub add material_ui 를 실행하고, 이어서 dart fix --apply '
+          '--code=migrate_design_widgets 를 돌리세요.',
+      en:
+          'The 0.1.x APIs (marginAll, String.text, the gap family, '
           'ifTrue/ifFalse) and theme support for the in-framework '
-          'package:flutter/material.dart. That last one degrades silently '
-          'in 2.0: no exception, no compile error, the text just loses your '
-          'theme and falls back to default typography. Before upgrading, '
-          'run flutter pub add material_ui and then dart fix --apply '
+          'package:flutter/material.dart. That second one is the annoying '
+          'case: in 2.0 it degrades quietly to fallback typography with no '
+          'exception and no compile error, so your text just loses its '
+          'theme. Before upgrading, run flutter pub add material_ui and then '
+          'dart fix --apply --code=migrate_design_widgets.',
+      ja:
+          '0.1.x 時代の API（marginAll、String.text、gap 系、ifTrue/ifFalse）と、'
+          'フレームワーク同梱の package:flutter/material.dart に対するテーマ'
+          'サポートです。やっかいなのは後者で、2.0 では例外もコンパイルエラーも'
+          '出さずに静かにフォールバックのタイポグラフィへ落ち、テキストが'
+          'テーマだけを失います。上げる前に flutter pub add material_ui を実行し、'
+          '続けて dart fix --apply --code=migrate_design_widgets を走らせて'
+          'ください。',
+      zh:
+          '包括 0.1.x 时期的 API（marginAll、String.text、gap 系列、'
+          'ifTrue/ifFalse），以及对框架自带 package:flutter/material.dart 的主题'
+          '支持。麻烦的是后者：在 2.0 里它会悄悄退回默认排版，既不抛异常也不报'
+          '编译错误，文本只是丢了主题。升级前先执行 flutter pub add material_ui，'
+          '再跑 dart fix --apply --code=migrate_design_widgets。',
+      es:
+          'Las APIs de 0.1.x (marginAll, String.text, la familia gap, '
+          'ifTrue/ifFalse) y el soporte de tema para el '
+          'package:flutter/material.dart del framework. Lo segundo es lo '
+          'molesto: en 2.0 degrada en silencio a la tipografía de respaldo, '
+          'sin excepción ni error de compilación, así que tu texto '
+          'simplemente pierde el tema. Antes de actualizar, ejecuta flutter '
+          'pub add material_ui y luego dart fix --apply '
+          '--code=migrate_design_widgets.',
+      fr:
+          'Les API de 0.1.x (marginAll, String.text, la famille gap, '
+          'ifTrue/ifFalse) et la prise en charge du thème pour le '
+          'package:flutter/material.dart du framework. C\'est ce second '
+          'point qui est pénible : en 2.0 il bascule silencieusement sur la '
+          'typographie de repli, sans exception ni erreur de compilation, et '
+          'votre texte perd simplement son thème. Avant de migrer, lancez '
+          'flutter pub add material_ui puis dart fix --apply '
           '--code=migrate_design_widgets.',
     ),
   ),
   const Callout(
     L(
-      '위 표는 test/responsive/migration_equivalence_test.dart가 1.1.0의 폴백 '
-          '체인과 플래그 정의를 소스에서 전사해 모든 행을 다섯 클래스에서 '
-          '대조합니다. 등가성 주장은 빌드를 깨뜨리지 않고 레이아웃만 조용히 바꾸는 '
-          '유일한 종류의 문서 오류라서, 산문으로 두지 않았습니다.',
-      'The table above is pinned by '
-          'test/responsive/migration_equivalence_test.dart, which '
-          'transcribes 1.1.0\'s fallback chain and flag definitions from '
-          'its source and checks every row at all five classes. An '
-          'equivalence claim is the one kind of documentation error that '
-          'changes a layout without breaking a build, so it is not left as '
-          'prose.',
+      ko:
+          '위 표는 test/responsive/migration_equivalence_test.dart가 붙잡고 '
+          '있습니다. 1.1.0의 폴백 체인과 플래그 정의를 소스에서 그대로 옮겨 '
+          '적고, 모든 행을 다섯 클래스에서 대조합니다. 등가성 주장은 빌드를 '
+          '깨뜨리지 않으면서 레이아웃만 조용히 바꾸는 유일한 종류의 문서 '
+          '오류라, 산문으로만 두지 않았습니다.',
+      en:
+          'The table above is held by '
+          'test/responsive/migration_equivalence_test.dart, which transcribes '
+          '1.1.0\'s fallback chain and flag definitions from its source and '
+          'checks every row at all five classes. An equivalence claim is the '
+          'one kind of documentation error that changes a layout without '
+          'breaking a build, so it isn\'t left as prose.',
+      ja:
+          '上の表は test/responsive/migration_equivalence_test.dart が'
+          '固定しています。1.1.0 のフォールバック連鎖とフラグ定義をソースから'
+          'そのまま書き写し、全行を五つのクラスで突き合わせます。等価性の主張は、'
+          'ビルドを壊さずにレイアウトだけを静かに変えてしまう唯一の種類の'
+          'ドキュメント誤りなので、文章のままにはしていません。',
+      zh:
+          '上面这张表由 test/responsive/migration_equivalence_test.dart 钉住。'
+          '它把 1.1.0 的回退链和标志定义从源码原样抄过来，并在五个类别上逐行'
+          '核对。等价性断言是唯一一种不会让构建失败、却会悄悄改变布局的文档错误，'
+          '所以没有只写成文字。',
+      es:
+          'La tabla de arriba la sujeta '
+          'test/responsive/migration_equivalence_test.dart, que transcribe '
+          'la cadena de respaldo y las definiciones de flags de 1.1.0 desde '
+          'su código y comprueba cada fila en las cinco clases. Una '
+          'afirmación de equivalencia es el único tipo de error de '
+          'documentación que cambia un layout sin romper la compilación, así '
+          'que no se deja en prosa.',
+      fr:
+          'Le tableau ci-dessus est tenu par '
+          'test/responsive/migration_equivalence_test.dart, qui recopie la '
+          'chaîne de repli et les définitions de drapeaux de 1.1.0 depuis '
+          'son code et vérifie chaque ligne sur les cinq classes. Une '
+          'affirmation d\'équivalence est le seul type d\'erreur de '
+          'documentation qui modifie une mise en page sans casser le build : '
+          'elle ne reste donc pas à l\'état de prose.',
     ),
     tone: CalloutTone.measured,
-    title: L('이 표는 테스트로 고정돼 있습니다', 'This table is pinned by a test'),
+    title: L(
+      ko: '이 표는 테스트가 붙잡고 있습니다',
+      en: 'A test holds this table in place',
+      ja: 'この表はテストで固定しています',
+      zh: '这张表由测试钉住',
+      es: 'Una prueba sujeta esta tabla',
+      fr: 'Un test tient ce tableau',
+    ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
