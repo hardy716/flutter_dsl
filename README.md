@@ -1,10 +1,13 @@
 [![pub package](https://img.shields.io/pub/v/flutter_dsl.svg)](https://pub.dev/packages/flutter_dsl)
+[![docs](https://img.shields.io/badge/docs-flutter--dsl--docs.web.app-2C5FD4)](https://flutter-dsl-docs.web.app)
 
 # flutter_dsl
 
 - Annotation + extension based **responsive layout** and **design-system-friendly DX** toolkit for Flutter. No `build_runner` required.
 
 `flutter_dsl` lets you write crossplatform, responsive Flutter UI in a single chain — without deeply nested `MediaQuery` / `LayoutBuilder` trees and without code generation. Mark widgets with declarative annotations, layer per-property styling on top of design-system tokens, and branch by screen size with one line.
+
+📖 **[Documentation → flutter-dsl-docs.web.app](https://flutter-dsl-docs.web.app)** — every API with a live demo you can resize, in Korean, English, Japanese, Chinese, Spanish and French. The generated API reference is at [`/api/`](https://flutter-dsl-docs.web.app/api/). The site is itself a Flutter app built with this package, so the demos are the library running rather than screenshots of it.
 
 ---
 

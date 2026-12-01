@@ -3,6 +3,7 @@ description: "Annotation + extension based responsive layout and design-system-f
 version: 2.0.0
 homepage: https://github.com/hardy716/flutter_dsl
 repository: https://github.com/hardy716/flutter_dsl
+documentation: https://flutter-dsl-docs.web.app
 issue_tracker: https://github.com/hardy716/flutter_dsl/issues
 
 topics:
