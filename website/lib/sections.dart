@@ -266,15 +266,6 @@ Widget _start(BuildContext context) => [
     ),
   ),
   const CodeBlock(L.same('dependencies:\n  flutter_dsl: ^2.0.0')),
-  const Callout(
-    L(
-      '2.0.0은 아직 pub.dev에 게시되지 않았습니다 — 위 제약은 지금은 해석되지 '
-          '않습니다. 게시 전까지는 git 의존성이나 path 의존성으로 쓸 수 있습니다.',
-      '2.0.0 is not on pub.dev yet, so the constraint above will not '
-          'resolve today. Until it ships, depend on it by git or by path.',
-    ),
-    tone: CalloutTone.warning,
-  ),
   const DocText(
     L(
       '앱 루트에 ResponsiveScope를 한 번 감싸면 됩니다. 이게 임계값의 단일 진실 '

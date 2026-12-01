@@ -264,7 +264,6 @@ class _DocsScaffoldState extends State<_DocsScaffold> {
                         // the window does.
                         constraints: const BoxConstraints(maxWidth: 820),
                         child: [
-                          const PreReleaseBanner(),
                           _Breadcrumb(section: section),
                           section.build(context),
                           const Spacing(h: 24),
