@@ -1,3 +1,11 @@
+## [2.0.0+1]
+
+### Changed (documentation only)
+
+- **The README now covers 2.0 and the upgrade to it, nothing else.** It had accumulated a "What's new" section per release back to 1.0, a `0.x.x → 1.0.0` migration table, and a "Kept from 0.x.x" list — four releases of history on the page a new reader lands on first. All of it is in this changelog, which is where it belongs. What replaced it is one section, "Coming from 1.x": the four things 2.0 removed, each with what to do about it, with the theme path called out because it is the one that fails quietly rather than at compile time.
+
+No code changed. The package is identical to 2.0.0.
+
 ## [2.0.0]
 
 ### Breaking

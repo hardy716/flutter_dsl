@@ -45,40 +45,31 @@ The other showcase tabs at a glance:
 - **The responsive API names window size classes, not devices.** `WindowSize` replaces `ScreenSize`, and every helper takes `compact` / `medium` / `expanded` / `large` / `extraLarge`. The device names are gone — see the [migration table](#1x--20-window-size-classes).
 - **A resize inside one class now rebuilds nothing.** Reading the class creates a dependency on the class, not the width. Previously every consumer rebuilt on every frame of a drag.
 - **`ConstraintScope`** lets a component respond to its own slot instead of the window — the `LayoutBuilder` half of official responsive guidance, which the package had been missing.
-- **Removals:** the 0.1.x deprecated APIs, and theme support for the in-framework `package:flutter/material.dart`. Both were announced for 2.0 in advance.
+- **Removals:** everything 1.2 had deprecated — the device-named API, the per-widget `breakpoints` parameter, the 0.1.x helpers, and theme support for the in-framework `package:flutter/material.dart`. What to do about each is the next section.
 
 ---
 
-## ✨ What's new in v1.2
+## ⬆️ Coming from 1.x
 
-- **Flutter 3.50 / `material_ui` ready.** Flutter 3.50 deprecated `package:flutter/material.dart` in favor of the standalone [`material_ui`](https://pub.dev/packages/material_ui) package. The theme-aware text extensions — `'Hi'.bodyLarge(context)` and friends, the **only** flutter_dsl APIs that read the ambient theme — now read it from **either** implementation, whether or not you have run `flutter pub add material_ui && dart fix --apply --code=migrate_design_widgets`. You do **not** need `MaterialUiCompatibilityBridge` for flutter_dsl.
-- Apps still themed by the in-framework Material library get a one-time debug notice (a `debugPrint` log line, not an exception — it never fails a build or a test); that path is removed in v2.0.
-- Minimum Flutter is now **3.47** (Dart 3.13) — `material_ui` 1.4.0's own floor. Older projects stay on `^1.1.0`.
-- New dependency: `material_ui ^1.4.0`, which brings `cupertino_ui`, `flutter_localizations` and `intl ^0.20.2` (plus `clock` and `path` transitively). **Apps pinned to `intl: ^0.19.0` must upgrade it first** — run `flutter pub add intl:^0.20.3`.
+2.0 removes what 1.2 had already marked. If you are on 1.2 your analyzer has
+been telling you about all of it; if you are on 1.1 or earlier, 1.2 is the
+step that gives you the warnings before the removals:
 
----
+- The **device-named responsive API** — `ScreenSize`, `mobile` / `tablet` /
+  `desktop` arguments, the `isMobile` family, `ResponsiveBuilder`,
+  `Responsive.when`, `ResponsiveScope.of` / `maybeOf` / `dataOf`. See the
+  [migration table](#1x--20-window-size-classes); one row is easy to get
+  wrong.
+- The **per-widget `breakpoints` parameter** on `@ResponsiveView` and the
+  responsive base classes, and `@BreakpointOverride`. Breakpoints are
+  configured once, on the scope.
+- The **0.1.x APIs** — `marginAll`, `String.text`, the `gap` family,
+  `ifTrue` / `ifFalse`.
+- **Theme support for the in-framework `package:flutter/material.dart`.**
+  This one fails quietly: no exception, no compile error, your text just
+  loses its theme. [Migrate first](#themes-materialdart--material_ui).
 
-## ✨ What's new in v1.1
-
-- **`.box(...)`** — apply padding + color/gradient + border + corner radius + shadow in a **single** `Container`, instead of chaining a wrapper per property.
-- **Design tokens**: `DesignTokensScope` + `DesignTokens` with a `SpacingScale` and `RadiusScale`, composing with the theme text tokens and the styling chains.
-- **`DesignSystemCatalog`** — an opt-in, codegen-free runtime registry that pairs with `@DesignSystemComponent` to build in-app component galleries.
-- **Fixed**: `ResponsiveStatelessWidget` / `ResponsiveStatefulWidget` no longer override an ambient `ResponsiveScope`; they resolve from the app-level scope (single source of truth). The per-widget `breakpoints` parameter is **deprecated** (removed in 2.0) — existing code keeps working with a deprecation hint.
-
----
-
-## ✨ What's new in v1.0
-
-v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI helpers" overlap with what Flutter now ships natively, so v1.0 focuses on the layer above: responsive layout and design-system DX.
-
-- **Responsive primitives**: `ResponsiveScope`, `ResponsiveBuilder`, `Responsive.value(...)`, `.onMobile/.onTablet/.onDesktop/.hideOn*/.responsive` chainable transforms. (Everything here but `ResponsiveScope` and `Responsive.value` was removed in 2.0, and the two survivors changed shape — see the [migration table](#1x--20-window-size-classes).)
-- **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent` and `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`. (`@BreakpointOverride` was removed in 2.0: it advertised per-member breakpoints that nothing in the package ever read.)
-- **Material 3 windowing**: `ScreenSize { compact, medium, expanded, large, extraLarge }` plus convenience `isMobile / isTablet / isDesktop`. (2.0 renamed the enum to `WindowSize` and dropped the three flags — three device names cannot express `medium` versus `expanded`.)
-- **Compact styling chains**: `.fontSize/.fontWeight/.textColor/.letterSpacing/.lineHeight/`.italic/.underline` on `Text`, `.width/.height/.size/.square/.constrained/.aspectRatio` on `Widget`.
-- **Functional conditionals**: `.onTrue/.onFalse/.when` for transforms (separate from `.visible` for visibility), plus `WhenWidget<T>` for value-dispatched widgets.
-- **No `build_runner`, no `dart:mirrors`** — everything runs through const annotations + a runtime `InheritedWidget`.
-
-0.1.x APIs that conflict with the v1.0 direction are **deprecated** (still work, marked with `@Deprecated`) and will be removed in v2.0. See the migration table below.
+Every release before 2.0 is in the [changelog](CHANGELOG.md).
 
 ---
 
@@ -330,7 +321,7 @@ DesignSystemCatalog.byCategory.forEach((category, entries) { … });
 
 ```
 
-### Functional conditionals (v1.0)
+### Functional conditionals
 
 ```dart
 card.onTrue(isHighlighted, (w) => w.backgroundColor(Colors.yellow));
@@ -351,26 +342,11 @@ WhenWidget<Status>(
 );
 ```
 
-### Kept from 0.x.x
-
-`paddingAll/paddingSymmetric/paddingOnly`, `center/align/expanded/flex`, `rounded`, `backgroundColor` (now `ColoredBox` internally), `onTap`, theme-aware `Text` tokens (`headlineLarge` … `labelSmall`), `Spacing` widget, `Iterable<Widget>.row/column`, and `.visible(cond)` are all kept.
-
 ---
 
 ## 🔁 Migration Guide
 
-| 0.x.x | 1.0.0 |
-|----------------------------------------------|---|
-| `widget.marginAll(8)`                        | `widget.paddingAll(8)` or a `Spacing` in the parent |
-| `'Hi'.text(fontSize: 18, color: Colors.red)` | `'Hi'.bodyLarge(context).fontSize(18).textColor(Colors.red)` |
-| `'Hi'.withStyle(myStyle)`                    | `Text('Hi', style: myStyle)` |
-| `iconA.gapRight(8)`                          | `[iconA, ...].row(spacing: 8)` |
-| `widget.ifTrue(cond)` (visibility)           | `widget.visible(cond)` |
-| `widget.ifTrue(cond, orElse: () => other)`   | `cond ? widget : other` or `WhenWidget<bool>(value: cond, cases: {true: () => widget, false: () => other})` |
-| `widget.ifFalse(cond)`                       | `widget.visible(!cond)` |
-| (transform on condition)                     | `widget.onTrue(cond, (w) => w.backgroundColor(Colors.yellow))` |
-
-These 0.1.x APIs were **removed in 2.0**. If you are still on them, apply the table above before upgrading.
+Upgrading from **0.1.x**? Those APIs were deprecated through 1.x and removed in 2.0; the replacement for each is in the [1.0.0 entry of the changelog](CHANGELOG.md).
 
 ### Themes: `material.dart` → `material_ui`
 

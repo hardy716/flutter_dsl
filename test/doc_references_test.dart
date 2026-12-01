@@ -40,8 +40,10 @@ void main() {
       expect(headings.first, 0, reason: '첫 줄이 버전 제목이어야 합니다');
       final current = lines.sublist(headings.first, headings[1]).join('\n');
 
+      // No isNotEmpty here, unlike the README: a docs-only release
+      // legitimately names no test file. What matters is that the ones it
+      // does name resolve.
       final referenced = _referencedIn(current);
-      expect(referenced, isNotEmpty, reason: '현재 릴리스 항목이 아무 파일도 참조하지 않습니다');
       expect(
         referenced.where((p) => !File(p).existsSync()).toList()..sort(),
         isEmpty,
