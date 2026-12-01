@@ -37,8 +37,29 @@ class ResponsiveGrid extends StatelessWidget {
   }) : minItemWidth = null,
        assert(compact >= 1, 'A grid needs at least one column.'),
        assert(
+         medium == null || medium >= 1,
+         'medium must be at least one column.',
+       ),
+       assert(
+         expanded == null || expanded >= 1,
+         'expanded must be at least one column.',
+       ),
+       assert(
+         large == null || large >= 1,
+         'large must be at least one column.',
+       ),
+       assert(
+         extraLarge == null || extraLarge >= 1,
+         'extraLarge must be at least one column.',
+       ),
+       assert(
          spacing >= 0 && spacing < double.infinity,
          'spacing must be finite and non-negative.',
+       ),
+       assert(
+         runSpacing == null ||
+             (runSpacing >= 0 && runSpacing < double.infinity),
+         'runSpacing must be finite and non-negative.',
        );
 
   /// Creates a grid that fits as many columns of at least [minItemWidth] as
@@ -61,6 +82,11 @@ class ResponsiveGrid extends StatelessWidget {
        assert(
          spacing >= 0 && spacing < double.infinity,
          'spacing must be finite and non-negative.',
+       ),
+       assert(
+         runSpacing == null ||
+             (runSpacing >= 0 && runSpacing < double.infinity),
+         'runSpacing must be finite and non-negative.',
        );
 
   /// Columns at [WindowSize.compact]. Null for [ResponsiveGrid.extent].
@@ -168,16 +194,23 @@ class _GridRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A non-positive count cannot come from a developer who heeded the
+    // asserts above, but asserts are stripped in release. Without this
+    // guard a zero or negative `columns` never advances `start`, appending
+    // rows to `build` forever instead of returning — a hang is worse than a
+    // grid that quietly renders one column, the same trade-off
+    // `WindowSizeBreakpoints.resolve` already makes for a non-finite width.
+    final safeColumns = columns < 1 ? 1 : columns;
     final rows = <Widget>[];
-    for (var start = 0; start < children.length; start += columns) {
-      final end = start + columns < children.length
-          ? start + columns
+    for (var start = 0; start < children.length; start += safeColumns) {
+      final end = start + safeColumns < children.length
+          ? start + safeColumns
           : children.length;
       rows.add(
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            for (var column = 0; column < columns; column++) ...<Widget>[
+            for (var column = 0; column < safeColumns; column++) ...<Widget>[
               if (column > 0) SizedBox(width: spacing),
               Expanded(
                 child: start + column < end

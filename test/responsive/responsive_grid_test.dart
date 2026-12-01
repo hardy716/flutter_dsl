@@ -377,5 +377,87 @@ void main() {
         throwsAssertionError,
       );
     });
+
+    test('a negative runSpacing is rejected on the per-class constructor', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          runSpacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('an infinite runSpacing is rejected on the per-class constructor', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          runSpacing: double.infinity,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('a negative runSpacing is rejected on .extent', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: 280,
+          runSpacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('medium below one is rejected', () {
+      expect(
+        () =>
+            ResponsiveGrid(compact: 1, medium: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('expanded below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          expanded: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('large below one is rejected', () {
+      expect(
+        () =>
+            ResponsiveGrid(compact: 1, large: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('extraLarge below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          extraLarge: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    // No test pins the release-mode guard in `_GridRows` that treats a
+    // non-positive `columns` as 1 (see the comment in
+    // lib/src/responsive/responsive_grid.dart). `_GridRows` is private to
+    // that library, so it cannot be constructed directly from this file, and
+    // every public path that could hand it a bad count — `compact`,
+    // `medium`, `expanded`, `large`, `extraLarge` — is asserted above and
+    // trips in this debug test environment before `build` ever runs. The
+    // guard only matters in release, where asserts are stripped; there is no
+    // way to reach it from a widget test without disabling asserts for the
+    // whole suite, which would also defeat every assert test in this file.
   });
 }

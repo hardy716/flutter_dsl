@@ -57,7 +57,9 @@ class _Counted extends StatelessWidget {
 }
 
 void main() {
-  testWidgets('.extent never rebuilds a child, at any width', (tester) async {
+  testWidgets('.extent rebuilds no child while the column count holds', (
+    tester,
+  ) async {
     // Resizes cross 800dp (600 -> 900), so the view itself must be widened.
     // Overriding MediaQuery alone changes what widgets read while the render
     // tree stays at the default 800x600, which would silently clamp the
@@ -127,7 +129,17 @@ void main() {
   ) async {
     final key = GlobalKey<_SlotState>();
     var builds = 0;
-    final children = <Widget>[_Counted(() => builds++)];
+    // Two children, not one: with a single child its cell never changes
+    // position across column counts, so a crossing would not actually be
+    // observable through a rebuild count. With two, going from one column
+    // to two moves the second child into the first child's Row, which is a
+    // different branch of the tree — Flutter mounts it fresh there, which is
+    // the one rebuild this test pins. The first child's cell stays at
+    // position zero in both arrangements and is matched, not remounted.
+    final children = <Widget>[
+      _Counted(() => builds++),
+      _Counted(() => builds++),
+    ];
 
     await tester.pumpWidget(
       _Slot(
@@ -146,5 +158,17 @@ void main() {
       await tester.pump();
     }
     expect(builds - base, 0, reason: 'still compact, so nothing wakes it');
+
+    final beforeCrossing = builds;
+    key.currentState!.setWidth(700); // medium starts at 600dp.
+    await tester.pump();
+    expect(
+      builds - beforeCrossing,
+      1,
+      reason:
+          'crossing into medium changes the column count, which must wake '
+          'the one child whose cell moved to a different Row — the half of '
+          'this contract the within-class loop above cannot show.',
+    );
   });
 }
