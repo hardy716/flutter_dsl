@@ -105,23 +105,36 @@ This is the part that has to be right, because it is the package's claim.
 slot changes width. What it can avoid is rebuilding the children, and that
 is the guarantee worth having: dragging an edge is free.
 
-**It is free only while the column count holds.** The first draft of this
-section claimed no child is ever rebuilt. Built and measured, that is
-false:
+**It is free only while the column count holds.** The first draft claimed
+no child is ever rebuilt, which is false, and the correction after that
+was also wrong about why. Both were settled by measuring per child.
 
-| | 20 resizes within one count | 2 → 3 columns | 3 → 2 columns |
-|---|---|---|---|
-| plain children | **0** | **2 of 4** | **2 of 4** |
-| children with `ValueKey`s | **0** | **2 of 4** | **2 of 4** |
+| | 20 resizes within one count | 2 → 3 columns |
+|---|---|---|
+| unkeyed cells (first implementation) | **0** | **2 of 4** |
+| keyed cells (shipped) | **0** | **1 of 4** |
 
-When the count changes, a child whose cell lands in a different `Row` is
-matched against a different slot and rebuilt. Keys do not help: Flutter
-matches keyed children within one parent, and these children change parent.
-Two of four is simply how many moved.
+Per child on the crossing, unkeyed: `{a: 0, b: 0, c: 1, d: 1}`. The
+explanation in the first correction — "the children whose cell lands in a
+different `Row`" — fits `c` and not `d`: `d` stays in row 1 and merely
+moves from child index 2 to index 0. **A `Row` reconciles by position in
+its own child list**, so changing column is enough, and changing parent is
+not required.
 
-That is the correct claim, and it is the one the tests and the changelog
-must make. A resize inside one column count costs nothing; crossing a
-count costs the children that moved.
+That also means keys can help, where the first correction said they could
+not. The keys in that measurement were on the children, inside unkeyed
+`Expanded` wrappers, and `Expanded` is what the `Row` actually matches.
+Keying the **cell** — `Expanded(key: ValueKey(indexInChildren))` — drops
+the crossing to `{a: 0, b: 0, c: 1, d: 0}`. `c` changes parent `Row` and
+must mount fresh whatever the key; `d` is now matched by key inside the
+reused `Row` and is left alone. The implementation keys its cells for
+this reason.
+
+What a caller should expect: a resize inside one column count costs
+nothing, and crossing a count costs only the children that change `Row`.
+The cell key is the child's index, so it does not preserve identity across
+a reorder of `children` — measured, `[a,b,c]` → `[c,b,a]` remounts `a` and
+`c` with or without it.
 
 The per-class form is ordinary: it reads the class aspect, so a resize
 inside one class rebuilds nothing.
