@@ -1,8 +1,9 @@
 # Responsive Layout Primitives — Design
 
-**Status:** awaiting review. Written while the author was away, so every
-contested decision is recorded with the alternative that lost and why.
-Nothing is implemented.
+**Status:** approved 2026-12-01. Written while the author was away, so
+every contested decision was recorded with the alternative that lost; the
+three left open were then settled on the recommendation, as noted in that
+section. Implementation plan follows.
 
 **Goal:** Give flutter_dsl two layout widgets that adapt on their own —
 `ResponsiveGrid` and `TwoPane` — so the most common responsive layouts stop
@@ -252,23 +253,32 @@ Following the conventions already in `test/`:
 
 ---
 
-## Open decisions
+## Decisions that were left open
 
-These are the ones I would rather not settle alone.
+Recorded here with the alternative, because each was settled on a
+recommendation rather than argued out, and a later reader should be able to
+reopen one without reconstructing the reasoning.
 
 1. **`TwoPane` as a name.** `dual_screen` 1.0.4 exports a class called
    `TwoPane` — checked against its published API index, and its own
    pubspec description names the widget — so anyone depending on both gets
    a collision they resolve with an import prefix.
-   `ResponsivePanes` or `PaneLayout` avoid it and read worse. My
-   recommendation is `TwoPane` — the collision is cheap to resolve and the
-   name is the one people search for — but it is a one-way door once
-   published.
+   `ResponsivePanes` or `PaneLayout` avoid it and read worse.
+   **Settled: `TwoPane`.** The collision resolves with an import prefix,
+   and the name is the one people search for. It is a one-way door once
+   published, so if it is going to be reopened it has to be before 2.1.0
+   ships.
 2. **Whether `TwoPane` earns its place at all**, given how close it is to
-   `Responsive.widget`. See the section above.
+   `Responsive.widget`. **Settled: it ships.** The case is the one the
+   README already makes for `.box` — one call site holding one decision,
+   with the Material 3 breakpoint as a default rather than a number each
+   caller picks. The weakness is real and the documentation says so rather
+   than hiding it.
 3. **Both grid constructors, or only `.extent`.** Shipping one is a
-   smaller surface and a clearer recommendation. Shipping both costs one
-   constructor and a handful of tests, since the layout is shared.
+   smaller surface and a clearer recommendation. **Settled: both.** The
+   layout is shared, so the second constructor costs one factory and a
+   handful of tests, and the two answer genuinely different questions —
+   "cards no narrower than 280" against "exactly two columns on a tablet".
 
 ---
 
