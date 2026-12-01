@@ -52,15 +52,22 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Pumps [child] with the window at [width], inside a scope.
+/// Pumps [child] with the **view** resized to [width], inside a scope.
+///
+/// Resizing the view rather than only overriding `MediaQuery` is the whole
+/// point. An override changes what widgets *read* while the render tree stays
+/// at the default 800x600, so any slot wider than 800 is silently clamped and
+/// a width assertion measures something other than what it says. Verified: a
+/// `.extent` test written the other way reported three rows where two were
+/// expected, because its 900dp slot was really 800.
 Future<void> _pumpAt(WidgetTester tester, double width, Widget child) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, 900);
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MediaQuery(
-      data: MediaQueryData(size: Size(width, 900)),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(child: child),
-      ),
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(child: child),
     ),
   );
 }
@@ -315,16 +322,23 @@ Append inside `main()`:
     await _pumpAt(
       tester,
       700,
-      const SizedBox(
-        width: 600,
-        child: ResponsiveGrid(
+      // Align first. At the root of a test tree the constraints are tight,
+      // so a bare SizedBox(width: 600) is forced to the full 800 and every
+      // width below is measured against the wrong number. Verified: the
+      // single-child test asserted 600 and got 800.
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 600,
+          child: ResponsiveGrid(
           compact: 1,
           medium: 2,
           children: [
             SizedBox(key: ValueKey('a'), height: 10),
             SizedBox(key: ValueKey('b'), height: 10),
             SizedBox(key: ValueKey('c'), height: 10),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -340,9 +354,15 @@ Append inside `main()`:
     await _pumpAt(
       tester,
       700,
-      const SizedBox(
-        width: 600,
-        child: ResponsiveGrid(
+      // Align first. At the root of a test tree the constraints are tight,
+      // so a bare SizedBox(width: 600) is forced to the full 800 and every
+      // width below is measured against the wrong number. Verified: the
+      // single-child test asserted 600 and got 800.
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 600,
+          child: ResponsiveGrid(
           compact: 2,
           spacing: 20,
           runSpacing: 40,
@@ -366,9 +386,15 @@ Append inside `main()`:
     await _pumpAt(
       tester,
       700,
-      const SizedBox(
-        width: 600,
-        child: ResponsiveGrid(
+      // Align first. At the root of a test tree the constraints are tight,
+      // so a bare SizedBox(width: 600) is forced to the full 800 and every
+      // width below is measured against the wrong number. Verified: the
+      // single-child test asserted 600 and got 800.
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 600,
+          child: ResponsiveGrid(
           compact: 2,
           spacing: 16,
           children: [
@@ -406,9 +432,15 @@ Append inside `main()`:
     await _pumpAt(
       tester,
       700,
-      const SizedBox(
-        width: 600,
-        child: ResponsiveGrid(
+      // Align first. At the root of a test tree the constraints are tight,
+      // so a bare SizedBox(width: 600) is forced to the full 800 and every
+      // width below is measured against the wrong number. Verified: the
+      // single-child test asserted 600 and got 800.
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 600,
+          child: ResponsiveGrid(
           compact: 2,
           children: [
             SizedBox(key: ValueKey('short'), height: 10),
@@ -463,9 +495,15 @@ Append inside `main()`:
     await _pumpAt(
       tester,
       700,
-      const SizedBox(
-        width: 600,
-        child: ResponsiveGrid(
+      // Align first. At the root of a test tree the constraints are tight,
+      // so a bare SizedBox(width: 600) is forced to the full 800 and every
+      // width below is measured against the wrong number. Verified: the
+      // single-child test asserted 600 and got 800.
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 600,
+          child: ResponsiveGrid(
           compact: 1,
           children: [SizedBox(key: ValueKey('a'), height: 10)],
         ),
@@ -582,7 +620,7 @@ Replace the `build` method in `lib/src/responsive/responsive_grid.dart`:
       // force-rebuilt the subtree, 20 rebuilds across 20 within-class resizes.
       return LayoutBuilder(
         builder: (context, constraints) => _GridRows(
-          columns: columnsForWidth(constraints.maxWidth, extent, spacing),
+          columns: _columnsForWidth(constraints.maxWidth, extent, spacing),
           spacing: spacing,
           runSpacing: gap,
           children: children,
@@ -615,15 +653,20 @@ Add this top-level function to the same file, below the `ResponsiveGrid` class:
 /// A non-finite width yields one column, matching the safety net in
 /// `WindowSizeBreakpoints.resolve`: no layout can divide an unbounded space,
 /// and one column is the answer that renders rather than throws.
-@visibleForTesting
-int columnsForWidth(double width, double minItemWidth, double spacing) {
+///
+/// Private on purpose. An earlier draft marked it `@visibleForTesting` and
+/// exported it, which does not keep it out of the published API — verified
+/// against the generated `index.json`, where it appeared as a public
+/// top-level function. The boundaries it encodes are tested through the
+/// widget instead.
+int _columnsForWidth(double width, double minItemWidth, double spacing) {
   if (!width.isFinite || width <= 0) return 1;
   final fit = ((width + spacing) / (minItemWidth + spacing)).floor();
   return fit < 1 ? 1 : fit;
 }
 ```
 
-Add `import 'package:flutter/foundation.dart';` at the top of the file for `@visibleForTesting`.
+No extra import: `package:flutter/widgets.dart` is all this file needs, and adding `package:flutter/foundation.dart` trips the `unnecessary_import` lint, which fails `flutter analyze`.
 
 - [ ] **Step 4: Run the tests**
 
@@ -635,20 +678,40 @@ Expected: PASS, 10 tests.
 Append inside the `.extent` group:
 
 ```dart
-    test('columnsForWidth never returns zero', () {
-      expect(columnsForWidth(100, 280, 0), 1);
-      expect(columnsForWidth(0, 280, 0), 1);
-      expect(columnsForWidth(-5, 280, 0), 1);
-      expect(columnsForWidth(double.infinity, 280, 0), 1);
-      expect(columnsForWidth(double.nan, 280, 0), 1);
-    });
+    testWidgets('the gaps between columns are counted, not the one after', (
+      tester,
+    ) async {
+      // Two 280 columns and one 20 gap need exactly 580. Measured through
+      // the widget rather than a public helper: cells per row is
+      // Expanded count divided by Row count.
+      int columnsNow() =>
+          tester.widgetList<Expanded>(find.byType(Expanded)).length ~/
+          _rowCount(tester);
 
-    test('columnsForWidth counts the gaps between columns, not after', () {
-      // Two 280 columns and one 20 gap need exactly 580.
-      expect(columnsForWidth(579, 280, 20), 1);
-      expect(columnsForWidth(580, 280, 20), 2);
-      expect(columnsForWidth(879, 280, 20), 2);
-      expect(columnsForWidth(880, 280, 20), 3);
+      for (final (slot, expected) in <(double, int)>[
+        (200, 1), // narrower than one item, never zero
+        (579, 1),
+        (580, 2),
+        (879, 2),
+        (880, 3),
+      ]) {
+        await _pumpAt(
+          tester,
+          1000,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: slot,
+              child: const ResponsiveGrid.extent(
+                minItemWidth: 280,
+                spacing: 20,
+                children: [SizedBox(height: 1), SizedBox(height: 1)],
+              ),
+            ),
+          ),
+        );
+        expect(columnsNow(), expected, reason: '${slot}dp');
+      }
     });
 ```
 
@@ -768,14 +831,26 @@ void main() {
     }
     expect(builds - base, 0, reason: 'no child may rebuild on a resize');
 
-    // Crossing into three columns rearranges the rows. The children are still
-    // the same instances, so they still must not rebuild.
+    // Crossing into three columns. Assert on the column count, not the row
+    // count: four items are two rows at both two and three columns, so a
+    // row-count assertion would pass without the crossing ever happening.
+    int columnsNow() =>
+        tester.widgetList<Expanded>(find.byType(Expanded)).length ~/
+        tester.widgetList<Row>(find.byType(Row)).length;
+    final columnsBefore = columnsNow();
+    final beforeCrossing = builds;
+
     key.currentState!.setWidth(900);
     await tester.pump();
+
+    expect(columnsNow(), greaterThan(columnsBefore), reason: 'it must cross');
     expect(
-      builds - base,
-      0,
-      reason: 'a column-count change rearranges, it does not rebuild',
+      builds - beforeCrossing,
+      2,
+      reason: 'the two children whose cell moved to a different Row are '
+          'rebuilt; the two that kept their slot are not. Measured, and '
+          'identical with ValueKeys on the children — Flutter matches keyed '
+          'children within one parent, and these change parent.',
     );
   });
 
@@ -1662,7 +1737,7 @@ At the top of `CHANGELOG.md`:
 
 ### Performance
 
-- **A `ResponsiveGrid.extent` resize rebuilds no child.** The grid re-runs its own layout callback, because that is what `LayoutBuilder` is, but the children are constructed above it and passed through as the same instances. Measured across twenty one-pixel resizes and one column-count change: **0 child rebuilds**. This is the trap `ConstraintScope` shipped with in 2.0 and it is pinned here by `test/responsive/responsive_grid_rebuild_test.dart`.
+- **Resizing a `ResponsiveGrid.extent` within one column count rebuilds no child.** The grid re-runs its own layout callback, because that is what `LayoutBuilder` is, but the children are constructed above it and passed through as the same instances. Measured across twenty one-pixel resizes: **0 child rebuilds**. Crossing a column count is not free — a child whose cell lands in a different `Row` is matched against a different slot and rebuilt, two of four in the measured case, with or without keys on the children. Both numbers are pinned by `test/responsive/responsive_grid_rebuild_test.dart`.
 - Both widgets read the window size class, so inside a `ConstraintScope` they resolve against the slot rather than the window without being told to.
 
 ```
@@ -1729,6 +1804,40 @@ Expected: both suites pass inside the script, a new `v=` stamp is printed, and t
 - [ ] **Step 5: Stop and hand back**
 
 Publishing and pushing need the author's go-ahead. Report: the version, the test counts, the coverage number, the deployed stamp, and the fact that `dart pub publish` — not `flutter pub publish`, which hangs with no output — is the command to run.
+
+---
+
+## What was verified before this plan was trusted
+
+Every task below was built and run in a throwaway worktree off `master`
+before the plan was committed. Six things were wrong and are already fixed
+above; they are listed so nobody re-introduces them:
+
+1. The planned `import 'package:flutter/foundation.dart'` for
+   `@visibleForTesting` trips `unnecessary_import` and fails
+   `flutter analyze`.
+2. A bare `SizedBox(width: 600)` at the root of a test tree gets tight
+   constraints and is forced to 800. The single-child test asserted 600 and
+   measured 800.
+3. Overriding `MediaQuery` without resizing the view leaves the render tree
+   at 800x600, so a 900dp slot is really 800. The `.extent` test expected
+   two rows and got three.
+4. `@visibleForTesting` does not keep `columnsForWidth` out of the published
+   API — it appeared in the generated `index.json` as a public top-level
+   function. It is private now and the boundaries are tested through the
+   widget.
+5. The crossing assertion tested nothing: four items are two rows at both
+   two and three columns, so the row count cannot detect the crossing.
+6. **The central claim was wrong.** "No child is ever rebuilt" is false.
+   Measured: 0 across twenty resizes within one column count, but 2 of 4
+   when the count changes, identical with and without `ValueKey`s. The spec,
+   this plan and the changelog entry all say the correct thing now.
+
+One suspicion did not survive checking: a doc comment referencing
+`[WindowSize.compact]` without importing `window_size.dart` was expected to
+break the `dart doc` gate. It does not — 0 warnings.
+
+TwoPane needed no corrections: its eight tests passed as written.
 
 ---
 

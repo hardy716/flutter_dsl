@@ -98,13 +98,30 @@ This is the part that has to be right, because it is the package's claim.
 | Constructor | Depends on | What rebuilds on a resize |
 |---|---|---|
 | `ResponsiveGrid(...)` | `context.windowSize` | nothing within a class; the grid once per class change |
-| `ResponsiveGrid.extent(...)` | its own constraints | the arrangement, per layout; **no child, ever** |
+| `ResponsiveGrid.extent(...)` | its own constraints | the arrangement, per layout; no child while the column count holds |
 
-The second row is the honest one. `.extent` cannot avoid re-running its
-layout callback — that is what `LayoutBuilder` is — so the widget that
-arranges the rows is rebuilt whenever the slot changes width. What it can
-avoid, and what actually costs anything, is rebuilding the children. That
-is the guarantee, and that is what the test measures.
+`.extent` cannot avoid re-running its layout callback — that is what
+`LayoutBuilder` is — so the widget arranging the rows rebuilds whenever the
+slot changes width. What it can avoid is rebuilding the children, and that
+is the guarantee worth having: dragging an edge is free.
+
+**It is free only while the column count holds.** The first draft of this
+section claimed no child is ever rebuilt. Built and measured, that is
+false:
+
+| | 20 resizes within one count | 2 → 3 columns | 3 → 2 columns |
+|---|---|---|---|
+| plain children | **0** | **2 of 4** | **2 of 4** |
+| children with `ValueKey`s | **0** | **2 of 4** | **2 of 4** |
+
+When the count changes, a child whose cell lands in a different `Row` is
+matched against a different slot and rebuilt. Keys do not help: Flutter
+matches keyed children within one parent, and these children change parent.
+Two of four is simply how many moved.
+
+That is the correct claim, and it is the one the tests and the changelog
+must make. A resize inside one column count costs nothing; crossing a
+count costs the children that moved.
 
 The per-class form is ordinary: it reads the class aspect, so a resize
 inside one class rebuilds nothing.
