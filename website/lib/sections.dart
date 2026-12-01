@@ -170,6 +170,11 @@ Widget _windowClassReadout(BuildContext context) => LiveDemo(
 Widget _start(BuildContext context) => [
   const DocHeading('시작하기', subtitle: '스코프 하나를 앱 루트에 두는 것으로 끝입니다.'),
   const CodeBlock('dependencies:\n  flutter_dsl: ^2.0.0'),
+  const Callout(
+    '2.0.0은 아직 pub.dev에 게시되지 않았습니다 — 위 제약은 지금은 해석되지 않습니다. '
+    '게시 전까지는 git 의존성이나 path 의존성으로 쓸 수 있습니다.',
+    tone: CalloutTone.warning,
+  ),
   const DocText(
     '앱 루트에 ResponsiveScope를 한 번 감싸면 됩니다. 이게 임계값의 단일 진실 공급원이고, '
     '동시에 읽기를 저렴하게 만드는 장치입니다 — 스코프가 없어도 헬퍼는 동작하지만 그때는 '

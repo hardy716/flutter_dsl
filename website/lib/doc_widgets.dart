@@ -310,3 +310,51 @@ class WindowClassChip extends StatelessWidget {
     );
   }
 }
+
+/// 아직 pub.dev에 게시되지 않은 버전을 설명하고 있다는 고지.
+///
+/// 모든 섹션 위에 한 번씩 나타납니다. 한 섹션에만 두면 다른 섹션으로 바로 들어온
+/// 독자는 보지 못하고, 그러면 고지가 아니라 알리바이입니다.
+class PreReleaseBanner extends StatelessWidget {
+  const PreReleaseBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.schedule_outlined,
+              size: 18,
+              color: scheme.onTertiaryContainer,
+            ),
+            const Spacing(w: 10),
+            Expanded(
+              child:
+                  [
+                    '공개 전 문서'
+                        .labelLarge(context)
+                        .fontWeight(FontWeight.w700)
+                        .textColor(scheme.onTertiaryContainer),
+                    ('이 문서는 flutter_dsl 2.0.0을 설명하지만, 2.0.0은 아직 pub.dev에 '
+                            '게시되지 않았습니다. 현재 pub.dev 최신 버전은 1.1.0입니다 — '
+                            'dependencies에 ^2.0.0을 넣으면 아직 해석되지 않습니다.')
+                        .bodySmall(context)
+                        .lineHeight(1.6)
+                        .textColor(scheme.onTertiaryContainer),
+                  ].column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                  ),
+            ),
+          ],
+        )
+        .box(
+          padding: const EdgeInsets.all(14),
+          color: scheme.tertiaryContainer,
+          radius: 10,
+        )
+        .paddingOnly(top: 16);
+  }
+}
