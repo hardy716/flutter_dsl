@@ -412,6 +412,27 @@ void main() {
     expect(find.text('복사됨'), findsOneWidget);
   });
 
+  testWidgets('본문은 남은 영역의 가운데가 아니라 왼쪽에서 시작한다', (tester) async {
+    // Center 로 두면 1600dp 에서 본문 좌우로 254px 씩 똑같이 비고, 왼쪽에
+    // 붙어 있는 사이드바와 합쳐져 페이지가 오른쪽으로 쏠려 보였습니다.
+    // 창을 넓혀도 본문의 왼쪽 끝은 그대로여야 합니다.
+    Future<Rect> contentRect(double width) async {
+      await _pump(tester, width);
+      final scroll = find.byType(SingleChildScrollView).first;
+      return tester.getRect(
+        find.descendant(of: scroll, matching: find.byType(Column)).first,
+      );
+    }
+
+    final narrow = await contentRect(1400);
+    final wide = await contentRect(1800);
+
+    expect(wide.left, narrow.left, reason: '창을 넓혔다고 본문이 오른쪽으로 밀려서는 안 됩니다');
+    // 사이드바(272) + 거터(40). 가운데 정렬이면 창 폭에 따라 커집니다.
+    expect(narrow.left, lessThan(360));
+    expect(wide.width, narrow.width, reason: '본문 폭은 820 에서 고정입니다');
+  });
+
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
     for (final (width, cls) in _widths) {
       await _pump(tester, width);
