@@ -1,3 +1,18 @@
+## [2.1.0+1]
+
+### Fixed (documentation only)
+
+- **The README told readers to implement `buildResponsive` on `ResponsiveStatefulWidget`, which has only a constructor.** The override belongs on `ResponsiveState<T>`, a type the README and the documentation site never mentioned at all, so anyone following the table could not make the stateful base class work and had nothing to search for. Both now document the pair together, with a worked example, and `test/responsive/responsive_widget_test.dart` was already compiling the correct shape — only the prose was wrong.
+- **`ResponsiveGrid` and `TwoPane` did not state their rebuild contract in their own dartdoc**, where an IDE shows it; it existed only in this changelog, on the site and in the tests. Both now carry it, stating only the numbers an assertion holds up.
+- **`DesignSystemEntry`** is the element type of `DesignSystemCatalog.entries` and `byCategory`, so anyone iterating the catalog meets it, and it was documented nowhere. It now has a README table.
+- The "Why flutter_dsl?" list did not mention the layout widgets 2.1.0 added, and the documentation site's rebuild table claimed `TwoPane` costs one rebuild when the class changes without any test measuring it. The claim turned out to be true — it is now pinned, along with the window-side and slot-side zeros it sits beside.
+
+### Added
+
+- **A guard against the first defect above**, `test/readme_api_claims_test.dart`. It reads the members each type in `lib/` declares and checks every member the README attributes to one of this package's own types against them — 61 claims today. The rule that matters is that a member claimed in a table row must exist on **every** type that row names: with the looser "any type in the row", the guard passes the wrong wording that shipped in 2.1.0, which is the difference between a guard and a decoration. A second test holds that every exported type is named in the README at all; that one alone would have caught two of the four defects.
+
+The package is identical to 2.1.0. No API, no behaviour.
+
 ## [2.1.0]
 
 ### Added
