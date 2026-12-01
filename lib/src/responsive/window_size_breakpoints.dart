@@ -13,10 +13,14 @@ class WindowSizeBreakpoints {
 
   /// Returns the [WindowSize] for [width], using [thresholds].
   ///
-  /// A non-finite [width] resolves to [WindowSize.compact]. That case is
-  /// reachable in practice: an unbounded `LayoutBuilder` constraint reports
-  /// `double.infinity`, and crashing a build over it would be worse than
-  /// treating the slot as the narrowest class.
+  /// A non-finite [width] resolves to [WindowSize.compact], as a safety net
+  /// for direct callers. Nothing inside this package can reach it: both
+  /// publishers feed this a finite number — `ResponsiveScope` from
+  /// `MediaQuery.widthOf`, and `ConstraintScope` only after checking
+  /// `constraints.maxWidth.isFinite` and deferring to the enclosing width
+  /// otherwise. Returning the narrowest class rather than throwing is the
+  /// lesser evil for a caller who does reach it; `compact` over
+  /// `extraLarge` is arbitrary, since neither describes an unbounded space.
   static WindowSize resolve(
     double width, [
     List<double> thresholds = material3,
@@ -31,6 +35,18 @@ class WindowSizeBreakpoints {
           thresholds[1] < thresholds[2] &&
           thresholds[2] < thresholds[3],
       'Thresholds must ascend strictly, got $thresholds.',
+    );
+    // Strict ascent alone admits two shapes that silently make a class
+    // unreachable: a negative first threshold (no width is below it, so
+    // `compact` can never be returned) and an infinite last one (no width is
+    // above it, so `extraLarge` can never be). Both pass the check above.
+    // NaN is caught by it only as a side effect of every NaN comparison being
+    // false, which is too incidental to rely on.
+    assert(
+      thresholds.every((t) => t.isFinite && !t.isNegative),
+      'Thresholds must be finite and non-negative, got $thresholds. A '
+      'negative first threshold makes WindowSize.compact unreachable; an '
+      'infinite last one makes WindowSize.extraLarge unreachable.',
     );
 
     if (!width.isFinite) {

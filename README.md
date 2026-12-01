@@ -71,7 +71,7 @@ v1.0 is a **major pivot** from the 0.1.x line. The previous "declarative UI help
 - **Responsive primitives**: `ResponsiveScope`, `ResponsiveBuilder`, `Responsive.value(...)`, `.onMobile/.onTablet/.onDesktop/.hideOn*/.responsive` chainable transforms. (Everything here but `ResponsiveScope` and `Responsive.value` was removed in 2.0, and the two survivors changed shape — see the [migration table](#1x--20-window-size-classes).)
 - **Marker annotations**: `@ResponsiveView`, `@DesignSystemComponent` and `@BreakpointOverride` — documentation markers that pair with a base class (`ResponsiveStatelessWidget`) for responsive resolution; breakpoints are configured once on `ResponsiveScope`. (`@BreakpointOverride` was removed in 2.0: it advertised per-member breakpoints that nothing in the package ever read.)
 - **Material 3 windowing**: `ScreenSize { compact, medium, expanded, large, extraLarge }` plus convenience `isMobile / isTablet / isDesktop`. (2.0 renamed the enum to `WindowSize` and dropped the three flags — three device names cannot express `medium` versus `expanded`.)
-- **Compact styling chains**: `.fontSize/.fontWeight/.textColor/.italic/.underline` on `Text`, `.width/.height/.square/.constrained/.aspectRatio` on `Widget`.
+- **Compact styling chains**: `.fontSize/.fontWeight/.textColor/.letterSpacing/.lineHeight/`.italic/.underline` on `Text`, `.width/.height/.size/.square/.constrained/.aspectRatio` on `Widget`.
 - **Functional conditionals**: `.onTrue/.onFalse/.when` for transforms (separate from `.visible` for visibility), plus `WhenWidget<T>` for value-dispatched widgets.
 - **No `build_runner`, no `dart:mirrors`** — everything runs through const annotations + a runtime `InheritedWidget`.
 
@@ -289,7 +289,7 @@ content.box(padding: const EdgeInsets.all(12), color: surface, radius: 8);
 
 ### Design tokens
 
-Pair the theme-driven text tokens with a `space` / `radius` scale so spacing and corner radius come from one source instead of magic numbers. Publish a `DesignTokensScope` once near the app root (it falls back to Material-aligned defaults when absent):
+Pair the theme-driven text tokens with a `space` / `radius` scale so spacing and corner radius come from one source instead of magic numbers. Publish a `DesignTokensScope` once near the app root; with none present, `DesignTokensScope.of` returns `DesignTokens.fallback` — the same Material-aligned defaults — so nothing crashes before you configure anything, and `DesignTokensScope.maybeOf` tells you whether a scope is actually there. The scales are `SpacingScale` (`xs` 4 / `sm` 8 / `md` 16 / `lg` 24 / `xl` 32 / `xxl` 48) and `RadiusScale` (`sm` 4 / `md` 8 / `lg` 16 / `pill` 999):
 
 ```dart
 MaterialApp(
@@ -316,6 +316,14 @@ DesignSystemCatalog.register(
   builder: (_) => const PrimaryButton(),
 );
 for (final e in DesignSystemCatalog.entries) GalleryTile(entry: e);
+
+// Or grouped, for a gallery with section headers. Entries with no category
+// land under 'uncategorized'.
+DesignSystemCatalog.byCategory.forEach((category, entries) { … });
+
+// `clear()` exists for tests; the registry is global and append-only
+// otherwise, and re-registering the same name + category replaces the entry.
+
 ```
 
 ### Functional conditionals (v1.0)

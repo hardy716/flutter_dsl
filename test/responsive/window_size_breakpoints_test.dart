@@ -2,6 +2,37 @@ import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('rejects thresholds that make a class unreachable', () {
+    // Strict ascent alone admits both of these. A negative first threshold
+    // puts no width below it, so `compact` can never be returned; an infinite
+    // last one puts no width above it, so `extraLarge` can never be. Both
+    // used to resolve happily.
+    expect(
+      () => WindowSizeBreakpoints.resolve(700, const <double>[
+        -100,
+        840,
+        1200,
+        1600,
+      ]),
+      throwsAssertionError,
+    );
+    expect(
+      () => WindowSizeBreakpoints.resolve(700, const <double>[
+        600,
+        840,
+        1200,
+        double.infinity,
+      ]),
+      throwsAssertionError,
+    );
+    // Zero is fine: no width is below it either, but a zero lower bound for
+    // `medium` is a coherent thing to ask for, where a negative one is not.
+    expect(
+      WindowSizeBreakpoints.resolve(700, const <double>[0, 840, 1200, 1600]),
+      WindowSize.medium,
+    );
+  });
+
   test('the Material 3 defaults are the four documented thresholds', () {
     expect(WindowSizeBreakpoints.material3, <double>[600, 840, 1200, 1600]);
   });
