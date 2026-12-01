@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "website/public",
+    "public": "website/build/web",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
       {
