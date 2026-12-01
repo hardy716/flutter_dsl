@@ -19,6 +19,44 @@ Rect _rect(WidgetTester tester, String key) =>
 Finder _rowInTwoPane() =>
     find.descendant(of: find.byType(TwoPane), matching: find.byType(Row));
 
+/// Whichever of the two arrangements TwoPane currently built.
+///
+/// `TwoPane.build` constructs a fresh `Row` or a fresh `Column` every time it
+/// runs, so a new instance here is one run of `build` — which is what makes
+/// this the witness the crossing counts below are taken on. Scoped to the one
+/// `TwoPane` in the tree for the same reason [_rowInTwoPane] is.
+Finder _axisInTwoPane() => find.descendant(
+  of: find.byType(TwoPane),
+  matching: find.byWidgetPredicate((w) => w is Row || w is Column),
+);
+
+/// How many times `TwoPane.build` ran across [frames] pumps, each preceded by
+/// [step].
+///
+/// Counted as instance changes of [_axisInTwoPane], not as a child's build
+/// count: a pane held at the same widget instance is absorbed by
+/// `Element.updateChild`'s identity fast path and reads 0 however often the
+/// widget above it reran. The first pump is the baseline and is not counted,
+/// so this measures what the *resize* costs.
+Future<int> _buildsAcross(
+  WidgetTester tester,
+  int frames,
+  void Function(int frame) step,
+) async {
+  var axis = tester.widget(_axisInTwoPane());
+  var builds = 0;
+  for (var frame = 1; frame <= frames; frame++) {
+    step(frame);
+    await tester.pump();
+    final now = tester.widget(_axisInTwoPane());
+    if (!identical(now, axis)) {
+      builds++;
+      axis = now;
+    }
+  }
+  return builds;
+}
+
 void main() {
   testWidgets('side by side from the breakpoint, stacked below', (
     tester,
@@ -170,6 +208,71 @@ void main() {
       );
     },
   );
+
+  // The documentation site's rebuild table quotes 1 for "TwoPane, when the
+  // class changes", and the class dartdoc now quotes it too. The crossing
+  // half of the test above does not measure it: it asserts that the `Row` is
+  // gone, which a single rebuild and ten of them satisfy equally. These two
+  // count it, once against the window's width and once against a slot's,
+  // because the dartdoc claims both.
+  testWidgets('crossing the window class rebuilds it exactly once', (
+    tester,
+  ) async {
+    final window = GlobalKey<RebuildHarnessState>();
+    // Constructed once, outside any build method — see RebuildHarness.
+    const tree = ResponsiveScope(
+      child: TwoPane(start: _start, end: _end),
+    );
+
+    // 835 is medium, so this starts stacked; `from` is left at its default
+    // `expanded`, whose lower bound is 840.
+    await tester.pumpWidget(
+      RebuildHarness(key: window, start: 835, child: tree),
+    );
+    expect(tester.widget(_axisInTwoPane()), isA<Column>());
+
+    expect(
+      await _buildsAcross(tester, 10, (_) => window.currentState!.bump()),
+      1,
+      reason: 'ten one-pixel steps from 835 cross 840 exactly once',
+    );
+    expect(
+      tester.widget(_axisInTwoPane()),
+      isA<Row>(),
+      reason: 'and the one rebuild is the one that switched the axis',
+    );
+  });
+
+  testWidgets('crossing a slot class rebuilds it exactly once', (tester) async {
+    // SlotHarness holds the window at 1400 and varies only the slot, so the
+    // class TwoPane reads through ConstraintScope is the slot's. `from` is
+    // moved to medium so the crossing sits at 600dp, inside the default
+    // 800dp test view.
+    final slot = GlobalKey<SlotHarnessState>();
+
+    await tester.pumpWidget(
+      SlotHarness(
+        key: slot,
+        start: 605,
+        child: ConstraintScope(
+          builder: (_) =>
+              const TwoPane(start: _start, end: _end, from: WindowSize.medium),
+        ),
+      ),
+    );
+    expect(tester.widget(_axisInTwoPane()), isA<Row>());
+
+    expect(
+      await _buildsAcross(
+        tester,
+        10,
+        (frame) => slot.currentState!.setWidth(605 - frame.toDouble()),
+      ),
+      1,
+      reason: 'ten one-pixel steps down from 605 cross 600 exactly once',
+    );
+    expect(tester.widget(_axisInTwoPane()), isA<Column>());
+  });
 
   group('asserts', () {
     test('a startFlex below one is rejected', () {

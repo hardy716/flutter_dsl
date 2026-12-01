@@ -40,9 +40,22 @@ import 'window_size.dart';
 /// Needs a bounded width above [from]: the row's cells are [Expanded], which
 /// has nothing to divide inside a horizontal scroll view.
 ///
-/// Depends on the window size class only, so it rebuilds once per crossing —
-/// and inside a [ConstraintScope] that class is the slot's, so a pane layout
-/// in a narrow panel stacks without being told to.
+/// ### What a resize costs
+///
+/// This widget reads the window size class and nothing else — never a width
+/// — so a resize that stays inside one class does not rebuild it at all, and
+/// the frame that changes the class rebuilds it exactly once. Both halves are
+/// measured in `test/responsive/two_pane_test.dart`: **0** builds across 20
+/// one-pixel resizes inside one class, **1** across ten frames that cross a
+/// class boundary once. Neither number is a child's build count. They are
+/// taken on the [Row] or [Column] instance this widget constructs, because a
+/// child held at the same widget instance reads 0 however often the widget
+/// above it reran — the blind spot that let an over-broad width dependency
+/// through `ResponsiveGrid`'s first rebuild test.
+///
+/// Inside a [ConstraintScope] the class it reads is the slot's rather than
+/// the window's, so a pane layout in a narrow panel stacks without being
+/// told to, and the same two numbers hold against the slot's width.
 class TwoPane extends StatelessWidget {
   /// Creates a two-pane layout.
   ///
