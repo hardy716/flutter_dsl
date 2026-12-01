@@ -47,4 +47,23 @@ extension ResponsiveVisibility on Widget {
         builder: (context) =>
             context.windowSize.atLeast(min) ? transform(this) : this,
       );
+
+  /// Applies [transform] when the class is [max] or narrower, and leaves this
+  /// widget untouched otherwise — the mirror of [onAtLeast].
+  ///
+  /// `onAtMost(WindowSize.compact, …)` is the one-call form of "only on the
+  /// narrowest class", since nothing is narrower than `compact`; it is what
+  /// 1.x's `onMobile` translates to.
+  ///
+  /// ```dart
+  /// const Text('Title').onAtMost(
+  ///   WindowSize.medium,
+  ///   (w) => Center(child: w),
+  /// )
+  /// ```
+  Widget onAtMost(WindowSize max, Widget Function(Widget child) transform) =>
+      Builder(
+        builder: (context) =>
+            context.windowSize.atMost(max) ? transform(this) : this,
+      );
 }

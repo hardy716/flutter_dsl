@@ -94,6 +94,75 @@ void main() {
     expect(find.text('x'), findsOneWidget, reason: 'and survives the wrap');
   });
 
+  testWidgets('onAtMost transforms only at or below the class', (tester) async {
+    await tester.pumpWidget(
+      _at(
+        1000,
+        const Text(
+          'x',
+        ).onAtMost(WindowSize.medium, (w) => Opacity(opacity: 0.5, child: w)),
+      ),
+    );
+    expect(find.byType(Opacity), findsNothing);
+    // The pass-through branch, asserted. onAtLeast shipped without this and
+    // replacing its false branch with SizedBox.shrink() -- silently deleting
+    // the child -- left its tests green.
+    expect(
+      find.text('x'),
+      findsOneWidget,
+      reason: 'above the threshold the widget must pass through unchanged',
+    );
+
+    await tester.pumpWidget(
+      _at(
+        400,
+        const Text(
+          'x',
+        ).onAtMost(WindowSize.medium, (w) => Opacity(opacity: 0.5, child: w)),
+      ),
+    );
+    expect(find.byType(Opacity), findsOneWidget);
+    expect(find.text('x'), findsOneWidget, reason: 'and survives the wrap');
+  });
+
+  testWidgets('onAtMost(compact) is "only on the narrowest class"', (
+    tester,
+  ) async {
+    // The property that gives 1.x's onMobile a one-call successor.
+    for (final (width, cls) in <(double, String)>[
+      (400, 'compact'),
+      (700, 'medium'),
+      (1000, 'expanded'),
+      (1400, 'large'),
+      (1800, 'extraLarge'),
+    ]) {
+      await tester.pumpWidget(
+        _at(
+          width,
+          const Text('x').onAtMost(
+            WindowSize.compact,
+            (w) => Opacity(opacity: 0.5, child: w),
+          ),
+        ),
+      );
+      expect(
+        find.byType(Opacity),
+        cls == 'compact' ? findsOneWidget : findsNothing,
+        reason: 'at $cls it should ${cls == 'compact' ? '' : 'not '}apply',
+      );
+    }
+  });
+
+  testWidgets('onAtMost inserts exactly one Builder', (tester) async {
+    await tester.pumpWidget(
+      _at(
+        400,
+        const Text('x').onAtMost(WindowSize.medium, (w) => Center(child: w)),
+      ),
+    );
+    expect(find.byType(Builder), findsOneWidget);
+  });
+
   testWidgets('the harness itself forces no rebuilds', (tester) async {
     expect(await noDependencyRebuildCount(tester), 0);
   });
@@ -125,6 +194,23 @@ void main() {
       0,
       reason: 'a pixel of resize inside one class must not rebuild',
     );
+  });
+
+  testWidgets('onAtMost keeps the class-only dependency too', (tester) async {
+    final rebuilds = await countRebuilds(
+      tester,
+      wrap: (child) => ResponsiveScope(child: child),
+      consumer: (onBuild) =>
+          const Text('x').onAtMost(WindowSize.expanded, (child) {
+            onBuild();
+            return Opacity(opacity: 0.5, child: child);
+          }),
+      // expanded spans 840-1199, so 20 one-pixel steps from 1000 stay inside
+      // one class and the transform stays active throughout.
+      start: 1000,
+    );
+
+    expect(rebuilds, 0);
   });
 
   testWidgets('but crossing a class boundary does rebuild them', (
