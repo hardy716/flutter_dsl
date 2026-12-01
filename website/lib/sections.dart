@@ -2157,51 +2157,6 @@ Widget _gridPanes(BuildContext context) => [
           'volets qui s\'empilent quand l\'espace devient étroit.',
     ),
   ),
-  const Callout(
-    L(
-      ko:
-          '이 두 위젯은 2.1.0부터입니다. 지금은 프리릴리스로만 나가 있어서, '
-          '위 설치 안내의 ^2.0.0으로는 받아지지 않습니다. '
-          'flutter_dsl: 2.1.0-dev.1 처럼 이름을 직접 적어야 합니다. '
-          '이름과 세부가 아직 바뀔 수 있어 프리릴리스로 두었습니다.',
-      en:
-          'These two arrive in 2.1.0. For now they exist only as a '
-          'prerelease, which the ^2.0.0 in the install instructions above '
-          'will not resolve to — ask for it by name, '
-          'flutter_dsl: 2.1.0-dev.1. It is a prerelease because the names '
-          'and some details may still change.',
-      ja:
-          'この二つは 2.1.0 からです。今はプレリリースとしてのみ公開されており、'
-          '上のインストール手順にある ^2.0.0 では解決されません。'
-          'flutter_dsl: 2.1.0-dev.1 のように名前で指定してください。'
-          '名前や細部がまだ変わりうるため、プレリリースにしています。',
-      zh:
-          '这两个组件从 2.1.0 开始提供。目前只发布了预览版，上面安装说明里的 '
-          '^2.0.0 不会解析到它，需要按名字指定 flutter_dsl: 2.1.0-dev.1。'
-          '之所以是预览版，是因为名称和部分细节还可能变动。',
-      es:
-          'Estos dos llegan en la 2.1.0. Por ahora solo existen como '
-          'prelanzamiento, al que el ^2.0.0 de las instrucciones de arriba no '
-          'resuelve: pídelo por nombre, flutter_dsl: 2.1.0-dev.1. Es un '
-          'prelanzamiento porque los nombres y algunos detalles aún pueden '
-          'cambiar.',
-      fr:
-          'Ces deux-là arrivent en 2.1.0. Pour l\'instant ils n\'existent '
-          'qu\'en préversion, que le ^2.0.0 des instructions d\'installation '
-          'ci-dessus ne résout pas : demandez-la par son nom, '
-          'flutter_dsl: 2.1.0-dev.1. C\'est une préversion parce que les noms '
-          'et certains détails peuvent encore changer.',
-    ),
-    tone: CalloutTone.warning,
-    title: L(
-      ko: '2.1.0 프리릴리스',
-      en: 'A 2.1.0 prerelease',
-      ja: '2.1.0 のプレリリース',
-      zh: '2.1.0 预览版',
-      es: 'Un prelanzamiento de 2.1.0',
-      fr: 'Une préversion de 2.1.0',
-    ),
-  ),
   const DocText(
     L(
       ko:
