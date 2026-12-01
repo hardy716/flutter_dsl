@@ -250,15 +250,17 @@ Measured by `benchmark/responsive_rebuild_benchmark.dart`: 300 widgets reading t
 
 `WindowSizeBreakpoints.resolve` itself costs 3.6 ns per call, so classification is never the bottleneck.
 
-**And what that is worth in a real app, which is less.** The table above isolates build-and-notify work on a tree whose layout is trivial, so the saving is the whole frame. Measured on the example showcase instead — same A/B, five alternating pairs, medians:
+**And what that is worth in a real app, which is less.** The table above isolates build-and-notify work on a tree whose layout is trivial, so the saving is the whole frame. Measured on the example showcase instead — same A/B, six alternating pairs, medians:
 
-| Resizing the showcase app, per frame | 2.0 | Every consumer rebuilding |
+| Resizing the showcase app, per frame | 2.1.0 | Every consumer rebuilding |
 |---|---|---|
-| Inside one class | **3,447 µs** | 4,835 µs (1.47×, range 1.20–1.79) |
-| Crossing a breakpoint | 5,074 µs | 4,620 µs (**no measurable difference**) |
-| A full drag, 500 → 1700dp | **2,548 µs** | 3,204 µs (1.27×, range 1.15–1.46) |
+| Inside one class | **3,282 µs** | 4,772 µs (1.36×, range 1.08–1.88) |
+| Crossing a breakpoint | 4,376 µs | 4,400 µs (**no measurable difference**) |
+| A full drag, 500 → 1700dp | **2,316 µs** | 4,329 µs (1.67×, range 1.29–2.12) |
 
-A window resize forces a layout pass over the visible tree whether or not a single widget rebuilds, and in a real app layout is most of the frame. So the rebuild *count* is exactly zero either way — that part is exact — while the share of frame time it accounts for is a minority. Quote **~1.3× for what a user feels**, 3.6× for what the mechanism saves where it is the bottleneck. Crossing a breakpoint is parity by construction: both rebuild everything on the frame that changes the class.
+A window resize forces a layout pass over the visible tree whether or not a single widget rebuilds, and in a real app layout is most of the frame. So the rebuild *count* is exactly zero either way — that part is exact — while the share of frame time it accounts for is a minority. Quote **~1.7× for what a user feels on this app**, 3.6× for what the mechanism saves where it is the bottleneck. Crossing a breakpoint is parity by construction: both rebuild everything on the frame that changes the class.
+
+The full-drag ratio read 1.27× when it was measured on 2.0, and the move to 1.67× is not the library getting faster. This benchmark measures *this app*, and 2.1.0 added two sections to the example's Responsive tab. With more consumers on the page, the "every consumer rebuilding" arm does more extra work, so the ratio grows while the mechanism stays the same. Treat it as a figure for an app of this shape, re-measured whenever the showcase changes.
 
 Run either yourself:
 

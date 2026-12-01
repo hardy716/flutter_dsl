@@ -2754,15 +2754,15 @@ Widget _perf(BuildContext context) => [
   _rebuildRaceDemo(context),
   const DocSubheading(
     L(
-      ko: '프레임 시간 — 실제 앱, A/B 교대 다섯 쌍의 중앙값',
-      en: 'Frame cost in a real app, median of five alternating A/B pairs',
-      ja: 'フレーム時間 — 実アプリ、A/B 交互 5 組の中央値',
-      zh: '帧耗时 — 真实应用，A/B 交替五组的中位数',
+      ko: '프레임 시간 — 실제 앱, A/B 교대 여섯 쌍의 중앙값',
+      en: 'Frame cost in a real app, median of six alternating A/B pairs',
+      ja: 'フレーム時間 — 実アプリ、A/B 交互 6 組の中央値',
+      zh: '帧耗时 — 真实应用，A/B 交替六组的中位数',
       es:
-          'Coste por fotograma en una app real, mediana de cinco pares A/B '
+          'Coste por fotograma en una app real, mediana de seis pares A/B '
           'alternos',
       fr:
-          'Coût par frame dans une vraie application, médiane de cinq paires '
+          'Coût par frame dans une vraie application, médiane de six paires '
           'A/B alternées',
     ),
   ),
@@ -2776,7 +2776,7 @@ Widget _perf(BuildContext context) => [
         es: 'Por fotograma',
         fr: 'Par frame',
       ),
-      L.same('2.0'),
+      L.same('2.1.0'),
       L(
         ko: '모든 소비자가 리빌드될 때',
         en: 'Every consumer rebuilding',
@@ -2804,9 +2804,9 @@ Widget _perf(BuildContext context) => [
           es: 'Dentro de una clase',
           fr: 'Dans une même classe',
         ),
-        L.same('3,447 µs'),
-        L.same('4,835 µs'),
-        L.same('1.47× (1.20–1.79)'),
+        L.same('3,282 µs'),
+        L.same('4,772 µs'),
+        L.same('1.36× (1.08–1.88)'),
       ],
       [
         L(
@@ -2817,8 +2817,8 @@ Widget _perf(BuildContext context) => [
           es: 'Al cruzar',
           fr: 'Au franchissement',
         ),
-        L.same('5,074 µs'),
-        L.same('4,620 µs'),
+        L.same('4,376 µs'),
+        L.same('4,400 µs'),
         L(
           ko: '차이를 잴 수 없음',
           en: 'no measurable difference',
@@ -2837,52 +2837,77 @@ Widget _perf(BuildContext context) => [
           es: 'Un arrastre completo, 500→1700dp',
           fr: 'Un glissement complet, 500→1700dp',
         ),
-        L.same('2,548 µs'),
-        L.same('3,204 µs'),
-        L.same('1.27× (1.15–1.46)'),
+        L.same('2,316 µs'),
+        L.same('4,329 µs'),
+        L.same('1.67× (1.29–2.12)'),
       ],
     ],
   ),
   const Callout(
     L(
       ko:
-          '실제 앱에서 체감하는 이득은 합성 벤치마크가 말하는 3.6배가 아니라 '
-          '1.3배쯤입니다. 창을 리사이즈하면 아무 위젯도 리빌드되지 않아도 보이는 '
-          '트리 전체에 레이아웃 패스가 돌고, 실제 앱에서는 레이아웃이 프레임 '
-          '비용의 대부분을 차지합니다. 리빌드 횟수가 정확히 0인 건 맞지만, '
-          '그게 프레임 시간에서 차지하는 몫은 작습니다.',
+          '이 앱에서 체감하는 이득은 1.7배쯤입니다. 합성 벤치마크가 3.6배로 '
+          '나오는 건 빌드와 알림 비용만 재기 때문입니다. 창을 리사이즈하면 아무 '
+          '위젯도 리빌드되지 않아도 보이는 트리 전체에 레이아웃 패스가 돌고, '
+          '실제 앱에서는 레이아웃이 프레임 비용의 대부분을 차지합니다. 리빌드 '
+          '횟수가 정확히 0인 건 맞지만, 그게 프레임 시간에서 차지하는 몫은 '
+          '작습니다. 2.0에서 같은 드래그를 재면 1.27배였습니다. 그 사이에 '
+          '라이브러리가 빨라진 것은 아닙니다. 2.1.0에서 이 페이지에 섹션이 두 개 '
+          '늘었고, 모든 소비자가 리빌드되는 쪽이 다시 할 일이 그만큼 많아진 '
+          '것입니다. 1.7배는 이런 모양의 앱에 대한 수치로 읽으세요.',
       en:
-          'In a real app the win is about 1.3×, not the 3.6× the isolated '
-          'benchmark reports. Resizing a window forces a layout pass over '
-          'the visible tree whether or not anything rebuilds, and in a real '
-          'app layout is most of the frame. The rebuild count really is '
-          'zero; the share of frame time it accounts for is small.',
+          'On this app the win is about 1.7×. The isolated benchmark reports '
+          '3.6× because it measures build-and-notify work alone. Resizing a '
+          'window forces a layout pass over the visible tree whether or not '
+          'anything rebuilds, and in a real app layout is most of the frame. '
+          'The rebuild count really is zero; the share of frame time it '
+          'accounts for is small. Measured on 2.0 the same drag read 1.27×. '
+          'The library did not speed up in between. 2.1.0 added two sections '
+          'to this page, so the arm where every consumer rebuilds has that '
+          'much more to redo. Read 1.7× as a figure for an app of this shape.',
       ja:
-          '実アプリで体感できる差は、合成ベンチマークが言う 3.6 倍ではなく '
-          '1.3 倍ほどです。ウィンドウをリサイズすると、何も再ビルドされなくても'
-          '可視ツリー全体にレイアウトパスが走りますし、実アプリではレイアウトが'
-          'フレーム時間の大半を占めます。再ビルド回数が 0 なのは本当ですが、'
-          'それがフレーム時間に占める割合は小さいのです。',
+          'このアプリで体感できる差は 1.7 倍ほどです。合成ベンチマークが '
+          '3.6 倍になるのは、ビルドと通知のコストだけを測っているからです。'
+          'ウィンドウをリサイズすると、何も再ビルドされなくても可視ツリー全体に'
+          'レイアウトパスが走りますし、実アプリではレイアウトがフレーム時間の'
+          '大半を占めます。再ビルド回数が 0 なのは本当ですが、それがフレーム'
+          '時間に占める割合は小さいのです。2.0 で同じドラッグを測ったときは '
+          '1.27 倍でした。その間にライブラリが速くなったわけではありません。'
+          '2.1.0 でこのページにセクションが 2 つ増え、全消費側が再ビルドする側の'
+          'やり直しがそれだけ増えました。1.7 倍は、この形のアプリについての'
+          '数値として読んでください。',
       zh:
-          '在真实应用里，收益大约是 1.3 倍，而不是孤立基准测试说的 3.6 倍。'
-          '调整窗口时，哪怕没有任何 widget 重建，可见树照样要走一遍布局，而真实'
-          '应用里布局占了帧时间的大头。重建次数确实是 0，但它在帧时间里占的比重'
-          '很小。',
+          '在这个应用里，收益大约是 1.7 倍。孤立基准测试给出 3.6 倍，是因为它只'
+          '量了构建和通知的开销。调整窗口时，哪怕没有任何 widget 重建，可见树'
+          '照样要走一遍布局，而真实应用里布局占了帧时间的大头。重建次数确实是 0，'
+          '但它在帧时间里占的比重很小。同一段拖拽在 2.0 上量出来是 1.27 倍。'
+          '这期间库并没有变快，是 2.1.0 给这个页面加了两节内容，所有消费方都重建'
+          '的那一侧要多做的活儿也就更多了。1.7 倍请当作这种形状的应用的数字来读。',
       es:
-          'En una app real la ganancia ronda 1,3×, no el 3,6× que da el '
-          'benchmark aislado. Redimensionar una ventana fuerza una pasada de '
-          'layout sobre el árbol visible se reconstruya algo o no, y en una '
-          'app real el layout es la mayor parte del fotograma. El recuento '
-          'de reconstrucciones es cero de verdad; lo que ocupa del tiempo de '
-          'fotograma es poco.',
+          'En esta app la ganancia ronda 1,7×. El benchmark aislado da 3,6× '
+          'porque solo mide el trabajo de construir y notificar. '
+          'Redimensionar una ventana fuerza una pasada de layout sobre el '
+          'árbol visible se reconstruya algo o no, y en una app real el '
+          'layout es la mayor parte del fotograma. El recuento de '
+          'reconstrucciones es cero de verdad; lo que ocupa del tiempo de '
+          'fotograma es poco. Medido en 2.0, el mismo arrastre daba 1,27×. La '
+          'librería no se aceleró entremedias: 2.1.0 añadió dos secciones a '
+          'esta página, así que el lado donde todos los consumidores se '
+          'reconstruyen tiene otro tanto que repetir. Lee 1,7× como una cifra '
+          'para una app de esta forma.',
       fr:
-          'Dans une vraie application, le gain tourne autour de 1,3×, pas le '
-          '3,6× annoncé par le benchmark isolé. Redimensionner une fenêtre '
-          'force une passe de layout sur l\'arbre visible, que quelque chose '
-          'se reconstruise ou non, et dans une vraie application le layout '
+          'Sur cette application, le gain tourne autour de 1,7×. Le benchmark '
+          'isolé annonce 3,6× parce qu\'il ne mesure que le travail de '
+          'construction et de notification. Redimensionner une fenêtre force '
+          'une passe de layout sur l\'arbre visible, que quelque chose se '
+          'reconstruise ou non, et dans une vraie application le layout '
           'occupe l\'essentiel de la frame. Le nombre de reconstructions est '
-          'bien nul ; la part de temps de frame qu\'il représente est '
-          'faible.',
+          'bien nul ; la part de temps de frame qu\'il représente est faible. '
+          'Mesuré sur 2.0, le même glissement donnait 1,27×. La bibliothèque '
+          'n\'a pas accéléré entre-temps : la 2.1.0 a ajouté deux sections à '
+          'cette page, donc le côté où tous les consommateurs se '
+          'reconstruisent a autant de plus à refaire. Lisez 1,7× comme un '
+          'chiffre pour une application de cette forme.',
     ),
     tone: CalloutTone.measured,
     title: L(

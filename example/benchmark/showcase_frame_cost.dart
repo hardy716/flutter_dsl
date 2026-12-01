@@ -11,34 +11,44 @@
 // layout pass over the visible tree whether or not any widget rebuilds — so
 // the saving is a share of the frame rather than the whole of it.
 //
-// Measured on this app, JIT and headless with no raster. Five A/B pairs run
+// Measured on this app, JIT and headless with no raster. Six A/B pairs run
 // alternately — A, then the edit, then B, then revert — because a single
 // A-block followed by a single B-block put the whole of A's process warm-up
 // into the comparison and made the first run read two to three times high.
-// Medians of five, with the spread, since a single run varies by 10-15%:
+// Medians of six, with the spread, since a single run varies by 10-15%:
 //
-//   scenario                 2.0      1.x shape   ratio (median, range)
-//   idle, no resize          136 us     150 us    1.07x  (0.99-1.24)
-//   inside one class       3,447 us   4,835 us    1.47x  (1.20-1.79)
-//   crossing a threshold   5,074 us   4,620 us    0.92x  (0.65-1.43)
-//   full drag 500->1700dp  2,548 us   3,204 us    1.27x  (1.15-1.46)
+//   scenario                 2.1.0    1.x shape   ratio (median, range)
+//   idle, no resize          135 us     128 us    0.91x  (0.81-1.86)
+//   inside one class       3,282 us   4,772 us    1.36x  (1.08-1.88)
+//   crossing a threshold   4,376 us   4,400 us    0.95x  (0.55-1.30)
+//   full drag 500->1700dp  2,316 us   4,329 us    1.67x  (1.29-2.12)
 //
 // The "1.x shape" column is this same app with one line of the library
 // changed: `ResponsiveModel.updateShouldNotifyDependent` returning `true`, so
 // every consumer rebuilds on every frame the way reading `MediaQuery`
 // directly would. To reproduce, make that edit and re-run.
 //
+// These numbers are not comparable row-for-row with the 2.0 ones they replace.
+// The benchmark measures *this app*, and 2.1.0 added two sections to the
+// example's Responsive tab, `ResponsiveGrid` and `TwoPane`. More consumers on
+// the page means the "1.x shape" arm does more extra work, which is why the
+// full-drag ratio moved from 1.27x to 1.67x. The mechanism is unchanged: the
+// app under test grew, the library did not get faster. Re-measure after any
+// change to the showcase instead of carrying an old ratio forward.
+//
 // How to read it:
 //
-//   - Inside one class, ~1.5x. That is the aspect split doing its job.
+//   - Inside one class, ~1.4x. That is the aspect split doing its job.
 //   - Crossing a threshold, no measurable difference — the range straddles
 //     1.0. Correct: both configurations rebuild everything on the frame that
 //     changes the class, so there is nothing to save.
-//   - A whole drag, ~1.3x, and every one of the five pairs agreed on the
+//   - Idle, also no measurable difference, and a wide range. Nothing notifies
+//     when nothing resizes, so there is nothing to tell apart.
+//   - A whole drag, ~1.7x, and every one of the six pairs agreed on the
 //     direction. This is the honest end-to-end figure for an app of this
-//     shape.
+//     shape, and it is a property of the shape rather than of the version.
 //
-// That 1.3x is far below the 3.6x the package's own
+// That 1.7x is still well below the 3.6x the package's own
 // `benchmark/responsive_rebuild_benchmark.dart` reports, and the gap is not a
 // contradiction. That benchmark isolates build-and-notify work on a tree
 // whose layout is trivial, so the saving is the whole of the frame. Here a
@@ -46,7 +56,7 @@
 // single widget rebuilds, and layout is most of the cost. The rebuild *count*
 // is exactly zero either way — `test/responsive/rebuild_cost_test.dart` pins
 // that — but the share of the frame it accounts for is a minority in a real
-// app. Quote 1.3x for "what a user feels on this app", 3.6x for "what the
+// app. Quote 1.7x for "what a user feels on this app", 3.6x for "what the
 // mechanism saves where it is the bottleneck", and never one for the other.
 //
 // ignore_for_file: avoid_print
