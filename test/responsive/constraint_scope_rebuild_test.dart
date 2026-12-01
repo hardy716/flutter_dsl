@@ -9,44 +9,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Varies one slot's width while holding the subtree as one widget instance.
-class _Slot extends StatefulWidget {
-  const _Slot({super.key, required this.start, required this.child});
-
-  final double start;
-  final Widget child;
-
-  @override
-  State<_Slot> createState() => _SlotState();
-}
-
-class _SlotState extends State<_Slot> {
-  late double _width = widget.start;
-
-  void setWidth(double value) => setState(() => _width = value);
-
-  @override
-  Widget build(BuildContext context) => MediaQuery(
-    // A window far wider than any slot here, so nothing below follows it.
-    data: const MediaQueryData(size: Size(1400, 900)),
-    child: Directionality(
-      textDirection: TextDirection.ltr,
-      child: ResponsiveScope(
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: _width, child: widget.child),
-        ),
-      ),
-    ),
-  );
-}
+import 'rebuild_harness.dart';
 
 void main() {
   testWidgets('a builder that reads nothing runs once', (tester) async {
-    final key = GlobalKey<_SlotState>();
+    final key = GlobalKey<SlotHarnessState>();
     var runs = 0;
     await tester.pumpWidget(
-      _Slot(
+      SlotHarness(
         key: key,
         start: 320,
         child: ConstraintScope(
@@ -76,10 +46,10 @@ void main() {
   });
 
   testWidgets('a windowSize reader runs once per class change', (tester) async {
-    final key = GlobalKey<_SlotState>();
+    final key = GlobalKey<SlotHarnessState>();
     final seen = <String>[];
     await tester.pumpWidget(
-      _Slot(
+      SlotHarness(
         key: key,
         start: 580,
         child: ConstraintScope(
@@ -104,10 +74,10 @@ void main() {
   });
 
   testWidgets('a windowWidth reader runs on every change', (tester) async {
-    final key = GlobalKey<_SlotState>();
+    final key = GlobalKey<SlotHarnessState>();
     final seen = <int>[];
     await tester.pumpWidget(
-      _Slot(
+      SlotHarness(
         key: key,
         start: 320,
         child: ConstraintScope(

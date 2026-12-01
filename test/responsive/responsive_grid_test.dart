@@ -22,9 +22,32 @@ Future<void> _pumpAt(WidgetTester tester, double width, Widget child) async {
   );
 }
 
+/// A [width]-constrained [child], with the constraint actually loosened.
+///
+/// At the root of a test tree the constraints are tight, so a bare
+/// `SizedBox(width: ...)` is forced to the full test-view width and every
+/// width measured below it is measured against the wrong number — verified
+/// once by a single-child test that asserted 600 and got 800. Wrapping in
+/// [Align] loosens the incoming constraints so the [SizedBox] actually gets
+/// to pick its own width.
+Widget _looseWidth(double width, Widget child) => Align(
+  alignment: Alignment.topLeft,
+  child: SizedBox(width: width, child: child),
+);
+
 /// How many `Row`s the grid produced — one per run of items.
-int _rowCount(WidgetTester tester) =>
-    tester.widgetList<Row>(find.byType(Row)).length;
+///
+/// Scoped to descendants of [ResponsiveGrid], not every `Row` in the tree:
+/// an unscoped `find.byType(Row)` would silently miscount the moment any
+/// fixture here grows a `Row` of its own.
+int _rowCount(WidgetTester tester) => tester
+    .widgetList<Row>(
+      find.descendant(
+        of: find.byType(ResponsiveGrid),
+        matching: find.byType(Row),
+      ),
+    )
+    .length;
 
 void main() {
   const items = [
@@ -40,6 +63,7 @@ void main() {
       (700, 2), // medium:  2 columns -> 2 rows
       (1000, 2), // expanded falls back to medium
       (1300, 1), // large:   4 columns -> 1 row
+      (1700, 1), // extraLarge falls back to large: 4 columns -> 1 row
     ]) {
       await _pumpAt(
         tester,
@@ -56,23 +80,16 @@ void main() {
     await _pumpAt(
       tester,
       700,
-      // Align first. At the root of a test tree the constraints are tight,
-      // so a bare SizedBox(width: 600) is forced to the full 800 and every
-      // width below is measured against the wrong number. Verified: the
-      // single-child test asserted 600 and got 800.
-      const Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 600,
-          child: ResponsiveGrid(
-            compact: 1,
-            medium: 2,
-            children: [
-              SizedBox(key: ValueKey('a'), height: 10),
-              SizedBox(key: ValueKey('b'), height: 10),
-              SizedBox(key: ValueKey('c'), height: 10),
-            ],
-          ),
+      _looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 1,
+          medium: 2,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+          ],
         ),
       ),
     );
@@ -88,25 +105,18 @@ void main() {
     await _pumpAt(
       tester,
       700,
-      // Align first. At the root of a test tree the constraints are tight,
-      // so a bare SizedBox(width: 600) is forced to the full 800 and every
-      // width below is measured against the wrong number. Verified: the
-      // single-child test asserted 600 and got 800.
-      const Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 600,
-          child: ResponsiveGrid(
-            compact: 2,
-            spacing: 20,
-            runSpacing: 40,
-            children: [
-              SizedBox(key: ValueKey('a'), height: 10),
-              SizedBox(key: ValueKey('b'), height: 10),
-              SizedBox(key: ValueKey('c'), height: 10),
-              SizedBox(key: ValueKey('d'), height: 10),
-            ],
-          ),
+      _looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          spacing: 20,
+          runSpacing: 40,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+            SizedBox(key: ValueKey('d'), height: 10),
+          ],
         ),
       ),
     );
@@ -121,23 +131,16 @@ void main() {
     await _pumpAt(
       tester,
       700,
-      // Align first. At the root of a test tree the constraints are tight,
-      // so a bare SizedBox(width: 600) is forced to the full 800 and every
-      // width below is measured against the wrong number. Verified: the
-      // single-child test asserted 600 and got 800.
-      const Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 600,
-          child: ResponsiveGrid(
-            compact: 2,
-            spacing: 16,
-            children: [
-              SizedBox(key: ValueKey('a'), height: 10),
-              SizedBox(key: ValueKey('b'), height: 10),
-              SizedBox(key: ValueKey('c'), height: 10),
-            ],
-          ),
+      _looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          spacing: 16,
+          children: [
+            SizedBox(key: ValueKey('a'), height: 10),
+            SizedBox(key: ValueKey('b'), height: 10),
+            SizedBox(key: ValueKey('c'), height: 10),
+          ],
         ),
       ),
     );
@@ -168,21 +171,14 @@ void main() {
     await _pumpAt(
       tester,
       700,
-      // Align first. At the root of a test tree the constraints are tight,
-      // so a bare SizedBox(width: 600) is forced to the full 800 and every
-      // width below is measured against the wrong number. Verified: the
-      // single-child test asserted 600 and got 800.
-      const Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 600,
-          child: ResponsiveGrid(
-            compact: 2,
-            children: [
-              SizedBox(key: ValueKey('short'), height: 10),
-              SizedBox(key: ValueKey('tall'), height: 50),
-            ],
-          ),
+      _looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 2,
+          children: [
+            SizedBox(key: ValueKey('short'), height: 10),
+            SizedBox(key: ValueKey('tall'), height: 50),
+          ],
         ),
       ),
     );
@@ -229,18 +225,11 @@ void main() {
     await _pumpAt(
       tester,
       700,
-      // Align first. At the root of a test tree the constraints are tight,
-      // so a bare SizedBox(width: 600) is forced to the full 800 and every
-      // width below is measured against the wrong number. Verified: the
-      // single-child test asserted 600 and got 800.
-      const Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 600,
-          child: ResponsiveGrid(
-            compact: 1,
-            children: [SizedBox(key: ValueKey('a'), height: 10)],
-          ),
+      _looseWidth(
+        600,
+        const ResponsiveGrid(
+          compact: 1,
+          children: [SizedBox(key: ValueKey('a'), height: 10)],
         ),
       ),
     );

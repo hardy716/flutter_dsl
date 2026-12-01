@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Varies one `MediaQuery` dimension via `setState` while keeping [child] the
@@ -127,3 +128,58 @@ Future<int> noDependencyRebuildCount(WidgetTester tester) => countRebuilds(
   ),
   start: 700,
 );
+
+/// Varies one slot's **width** via `setState` while holding [child] the same
+/// widget instance across frames.
+///
+/// Distinct from [RebuildHarness]: that one varies a dimension of
+/// `MediaQuery`, for a consumer that reads `MediaQuery` or
+/// `context.windowSize` through `ResponsiveScope`. This one changes an
+/// actual `SizedBox` width, so the render tree's own constraints change —
+/// the shape a slot-based consumer such as `ConstraintScope` or
+/// `ResponsiveGrid.extent`'s `LayoutBuilder` needs in order to see anything
+/// happen at all. The window behind the slot is still published through
+/// `MediaQuery`/`ResponsiveScope`, held far wider than any slot used with
+/// this harness so nothing below ever follows the window instead of the
+/// slot.
+///
+/// Shared by `constraint_scope_rebuild_test.dart` and
+/// `responsive_grid_rebuild_test.dart`, which independently reinvented an
+/// identical private `_Slot` before this harness absorbed it.
+class SlotHarness extends StatefulWidget {
+  const SlotHarness({super.key, required this.start, required this.child});
+
+  /// The slot's initial width.
+  final double start;
+
+  /// The whole subtree under test. Must be constructed **once** by the
+  /// caller, outside any build method — see [RebuildHarness].
+  final Widget child;
+
+  @override
+  State<SlotHarness> createState() => SlotHarnessState();
+}
+
+class SlotHarnessState extends State<SlotHarness> {
+  late double _width = widget.start;
+
+  /// Sets the slot's width directly. Callers of this harness need to land on
+  /// specific class boundaries, not just advance by one pixel.
+  void setWidth(double value) => setState(() => _width = value);
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    // A window far wider than any slot used with this harness, so nothing
+    // below ever follows the window instead of the slot.
+    data: const MediaQueryData(size: Size(1400, 900)),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: _width, child: widget.child),
+        ),
+      ),
+    ),
+  );
+}
