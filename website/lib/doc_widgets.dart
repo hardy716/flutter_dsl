@@ -3,54 +3,60 @@
 // These use flutter_dsl wherever the package has something to offer — `.box`
 // for the surfaces, the text extensions for type, `Iterable.column` for the
 // stacks — so the chrome is itself a sample of the thing being documented.
+//
+// Every text-bearing widget takes an `L`, never a `String`, so a section
+// cannot be written in one language only.
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'l10n.dart';
 
 /// The monospace stack used for every code sample and measured figure.
 const codeFont = 'monospace';
 
-/// A section heading with the anchor id the sidebar scrolls to.
+/// A section heading.
 class DocHeading extends StatelessWidget {
   const DocHeading(this.title, {super.key, this.subtitle});
 
-  final String title;
-  final String? subtitle;
+  final L title;
+  final L? subtitle;
 
   @override
   Widget build(BuildContext context) =>
       [
-            title.headlineSmall(context).fontWeight(FontWeight.w700),
+            title(context).headlineSmall(context).fontWeight(FontWeight.w700),
             if (subtitle != null)
-              subtitle!
+              subtitle!(context)
                   .bodyMedium(context)
                   .textColor(Theme.of(context).colorScheme.onSurfaceVariant),
           ]
           .column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6)
-          .paddingOnly(top: 40, bottom: 16);
+          .paddingOnly(top: 32, bottom: 16);
 }
 
 /// A subheading inside a section.
 class DocSubheading extends StatelessWidget {
   const DocSubheading(this.title, {super.key});
 
-  final String title;
+  final L title;
 
   @override
-  Widget build(BuildContext context) => title
-      .titleMedium(context)
-      .fontWeight(FontWeight.w700)
-      .paddingOnly(top: 28, bottom: 8);
+  Widget build(BuildContext context) =>
+      title(context)
+          .titleMedium(context)
+          .fontWeight(FontWeight.w700)
+          .paddingOnly(top: 28, bottom: 8);
 }
 
 /// A paragraph of prose.
 class DocText extends StatelessWidget {
   const DocText(this.text, {super.key});
 
-  final String text;
+  final L text;
 
   @override
   Widget build(BuildContext context) =>
-      text.bodyMedium(context).lineHeight(1.65).paddingOnly(bottom: 12);
+      text(context).bodyMedium(context).lineHeight(1.7).paddingOnly(bottom: 12);
 }
 
 /// A code sample. Horizontally scrollable rather than wrapped, because a
@@ -58,7 +64,7 @@ class DocText extends StatelessWidget {
 class CodeBlock extends StatelessWidget {
   const CodeBlock(this.code, {super.key});
 
-  final String code;
+  final L code;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +72,7 @@ class CodeBlock extends StatelessWidget {
     return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SelectableText(
-            code,
+            code(context),
             style: const TextStyle(
               fontFamily: codeFont,
               fontSize: 13,
@@ -96,8 +102,8 @@ class Callout extends StatelessWidget {
     this.title,
   });
 
-  final String text;
-  final String? title;
+  final L text;
+  final L? title;
   final CalloutTone tone;
 
   @override
@@ -117,11 +123,11 @@ class Callout extends StatelessWidget {
               child:
                   [
                     if (title != null)
-                      title!
+                      title!(context)
                           .labelLarge(context)
                           .fontWeight(FontWeight.w700)
                           .textColor(accent),
-                    text.bodySmall(context).lineHeight(1.6),
+                    text(context).bodySmall(context).lineHeight(1.65),
                   ].column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
@@ -152,9 +158,9 @@ class LiveDemo extends StatelessWidget {
     this.caption,
   });
 
-  final String code;
+  final L code;
   final Widget child;
-  final String? caption;
+  final L? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -178,28 +184,27 @@ class LiveDemo extends StatelessWidget {
       ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10),
     );
 
-    Widget source() => CodeBlock(code);
-
     return [
           Responsive.widget(
             context,
             compact: () => [
               stage(),
-              source(),
+              CodeBlock(code),
             ].column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12),
             expanded: () => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: stage()),
                 const Spacing(w: 14),
-                Expanded(child: source()),
+                Expanded(child: CodeBlock(code)),
               ],
             ),
           ),
           if (caption != null)
-            caption!
+            caption!(context)
                 .bodySmall(context)
                 .textColor(scheme.onSurfaceVariant)
+                .lineHeight(1.6)
                 .paddingOnly(top: 8),
         ]
         .column(crossAxisAlignment: CrossAxisAlignment.start)
@@ -211,13 +216,13 @@ class LiveDemo extends StatelessWidget {
 class DocTable extends StatelessWidget {
   const DocTable({super.key, required this.headers, required this.rows});
 
-  final List<String> headers;
-  final List<List<String>> rows;
+  final List<L> headers;
+  final List<List<L>> rows;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    TextStyle? head() => Theme.of(context).textTheme.labelSmall?.copyWith(
+    final head = Theme.of(context).textTheme.labelSmall?.copyWith(
       fontWeight: FontWeight.w700,
       color: scheme.onSurfaceVariant,
       letterSpacing: .6,
@@ -232,20 +237,23 @@ class DocTable extends StatelessWidget {
         columnSpacing: 28,
         columns: [
           for (final h in headers)
-            DataColumn(label: Text(h.toUpperCase(), style: head())),
+            DataColumn(label: Text(h(context).toUpperCase(), style: head)),
         ],
         rows: [
-          for (final r in rows)
+          for (final row in rows)
             DataRow(
               cells: [
-                for (final c in r)
+                for (final cell in row)
                   DataCell(
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: Text(
-                        c,
+                        cell(context),
                         style: TextStyle(
-                          fontFamily: c.startsWith('`') ? codeFont : null,
+                          // A cell that opens with a backtick is API text.
+                          fontFamily: cell(context).startsWith('`')
+                              ? codeFont
+                              : null,
                           fontSize: 13,
                           height: 1.5,
                         ),
@@ -311,12 +319,22 @@ class WindowClassChip extends StatelessWidget {
   }
 }
 
-/// 아직 pub.dev에 게시되지 않은 버전을 설명하고 있다는 고지.
+/// Notice that this page documents a version that is not on pub.dev yet.
 ///
-/// 모든 섹션 위에 한 번씩 나타납니다. 한 섹션에만 두면 다른 섹션으로 바로 들어온
-/// 독자는 보지 못하고, 그러면 고지가 아니라 알리바이입니다.
+/// Shown above every section. Placed in one section it would be an alibi: a
+/// reader arriving at the migration page from a link would never see it.
 class PreReleaseBanner extends StatelessWidget {
   const PreReleaseBanner({super.key});
+
+  static const _title = L('공개 전 문서', 'Pre-release documentation');
+  static const _body = L(
+    '이 문서는 flutter_dsl 2.0.0을 설명하지만, 2.0.0은 아직 pub.dev에 게시되지 '
+        '않았습니다. 현재 pub.dev 최신 버전은 1.1.0입니다 — dependencies에 ^2.0.0을 '
+        '넣으면 아직 해석되지 않습니다.',
+    'This documents flutter_dsl 2.0.0, which is not on pub.dev yet. The latest '
+        'published version is 1.1.0, so a ^2.0.0 constraint will not resolve '
+        'today.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -333,15 +351,13 @@ class PreReleaseBanner extends StatelessWidget {
             Expanded(
               child:
                   [
-                    '공개 전 문서'
+                    _title(context)
                         .labelLarge(context)
                         .fontWeight(FontWeight.w700)
                         .textColor(scheme.onTertiaryContainer),
-                    ('이 문서는 flutter_dsl 2.0.0을 설명하지만, 2.0.0은 아직 pub.dev에 '
-                            '게시되지 않았습니다. 현재 pub.dev 최신 버전은 1.1.0입니다 — '
-                            'dependencies에 ^2.0.0을 넣으면 아직 해석되지 않습니다.')
+                    _body(context)
                         .bodySmall(context)
-                        .lineHeight(1.6)
+                        .lineHeight(1.65)
                         .textColor(scheme.onTertiaryContainer),
                   ].column(
                     crossAxisAlignment: CrossAxisAlignment.start,

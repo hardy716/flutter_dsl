@@ -1,9 +1,11 @@
-// 문서 사이트는 브라우저에서만 확인할 수 있지만, 모든 섹션이 모든 창 크기에서
-// 예외 없이 렌더되는지는 자동으로 확인할 수 있습니다. 라이브 데모가 많은 페이지라
-// 섹션 하나가 특정 폭에서 터지는 것이 가장 그럴듯한 실패 모드입니다.
+// 문서 사이트는 브라우저에서만 확인할 수 있지만, 모든 섹션이 모든 창 크기에서,
+// 그리고 두 언어 모두에서 예외 없이 렌더되는지는 자동으로 확인할 수 있습니다.
+// 라이브 데모가 많은 페이지라 섹션 하나가 특정 폭에서 터지는 것이 가장 그럴듯한
+// 실패 모드이고, 영어 문장은 한국어보다 길어서 폭이 좁을 때 먼저 깨집니다.
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_dsl_docs/l10n.dart';
 import 'package:flutter_dsl_docs/main.dart';
 import 'package:flutter_dsl_docs/sections.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,58 +53,144 @@ Future<void> _pump(WidgetTester tester, double width) async {
   await tester.pumpAndSettle();
 }
 
+/// 앱바의 언어 버튼은 '전환 대상'을 표시합니다 — 한국어일 때 EN.
+Future<void> _switchTo(WidgetTester tester, AppLocale locale) async {
+  if (locale == AppLocale.ko) return; // 시작 언어
+  await tester.tap(find.widgetWithText(TextButton, locale.short));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(() async {
     _hasRealFont = await _loadRealFont();
   });
 
-  test('섹션 목록이 비어 있지 않다', () {
+  test('섹션 목록이 비어 있지 않고 id가 유일하다', () {
     expect(docSections, isNotEmpty);
     expect(docSections.map((s) => s.id).toSet(), hasLength(docSections.length));
   });
 
-  group('모든 섹션이 모든 창 크기에서 렌더된다', () {
-    for (final (width, cls) in _widths) {
-      testWidgets('$cls (${width.toInt()}dp)', (tester) async {
-        if (!_hasRealFont) {
-          markTestSkipped('SDK Roboto 없음 — _loadRealFont 참고');
-          return;
-        }
-        final errors = <String>{};
-        final previous = FlutterError.onError;
-        FlutterError.onError = (details) {
-          final message = details.exceptionAsString().split('\n').first;
-          // 탭 전환 애니메이션이 트리 폐기 후까지 남는 것은 이 테스트 자신의
-          // 산물입니다.
-          if (message.contains('animation is still running')) return;
-          errors.add(message);
-        };
-        try {
-          await _pump(tester, width);
-          for (final section in docSections) {
-            // 사이드바가 상주하는 폭에서는 직접, 좁은 폭에서는 드로어를 열어
-            // 탭합니다.
-            if (width >= 840) {
-              await tester.tap(find.text(section.label).first);
-            } else {
-              await tester.tap(find.byTooltip('Open navigation menu'));
-              await tester.pumpAndSettle();
-              await tester.tap(find.text(section.label).last);
-            }
-            await tester.pumpAndSettle();
-            expect(
-              errors,
-              isEmpty,
-              reason: '${section.id} at ${width.toInt()}dp',
-            );
-          }
-        } finally {
-          FlutterError.onError = previous;
-        }
-        while (tester.takeException() != null) {}
-        expect(errors, isEmpty);
-      });
+  test('모든 섹션이 어떤 그룹에 속한다', () {
+    for (final section in docSections) {
+      expect(() => groupOf(section), returnsNormally, reason: section.id);
     }
+    expect(
+      docGroups.fold<int>(0, (n, g) => n + g.sections.length),
+      docSections.length,
+    );
+  });
+
+  test('라벨이 두 언어 모두에서 서로 충돌하지 않는다', () {
+    // 사이드바는 그룹 라벨과 섹션 라벨을 같은 리스트에 세웁니다. 같은 글자가
+    // 두 번 나오면 읽는 사람도, find.text 도 어느 쪽인지 알 수 없습니다.
+    for (final locale in AppLocale.values) {
+      final labels = [
+        for (final g in docGroups) g.label.forLocale(locale),
+        for (final s in docSections) s.label.forLocale(locale),
+      ];
+      expect(labels.toSet(), hasLength(labels.length), reason: locale.name);
+    }
+  });
+
+  test('모든 라벨이 양쪽 언어로 채워져 있다', () {
+    for (final locale in AppLocale.values) {
+      for (final g in docGroups) {
+        expect(g.label.forLocale(locale), isNotEmpty);
+      }
+      for (final s in docSections) {
+        expect(s.label.forLocale(locale), isNotEmpty);
+      }
+    }
+  });
+
+  for (final locale in AppLocale.values) {
+    group('모든 섹션이 모든 창 크기에서 렌더된다 (${locale.short})', () {
+      for (final (width, cls) in _widths) {
+        testWidgets('$cls (${width.toInt()}dp)', (tester) async {
+          if (!_hasRealFont) {
+            markTestSkipped('SDK Roboto 없음 — _loadRealFont 참고');
+            return;
+          }
+          final errors = <String>{};
+          final previous = FlutterError.onError;
+          FlutterError.onError = (details) {
+            final message = details.exceptionAsString().split('\n').first;
+            // 탭 전환 애니메이션이 트리 폐기 후까지 남는 것은 이 테스트 자신의
+            // 산물입니다.
+            if (message.contains('animation is still running')) return;
+            errors.add(message);
+          };
+          try {
+            await _pump(tester, width);
+            await _switchTo(tester, locale);
+            expect(errors, isEmpty, reason: '언어 전환 직후 ${width.toInt()}dp');
+            for (final section in docSections) {
+              final label = section.label.forLocale(locale);
+              // 사이드바가 상주하는 폭에서는 직접, 좁은 폭에서는 드로어를 열어
+              // 탭합니다.
+              if (width >= 840) {
+                await tester.tap(find.text(label).first);
+              } else {
+                await tester.tap(find.byTooltip('Open navigation menu'));
+                await tester.pumpAndSettle();
+                await tester.tap(find.text(label).last);
+              }
+              await tester.pumpAndSettle();
+              expect(
+                errors,
+                isEmpty,
+                reason: '${section.id} at ${width.toInt()}dp (${locale.short})',
+              );
+            }
+          } finally {
+            FlutterError.onError = previous;
+          }
+          while (tester.takeException() != null) {}
+          expect(errors, isEmpty);
+        });
+      }
+    });
+  }
+
+  testWidgets('사이드바가 그룹과 섹션 두 단으로 서 있다', (tester) async {
+    await _pump(tester, 1400);
+    for (final group in docGroups) {
+      expect(
+        find.text(group.label.forLocale(AppLocale.ko)),
+        findsWidgets,
+        reason: '그룹 헤더 ${group.label.ko}',
+      );
+      expect(find.byIcon(group.icon), findsWidgets);
+    }
+    // 1단과 2단이 같은 개수로 서 있으면 사실 평탄한 리스트입니다.
+    expect(docGroups.length, lessThan(docSections.length));
+  });
+
+  testWidgets('언어 버튼이 본문과 내비게이션을 함께 바꾼다', (tester) async {
+    await _pump(tester, 1400);
+    final responsive = docGroups[1]; // 반응형 / Responsive
+
+    expect(find.text(responsive.label.ko), findsWidgets);
+    expect(find.text(responsive.label.en), findsNothing);
+
+    await _switchTo(tester, AppLocale.en);
+
+    expect(find.text(responsive.label.en), findsWidgets);
+    expect(find.text(responsive.label.ko), findsNothing);
+
+    // 버튼은 이제 돌아갈 언어를 표시합니다.
+    expect(find.widgetWithText(TextButton, AppLocale.ko.short), findsOneWidget);
+  });
+
+  testWidgets('언어를 바꿔도 보고 있던 섹션이 유지된다', (tester) async {
+    await _pump(tester, 1400);
+    final target = docSections[3];
+    await tester.tap(find.text(target.label.ko).first);
+    await tester.pumpAndSettle();
+
+    await _switchTo(tester, AppLocale.en);
+    // 빵조각과 사이드바 양쪽에 영어 라벨이 떠 있어야 합니다.
+    expect(find.text(target.label.en), findsWidgets);
   });
 
   testWidgets('앱바의 윈도우 클래스 칩이 실제 클래스를 표시한다', (tester) async {
