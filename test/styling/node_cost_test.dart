@@ -411,6 +411,20 @@ void main() {
   _readmeGuard();
 }
 
+/// Converts a number word the "Layout widgets" bullet uses into the integer
+/// it stands for, so the guard can compare the bullet's claims against the
+/// literal counts the `testWidgets` above measured, not merely confirm the
+/// bullet still exists.
+int _wordNumber(String word) => switch (word) {
+  'no' => 0,
+  'a' => 1,
+  'one' => 1,
+  'two' => 2,
+  'three' => 3,
+  'four' => 4,
+  _ => throw ArgumentError.value(word, 'word', 'unrecognised number word'),
+};
+
 /// The numbers above live in two places: here, and the "Trade-offs" bullets in
 /// the README. They drifted apart once — the README listed `.box(...)` under
 /// "2 nodes" while this file measured 4 — and nothing caught it, because no
@@ -418,12 +432,23 @@ void main() {
 void _readmeGuard() {
   group('the README bullets agree with what is measured here', () {
     late final List<String> bullets;
+    late final String layoutBullet;
 
     setUpAll(() {
-      bullets = File('README.md')
-          .readAsLinesSync()
+      final lines = File('README.md').readAsLinesSync();
+      bullets = lines
           .where((l) => RegExp(r'^\s+- \*\*\d+ nodes?\*\*:').hasMatch(l))
           .toList();
+      // Not a `**N nodes**:` bullet — it describes a layout's *shape*
+      // (Column/Row/Expanded counts, one per run or per cell) rather than a
+      // single added-node total, so it is deliberately outside the `bullets`
+      // list above and gets its own extraction below instead of a second
+      // entry in `bulletFor`.
+      layoutBullet = lines.firstWhere(
+        (l) => l.contains('**Layout widgets**:'),
+        orElse: () =>
+            throw StateError('No "Layout widgets" bullet found in README.'),
+      );
     });
 
     int bulletFor(String api) {
@@ -456,6 +481,70 @@ void _readmeGuard() {
     test('the free ones are listed at zero', () {
       expect(bulletFor('`.fontSize`'), 0);
       expect(bulletFor('`Iterable.row`'), 0);
+    });
+
+    // The three tests below pull the number words out of the "Layout
+    // widgets" prose bullet and check them against the literal counts
+    // `find.byType` measured in the `testWidgets` above — not just that the
+    // bullet still mentions `ResponsiveGrid` or `TwoPane`. A rewritten
+    // bullet that still names both types but gets a count wrong (two Rows
+    // per run, say, or an Expanded left under the stacked TwoPane) fails
+    // one of these; a bullet rewritten into a shape none of the three
+    // regexes matches fails loudly via the `orElse`, which is the signal to
+    // update the regex (or the bullet) rather than evidence the claim is
+    // still true.
+    test('ResponsiveGrid clause: one Column, one Row per run, one Expanded '
+        'per cell', () {
+      final m = RegExp(
+        r'ResponsiveGrid` is (\w+) `Column`, (\w+) `Row` per run of '
+        r'items, and (\w+) `Expanded` per cell',
+      ).firstMatch(layoutBullet);
+      if (m == null) {
+        throw StateError(
+          'The ResponsiveGrid clause of the layout bullet no longer '
+          'matches this regex — update the regex, or check the bullet '
+          'still says what '
+          '"ResponsiveGrid builds one Row per run and one cell per '
+          'child" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1, reason: 'Column');
+      expect(_wordNumber(m.group(2)!), 1, reason: 'Row per run');
+      expect(_wordNumber(m.group(3)!), 1, reason: 'Expanded per cell');
+    });
+
+    test('ResponsiveGrid.extent clause: adds one LayoutBuilder', () {
+      final m = RegExp(r'ResponsiveGrid\.extent` adds (\w+) `LayoutBuilder`')
+          .firstMatch(layoutBullet);
+      if (m == null) {
+        throw StateError(
+          'The ResponsiveGrid.extent clause of the layout bullet no '
+          'longer matches this regex — update the regex, or check the '
+          'bullet still says what the LayoutBuilder test measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1);
+    });
+
+    test('TwoPane clause: one Row plus two Expanded above the breakpoint, one '
+        'Column with no Expanded below it', () {
+      final m = RegExp(
+        r'TwoPane` is (\w+) `Row` plus (\w+) `Expanded` above its '
+        r'breakpoint, and (\w+) `Column` with (\w+) `Expanded` below it',
+      ).firstMatch(layoutBullet);
+      if (m == null) {
+        throw StateError(
+          'The TwoPane clause of the layout bullet no longer matches '
+          'this regex — update the regex, or check the bullet still '
+          'says what '
+          '"TwoPane is a Row of two cells, or a Column of two '
+          'children" measures.',
+        );
+      }
+      expect(_wordNumber(m.group(1)!), 1, reason: 'Row above breakpoint');
+      expect(_wordNumber(m.group(2)!), 2, reason: 'Expanded above breakpoint');
+      expect(_wordNumber(m.group(3)!), 1, reason: 'Column below breakpoint');
+      expect(_wordNumber(m.group(4)!), 0, reason: 'Expanded below breakpoint');
     });
   });
 }
