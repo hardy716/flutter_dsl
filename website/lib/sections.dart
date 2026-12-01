@@ -383,36 +383,43 @@ Widget _overview(BuildContext context) => [
   const Callout(
     L(
       ko:
-          '1.x 소스를 확인해 보면 WindowSize.expanded와 extraLarge는 분류기가 값을 '
+          '1.x 소스를 확인해 보면 ScreenSize.expanded와 extraLarge는 분류기가 값을 '
           '만들어내는 자리에만 있고, 그 값을 쓰는 자리는 한 군데도 없었습니다. '
+          'Responsive.value도 when도 mobile · tablet · desktop 세 개만 받았습니다. '
           '패키지가 스스로 차별점이라고 내세운 것을 정작 자기 DSL로는 쓸 수 없는 '
           '상태였습니다. 2.0은 그 격차를 메우려고 만들었습니다.',
       en:
-          'Look through the 1.x source and you find expanded and extraLarge only '
-          'where the classifier produces them, never where anything consumes '
-          'them. The package could not express, through its own DSL, the thing '
-          'it advertised as its differentiator. 2.0 was written to close that '
-          'gap.',
+          'Look through the 1.x source and you find ScreenSize.expanded and '
+          'extraLarge only where the classifier produces them, never where '
+          'anything consumes them. Responsive.value and Responsive.when both '
+          'took mobile, tablet and desktop and nothing else. The package could '
+          'not express, through its own DSL, the thing it advertised as its '
+          'differentiator. 2.0 was written to close that gap.',
       ja:
-          '1.x のソースを見ると、expanded と extraLarge は分類器が値を作る場所に'
-          'しかなく、その値を使う場所はどこにもありませんでした。パッケージが'
-          '売りにしていたものを、自分の DSL では表現できない状態だったわけです。'
-          '2.0 はその差を埋めるために作りました。',
+          '1.x のソースを見ると、ScreenSize.expanded と extraLarge は分類器が値を'
+          '作る場所にしかなく、その値を使う場所はどこにもありませんでした。'
+          'Responsive.value も when も mobile・tablet・desktop の三つしか'
+          '受け取りません。パッケージが売りにしていたものを、自分の DSL では'
+          '表現できない状態だったわけです。2.0 はその差を埋めるために作りました。',
       zh:
-          '翻一遍 1.x 的源码就会发现，expanded 和 extraLarge 只出现在分类器产生'
-          '它们的地方，没有任何地方真正消费它们。这个包把自己标榜为卖点的东西，'
-          '却无法用自己的 DSL 表达出来。2.0 就是为了补上这段差距而写的。',
+          '翻一遍 1.x 的源码就会发现，ScreenSize.expanded 和 extraLarge 只出现在'
+          '分类器产生它们的地方，没有任何地方真正消费它们。Responsive.value 和 '
+          'when 都只接收 mobile、tablet、desktop 三个参数。这个包把自己标榜为卖点'
+          '的东西，却无法用自己的 DSL 表达出来。2.0 就是为了补上这段差距而写的。',
       es:
-          'Si recorres el código de 1.x, verás que expanded y extraLarge solo '
-          'aparecen donde el clasificador los produce, nunca donde algo los '
-          'consume. El paquete no podía expresar, con su propio DSL, aquello que '
-          'anunciaba como su diferencial. 2.0 se escribió para cerrar ese hueco.',
+          'Si recorres el código de 1.x, verás que ScreenSize.expanded y '
+          'extraLarge solo aparecen donde el clasificador los produce, nunca '
+          'donde algo los consume. Responsive.value y Responsive.when recibían '
+          'mobile, tablet y desktop, y nada más. El paquete no podía expresar, '
+          'con su propio DSL, aquello que anunciaba como su diferencial. 2.0 se '
+          'escribió para cerrar ese hueco.',
       fr:
-          'En parcourant le code de 1.x, on trouve expanded et extraLarge '
-          'uniquement là où le classificateur les produit, jamais là où quelque '
-          'chose les consomme. Le paquet ne pouvait pas exprimer, avec son propre '
-          'DSL, ce qu\'il mettait en avant comme atout. 2.0 a été écrit pour '
-          'combler cet écart.',
+          'En parcourant le code de 1.x, on trouve ScreenSize.expanded et '
+          'extraLarge uniquement là où le classificateur les produit, jamais là '
+          'où quelque chose les consomme. Responsive.value et Responsive.when ne '
+          'prenaient que mobile, tablet et desktop. Le paquet ne pouvait pas '
+          'exprimer, avec son propre DSL, ce qu\'il mettait en avant comme '
+          'atout. 2.0 a été écrit pour combler cet écart.',
     ),
     tone: CalloutTone.measured,
     title: L(
@@ -594,36 +601,58 @@ Widget _start(BuildContext context) => [
   const Callout(
     L(
       ko:
-          '2.0에서 임계값은 List<double>입니다. const [600, 840, 1200, 1600]은 '
-          'List<int>라 컴파일되지 않으니 const [600.0, 840.0, 1200.0, 1600.0]으로 '
-          '쓰세요. 값은 네 개여야 하고, 엄격히 증가하면서 유한하고 음수가 아니어야 '
-          '합니다. 디버그 빌드에서 assert가 확인해 줍니다.',
+          '2.0에서 임계값은 List<double>입니다. 인라인으로 적은 '
+          'const [600, 840, 1200, 1600]은 그대로 컴파일됩니다. double 자리에 놓인 '
+          '정수 리터럴이 변환되기 때문입니다. 막히는 건 리스트가 자기 타입을 들고 '
+          '올 때입니다. 다른 곳에 const bp = [600, 840, 1200, 1600]으로 선언하면 '
+          'List<int>로 추론되고, const <int>[…]도 마찬가지입니다. '
+          'const [600.0, 840.0, 1200.0, 1600.0]으로 쓰면 이 문제를 아예 피합니다. '
+          '값은 네 개여야 하고, 엄격히 증가하면서 유한하고 음수가 아니어야 합니다. '
+          '디버그 빌드에서 assert가 확인해 줍니다.',
       en:
-          'Breakpoints are List<double> in 2.0. A bare const [600, 840, 1200, '
-          '1600] is a List<int> and won\'t compile, so write const [600.0, '
-          '840.0, 1200.0, 1600.0]. Four values, strictly ascending, finite and '
-          'non-negative. An assert checks all of that in debug builds.',
+          'Breakpoints are List<double> in 2.0. Written inline, '
+          'const [600, 840, 1200, 1600] still compiles: the int literals convert '
+          'in a double context. What breaks is a list that already carries its '
+          'own type — a const bp = [600, 840, 1200, 1600] declared elsewhere '
+          'infers List<int>, and so does const <int>[…]. Writing '
+          'const [600.0, 840.0, 1200.0, 1600.0] avoids the question. Four '
+          'values, strictly ascending, finite and non-negative; an assert checks '
+          'that in debug builds.',
       ja:
-          '2.0 でしきい値は List<double> です。const [600, 840, 1200, 1600] は '
-          'List<int> なのでコンパイルできません。const [600.0, 840.0, 1200.0, '
-          '1600.0] と書いてください。値は四つ、厳密に増加し、有限かつ非負である'
-          '必要があります。デバッグビルドでは assert が確認します。',
+          '2.0 でしきい値は List<double> です。インラインで書いた '
+          'const [600, 840, 1200, 1600] はそのままコンパイルできます。double の'
+          '文脈に置かれた整数リテラルが変換されるためです。困るのはリストが'
+          '自分の型を持っている場合で、別の場所で const bp = [600, 840, 1200, '
+          '1600] と宣言すると List<int> と推論され、const <int>[…] も同様です。'
+          'const [600.0, 840.0, 1200.0, 1600.0] と書けばこの問題は起きません。'
+          '値は四つ、厳密に増加し、有限かつ非負である必要があります。'
+          'デバッグビルドでは assert が確認します。',
       zh:
-          '2.0 里阈值是 List<double>。直接写 const [600, 840, 1200, 1600] 是 '
-          'List<int>，编译不过，要写成 const [600.0, 840.0, 1200.0, 1600.0]。'
-          '必须是四个值，严格递增、有限且非负。调试构建里有 assert 会检查。',
+          '2.0 里阈值是 List<double>。直接写在参数里的 '
+          'const [600, 840, 1200, 1600] 照样能编译，因为整数字面量会在 double '
+          '上下文里转换。出问题的是列表自带类型的情况：在别处写 '
+          'const bp = [600, 840, 1200, 1600] 会被推断成 List<int>，'
+          'const <int>[…] 也一样。写成 const [600.0, 840.0, 1200.0, 1600.0] '
+          '就不用纠结。必须是四个值，严格递增、有限且非负；调试构建里有 assert '
+          '会检查。',
       es:
-          'En 2.0 los breakpoints son List<double>. Un const [600, 840, 1200, '
-          '1600] a secas es List<int> y no compila: escribe const [600.0, '
-          '840.0, 1200.0, 1600.0]. Cuatro valores, estrictamente crecientes, '
-          'finitos y no negativos. Un assert lo comprueba en compilaciones de '
-          'depuración.',
+          'En 2.0 los breakpoints son List<double>. Escrito en línea, '
+          'const [600, 840, 1200, 1600] sigue compilando: los literales enteros '
+          'se convierten en un contexto double. Lo que falla es una lista que ya '
+          'lleva su propio tipo: un const bp = [600, 840, 1200, 1600] declarado '
+          'en otro sitio se infiere como List<int>, igual que const <int>[…]. '
+          'Escribir const [600.0, 840.0, 1200.0, 1600.0] evita la duda. Cuatro '
+          'valores, estrictamente crecientes, finitos y no negativos; un assert '
+          'lo comprueba en compilaciones de depuración.',
       fr:
-          'En 2.0 les seuils sont des List<double>. Un const [600, 840, 1200, '
-          '1600] brut est une List<int> et ne compile pas : écrivez const '
-          '[600.0, 840.0, 1200.0, 1600.0]. Quatre valeurs, strictement '
-          'croissantes, finies et positives ou nulles. Un assert le vérifie '
-          'en build de debug.',
+          'En 2.0 les seuils sont des List<double>. Écrit en ligne, '
+          'const [600, 840, 1200, 1600] compile toujours : les littéraux entiers '
+          'se convertissent dans un contexte double. Ce qui casse, c\'est une '
+          'liste qui porte déjà son type — un const bp = [600, 840, 1200, 1600] '
+          'déclaré ailleurs est inféré List<int>, tout comme const <int>[…]. '
+          'Écrire const [600.0, 840.0, 1200.0, 1600.0] évite la question. Quatre '
+          'valeurs, strictement croissantes, finies et positives ou nulles ; un '
+          'assert le vérifie en build de debug.',
     ),
     tone: CalloutTone.warning,
     title: L(
@@ -668,27 +697,46 @@ Widget _start(BuildContext context) => [
   const DocText(
     L(
       ko:
-          '위젯마다 breakpoints를 받는 파라미터는 없습니다. 같은 임계값을 두 '
-          '군데서 정할 수 있으면 화면마다 기준이 달라지고, 레이아웃이 서로 '
-          '어긋납니다.',
+          '반응형 위젯과 @ResponsiveView에는 breakpoints 파라미터가 없습니다. '
+          '1.x에는 있었고, 2.0에서 뺐습니다. 같은 임계값을 두 군데서 정할 수 '
+          '있으면 화면마다 기준이 달라지고, 레이아웃이 서로 어긋납니다. 창 '
+          '임계값을 바꾸는 곳은 스코프 하나뿐입니다. ConstraintScope만 자기 '
+          'breakpoints를 받는데, 그건 창이 아니라 슬롯 폭을 분류하기 때문입니다.',
       en:
-          'There is no per-widget breakpoints parameter. If the same thresholds '
-          'can be set in two places, different screens end up using different '
-          'ones and the layouts stop agreeing.',
+          'The responsive widgets and @ResponsiveView have no breakpoints '
+          'parameter. 1.x had one; 2.0 dropped it. If the same thresholds can be '
+          'set in two places, different screens end up using different ones and '
+          'the layouts stop agreeing. The scope is the only place window '
+          'thresholds change. ConstraintScope does take its own breakpoints, '
+          'because it classifies a slot width rather than the window.',
       ja:
-          'ウィジェットごとの breakpoints パラメータはありません。同じしきい値を'
-          '二か所で決められると画面ごとに基準がずれ、レイアウトが食い違います。',
+          'レスポンシブ系ウィジェットと @ResponsiveView に breakpoints '
+          'パラメータはありません。1.x にはありましたが、2.0 で外しました。'
+          '同じしきい値を二か所で決められると画面ごとに基準がずれ、レイアウトが'
+          '食い違います。ウィンドウのしきい値を変える場所はスコープ一つだけです。'
+          'ConstraintScope だけは自分の breakpoints を受け取りますが、これは'
+          'ウィンドウではなくスロット幅を分類するためです。',
       zh:
-          '没有逐个 widget 的 breakpoints 参数。同一组阈值要是能在两个地方设置，'
-          '不同页面就会用上不同的标准，布局随之对不上。',
+          '响应式组件和 @ResponsiveView 都没有 breakpoints 参数。1.x 有，2.0 '
+          '去掉了。同一组阈值要是能在两个地方设置，不同页面就会用上不同的标准，'
+          '布局随之对不上。改窗口阈值的地方只有 scope 一处。只有 ConstraintScope '
+          '接收自己的 breakpoints，因为它分类的是插槽宽度，而不是窗口。',
       es:
-          'No hay un parámetro breakpoints por widget. Si los mismos umbrales se '
+          'Los widgets adaptables y @ResponsiveView no tienen parámetro '
+          'breakpoints. 1.x lo tenía; 2.0 lo quitó. Si los mismos umbrales se '
           'pueden definir en dos sitios, cada pantalla acaba usando unos '
-          'distintos y los layouts dejan de coincidir.',
+          'distintos y los layouts dejan de coincidir. El scope es el único '
+          'sitio donde cambian los umbrales de ventana. ConstraintScope sí '
+          'recibe los suyos, porque clasifica el ancho de un hueco y no el de la '
+          'ventana.',
       fr:
-          'Il n\'y a pas de paramètre breakpoints par widget. Si les mêmes seuils '
+          'Les widgets adaptatifs et @ResponsiveView n\'ont pas de paramètre '
+          'breakpoints. 1.x en avait un ; 2.0 l\'a retiré. Si les mêmes seuils '
           'peuvent être définis à deux endroits, chaque écran finit par utiliser '
-          'les siens et les mises en page ne concordent plus.',
+          'les siens et les mises en page ne concordent plus. Le scope est le '
+          'seul endroit où changent les seuils de fenêtre. ConstraintScope '
+          'accepte les siens, parce qu\'il classe une largeur d\'emplacement et '
+          'non la fenêtre.',
     ),
   ),
 ].column(crossAxisAlignment: CrossAxisAlignment.start);
@@ -1365,45 +1413,57 @@ Widget _visibility(BuildContext context) => [
     L(
       ko:
           'hiddenUpTo는 일부러 없습니다. visibleFrom과 visibleUpTo가 이미 양쪽 '
-          '방향을 덮고, hiddenFrom은 visibleUpTo(한 단계 아래)를 짧게 쓴 것뿐입니다. '
-          '같은 범위를 네 번째 방식으로 또 적을 수 있게 하면 API만 커지고 할 수 '
-          '있는 일은 그대로입니다. onAtMost는 반대였습니다. "이 클래스와 그 '
-          '아래에서만 변환"을 한 번 호출로 쓸 방법이 아예 없어서 추가했습니다.',
+          '방향을 덮고, hiddenFrom은 medium 이상에서 visibleUpTo(한 단계 아래)를 '
+          '짧게 쓴 것입니다. compact은 아래가 없어서 hiddenFrom(compact)만 '
+          '예외인데, 그건 늘 숨기라는 뜻이라 쓸 일이 없습니다. 같은 범위를 네 '
+          '번째 방식으로 또 적을 수 있게 하면 API만 커지고 할 수 있는 일은 '
+          '그대로입니다. onAtMost는 반대였습니다. "이 클래스와 그 아래에서만 '
+          '변환"을 한 번 호출로 쓸 방법이 아예 없어서 추가했습니다.',
       en:
-          'There\'s deliberately no hiddenUpTo. visibleFrom and visibleUpTo '
-          'already cover both directions, and hiddenFrom is just shorthand '
-          'for visibleUpTo(the class below). A fourth way to write the same '
-          'range grows the API without letting you do anything new. '
+          'There is deliberately no hiddenUpTo. visibleFrom and visibleUpTo '
+          'already cover both directions, and from medium up hiddenFrom is '
+          'shorthand for visibleUpTo(the class below). compact is the one '
+          'exception, since nothing sits below it: hiddenFrom(compact) means '
+          'always hidden, which nobody writes on purpose. A fourth way to write '
+          'the same range grows the API without letting you do anything new. '
           'onAtMost was the opposite case: "transform at this class and '
           'narrower" had no one-call form at all, so it got added.',
       ja:
           'hiddenUpTo はあえて用意していません。visibleFrom と visibleUpTo で'
-          '両方向をすでに覆えますし、hiddenFrom は visibleUpTo（一段下のクラス）'
-          'の省略形にすぎません。同じ範囲を四つ目の書き方で書けるようにしても、'
+          '両方向をすでに覆えますし、medium 以上では hiddenFrom は '
+          'visibleUpTo（一段下のクラス）の省略形です。compact だけは下がないので'
+          '例外ですが、hiddenFrom(compact) は常に隠すという意味で、わざわざ書く'
+          'ものではありません。同じ範囲を四つ目の書き方で書けるようにしても、'
           'API が太るだけでできることは増えません。onAtMost は逆でした。'
           '「このクラス以下だけ変換」を一回の呼び出しで書く方法がまったく'
           'なかったので追加しました。',
       zh:
           '故意没有 hiddenUpTo。visibleFrom 和 visibleUpTo 已经覆盖了两个方向，'
-          '而 hiddenFrom 不过是 visibleUpTo（下一级类别）的简写。给同一个范围再加'
-          '第四种写法，只会让 API 变大，能做的事一点没多。onAtMost 则相反："在这个'
-          '类别及更窄时变换"根本没有一次调用的写法，所以把它加了进来。',
+          '从 medium 往上，hiddenFrom 不过是 visibleUpTo（下一级类别）的简写。'
+          'compact 是唯一的例外，因为它下面没有东西：hiddenFrom(compact) 意味着'
+          '永远隐藏，没人会特意这么写。给同一个范围再加第四种写法，只会让 API '
+          '变大，能做的事一点没多。onAtMost 则相反："在这个类别及更窄时变换"根本'
+          '没有一次调用的写法，所以把它加了进来。',
       es:
           'No hay hiddenUpTo, y es a propósito. visibleFrom y visibleUpTo ya '
-          'cubren ambas direcciones, y hiddenFrom no es más que una forma '
-          'corta de visibleUpTo(la clase de abajo). Una cuarta manera de '
-          'escribir el mismo rango engorda la API sin dejarte hacer nada '
-          'nuevo. Con onAtMost pasaba lo contrario: "transforma en esta clase '
-          'y más estrechas" no tenía ninguna forma de una sola llamada, así '
-          'que se añadió.',
+          'cubren ambas direcciones, y de medium hacia arriba hiddenFrom es la '
+          'forma corta de visibleUpTo(la clase de abajo). compact es la única '
+          'excepción, porque debajo no hay nada: hiddenFrom(compact) significa '
+          'oculto siempre, que nadie escribe a propósito. Una cuarta manera de '
+          'escribir el mismo rango engorda la API sin dejarte hacer nada nuevo. '
+          'Con onAtMost pasaba lo contrario: "transforma en esta clase y más '
+          'estrechas" no tenía ninguna forma de una sola llamada, así que se '
+          'añadió.',
       fr:
           'Il n\'y a volontairement pas de hiddenUpTo. visibleFrom et '
-          'visibleUpTo couvrent déjà les deux sens, et hiddenFrom n\'est '
-          'qu\'un raccourci pour visibleUpTo(la classe du dessous). Une '
-          'quatrième façon d\'écrire la même plage alourdit l\'API sans rien '
-          'permettre de neuf. Pour onAtMost c\'était l\'inverse : '
-          '« transformer à cette classe et plus étroit » n\'avait aucune '
-          'forme en un appel, d\'où son ajout.',
+          'visibleUpTo couvrent déjà les deux sens, et à partir de medium '
+          'hiddenFrom n\'est qu\'un raccourci pour visibleUpTo(la classe du '
+          'dessous). compact fait exception, puisque rien ne se trouve en '
+          'dessous : hiddenFrom(compact) veut dire toujours masqué, ce que '
+          'personne n\'écrit exprès. Une quatrième façon d\'écrire la même plage '
+          'alourdit l\'API sans rien permettre de neuf. Pour onAtMost c\'était '
+          'l\'inverse : « transformer à cette classe et plus étroit » n\'avait '
+          'aucune forme en un appel, d\'où son ajout.',
     ),
     title: L(
       ko: 'hiddenUpTo가 없는 이유',
@@ -2066,21 +2126,25 @@ Widget _perf(BuildContext context) => [
     ),
     subtitle: L(
       ko:
-          '리빌드 횟수와 프레임 시간을 실제로 재어 정리했습니다. 모든 수치에 그걸 '
-          '검증하는 테스트가 있습니다.',
+          '리빌드 횟수와 프레임 시간을 실제로 재어 정리했습니다. 리빌드 표는 '
+          '테스트가, 프레임 시간 표는 벤치마크가 뒷받침합니다.',
       en:
-          'Rebuild counts and frame timings, measured. Every number here has a '
-          'test that checks it.',
+          'Rebuild counts and frame timings, measured. The rebuild table is '
+          'backed by tests, the frame-cost table by a benchmark.',
       ja:
-          '再ビルド回数とフレーム時間の実測値です。どの数値にも、それを検証する'
-          'テストがあります。',
-      zh: '重建次数与帧耗时的实测结果。每个数字都有对应的测试在验证。',
+          '再ビルド回数とフレーム時間の実測値です。再ビルドの表はテストが、'
+          'フレーム時間の表はベンチマークが裏づけています。',
+      zh:
+          '重建次数与帧耗时的实测结果。重建那张表由测试支撑，帧耗时那张表由基准'
+          '测试支撑。',
       es:
-          'Recuentos de reconstrucción y tiempos de fotograma, medidos. Cada '
-          'cifra tiene una prueba que la comprueba.',
+          'Recuentos de reconstrucción y tiempos de fotograma, medidos. La tabla '
+          'de reconstrucciones la respaldan pruebas; la de coste por fotograma, '
+          'un benchmark.',
       fr:
-          'Nombres de reconstructions et temps de frame, mesurés. Chaque chiffre '
-          'a un test qui le vérifie.',
+          'Nombres de reconstructions et temps de frame, mesurés. Le tableau des '
+          'reconstructions est adossé à des tests, celui du coût par frame à un '
+          'benchmark.',
     ),
   ),
   const DocSubheading(
@@ -2381,7 +2445,37 @@ Widget _perf(BuildContext context) => [
         ),
         L.same('4'),
       ],
-      [L.same('`.box(...)`, `Spacing`'), L.same('2')],
+      [
+        L(
+          ko:
+              '`.box(...)` — 반경을 주면 Container가 DecoratedBox · ClipPath · '
+              'Padding으로 펼쳐집니다',
+          en:
+              '`.box(...)` with a radius — Container inflates to a '
+              'DecoratedBox, a ClipPath and a Padding',
+          ja:
+              '`.box(...)` — 角丸を付けると Container が DecoratedBox・'
+              'ClipPath・Padding に展開されます',
+          zh:
+              '`.box(...)` — 设了圆角时，Container 会展开成 DecoratedBox、'
+              'ClipPath 和 Padding',
+          es:
+              '`.box(...)` con radio: Container se despliega en un '
+              'DecoratedBox, un ClipPath y un Padding',
+          fr:
+              '`.box(...)` avec un rayon : Container se déploie en un '
+              'DecoratedBox, un ClipPath et un Padding',
+        ),
+        L(
+          ko: '4 (클립을 끄면 3)',
+          en: '4 (3 without the clip)',
+          ja: '4（クリップなしなら 3）',
+          zh: '4（不裁剪时为 3）',
+          es: '4 (3 sin el recorte)',
+          fr: '4 (3 sans le rognage)',
+        ),
+      ],
+      [L.same('`Spacing`'), L.same('2')],
       [
         L(
           ko:

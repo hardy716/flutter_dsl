@@ -6,7 +6,7 @@
   The reason is not tidiness. Official Flutter guidance is explicit that *"device type and app window size aren't really strongly connected"*, and the three device buckets could not express the difference between `medium` and `expanded` — which is exactly what Material 3 windowing adds. Two vocabularies living side by side would have made that worse, so this is one rename rather than a permanent split.
 - **The 0.1.x deprecated APIs are gone**, as promised since 1.0: `marginAll` / `marginSymmetric` / `marginOnly`, `String.text(...)`, `String.withStyle(...)`, `gapRight` / `gapLeft` / `gapBottom` / `gapTop`, and `ifTrue` / `ifFalse`.
 - **Themes are read only from `package:material_ui`**, as promised in 1.2.0. If your app still themes itself through the in-framework `package:flutter/material.dart`, run `flutter pub add material_ui` and then `dart fix --apply --code=migrate_design_widgets` before upgrading.
-- **Breakpoints are now `List<double>`**, not `List<int>` — `ResponsiveScope(breakpoints: const [600.0, 840.0, 1200.0, 1600.0])`. A `const [600, 840, …]` literal no longer type-checks.
+- **Breakpoints are now `List<double>`**, not `List<int>` — `ResponsiveScope(breakpoints: const [600.0, 840.0, 1200.0, 1600.0])`. An inline `const [600, 840, …]` still type-checks, because the `double` context converts the int literals; a list that already carries `List<int>` — declared elsewhere, or written `const <int>[…]` — does not.
 
 ### Changed
 

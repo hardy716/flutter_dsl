@@ -22,6 +22,8 @@
 // `Container` inflates to is Flutter's business, not this package's. If a
 // Flutter upgrade changes them, that is the signal to re-measure and re-word
 // the docs, not to loosen the test.
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dsl/flutter_dsl.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -303,6 +305,57 @@ void main() {
         const Row(children: [t, Spacing(w: 8)]),
         2,
       );
+    });
+  });
+
+  _readmeGuard();
+}
+
+/// The numbers above live in two places: here, and the "Trade-offs" bullets in
+/// the README. They drifted apart once — the README listed `.box(...)` under
+/// "2 nodes" while this file measured 4 — and nothing caught it, because no
+/// test read the README. This one does.
+void _readmeGuard() {
+  group('the README bullets agree with what is measured here', () {
+    late final List<String> bullets;
+
+    setUpAll(() {
+      bullets = File('README.md')
+          .readAsLinesSync()
+          .where((l) => RegExp(r'^\s+- \*\*\d+ nodes?\*\*:').hasMatch(l))
+          .toList();
+    });
+
+    int bulletFor(String api) {
+      final line = bullets.firstWhere(
+        (l) => l.contains(api),
+        orElse: () => throw StateError('No node-count bullet mentions $api'),
+      );
+      return int.parse(
+        RegExp(r'\*\*(\d+) nodes?\*\*').firstMatch(line)!.group(1)!,
+      );
+    }
+
+    test('.box is listed at the measured four, not two', () {
+      expect(bulletFor('`.box(...)`'), 4);
+    });
+
+    test('onTap is listed at four', () {
+      expect(bulletFor('`onTap`'), 4);
+    });
+
+    test('Spacing is listed at two', () {
+      expect(bulletFor('`Spacing`'), 2);
+    });
+
+    test('the one-node wrappers are listed at one', () {
+      expect(bulletFor('`paddingAll`'), 1);
+      expect(bulletFor('`aspectRatio`'), 1);
+    });
+
+    test('the free ones are listed at zero', () {
+      expect(bulletFor('`.fontSize`'), 0);
+      expect(bulletFor('`Iterable.row`'), 0);
     });
   });
 }

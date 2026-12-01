@@ -190,7 +190,7 @@ SizedBox(
 
 #### Setting your own breakpoints
 
-Once, on the scope. Note the type: thresholds are **`List<double>`** in 2.0, so a bare `const [600, 840, 1200, 1600]` is a `List<int>` and will not compile.
+Once, on the scope. Note the type: thresholds are **`List<double>`** in 2.0. Written inline, `breakpoints: const [600, 840, 1200, 1600]` still compiles — the `double` context converts the int literals. It breaks when the list carries its own type: a `const bp = [600, 840, 1200, 1600]` declared elsewhere infers `List<int>`, as does an explicit `const <int>[…]`. Writing `const [600.0, 840.0, 1200.0, 1600.0]` sidesteps the question.
 
 ```dart
 MaterialApp(
@@ -391,7 +391,7 @@ The responsive API names Material 3 window size classes instead of devices. Offi
 | `ScreenSize` | `WindowSize` |
 | `ResponsiveScope.of(context)` | `context.windowSize` |
 | `ResponsiveScope.dataOf(context)` | `context.windowSize` and `context.windowWidth` separately — depending on class, width and breakpoints at once is the over-subscription 2.0 removes |
-| `breakpoints: const [600, 840, 1200, 1600]` | `breakpoints: const [600.0, 840.0, 1200.0, 1600.0]` — now `List<double>` |
+| `breakpoints: const [600, 840, 1200, 1600]` | `breakpoints: const [600.0, 840.0, 1200.0, 1600.0]` — now `List<double>`. The int literals still convert inline; a list declared elsewhere as `List<int>` does not. |
 | `size.isMobile` | `size == WindowSize.compact` |
 | `size.isTablet` | `size.atLeast(WindowSize.medium) && size.atMost(WindowSize.expanded)` |
 | `size.isDesktop` | `size.atLeast(WindowSize.large)` |
@@ -453,7 +453,8 @@ Try resizing your window to see the responsive transforms kick in.
 - **Most wrappers add one widget node; two do not.** Measured, each against the same tree without it (`test/styling/node_cost_test.dart` pins all of these):
   - **1 node**: `paddingAll` / `paddingSymmetric` / `paddingOnly`, `center`, `align`, `rounded`, `backgroundColor`, `width` / `height` / `size` / `square` / `constrained` / `aspectRatio`.
   - **4 nodes**: `onTap` — it wraps in a `GestureDetector`, which inflates to `RawGestureDetector` → `_GestureSemantics` → `Listener`. Worth knowing before putting it inside a long list.
-  - **2 nodes**: `.box(...)`, and `Spacing` (the widget plus the `SizedBox` it builds).
+  - **4 nodes**: `.box(...)` with a radius — `Container` plus the `DecoratedBox`, `ClipPath` and `Padding` it inflates to. **3** with `clipBehavior: Clip.none` or no radius, which is where the clip goes. This bullet said 2 until it was measured.
+  - **2 nodes**: `Spacing` (the widget plus the `SizedBox` it builds).
   - **0 nodes**: all text styling (`.fontSize`, `.fontWeight`, `.textColor`, `.letterSpacing`, `.lineHeight`, `.italic`, `.underline`) and the conditionals (`.onTrue`, `.onFalse`, `.when`, `.visible` when visible) — they merge or return in place. `Iterable.row` / `.column` are also 0: they replace the `Row` or `Column` you would have written. `Responsive.value` / `Responsive.widget` take a `BuildContext` and add nothing, and reading the window class does not rebuild them until a breakpoint is crossed.
   A long chain trades deep nesting for deep chaining, which is harder to read in the widget inspector and to break on, so keep chains short; for several decorations at once `.box(...)` is one call site, though one node *deeper* than the equivalent chain rather than shallower.
 - **`Text.rich` is not supported** by the text styling chains (`.fontSize`, `.textColor`, …). Construct a `TextSpan` with the style you want instead.
