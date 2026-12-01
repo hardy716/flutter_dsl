@@ -306,6 +306,106 @@ void main() {
         2,
       );
     });
+
+    testWidgets('ResponsiveGrid builds one Row per run and one cell per '
+        'child', (tester) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: SizedBox(
+                width: 600,
+                child: ResponsiveGrid(
+                  compact: 2,
+                  children: [Text('x'), Text('x'), Text('x'), Text('x')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Row), findsNWidgets(2));
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('a partly filled row still costs a cell for the empty slot', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: SizedBox(
+                width: 600,
+                child: ResponsiveGrid(
+                  compact: 2,
+                  children: [Text('x'), Text('x'), Text('x')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // Three children, two columns: the empty fourth cell is what keeps the
+      // lone item in the last row from stretching.
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('ResponsiveGrid.extent adds a LayoutBuilder over the same '
+        'Column/Row/Expanded shape', (tester) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(700, 900)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: SizedBox(
+                width: 600,
+                child: ResponsiveGrid.extent(
+                  minItemWidth: 280,
+                  children: [Text('x'), Text('x'), Text('x'), Text('x')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // 280-wide columns fit two across a 600-800dp slot either way the
+      // root's tight constraints resolve it, so four children make two rows.
+      expect(find.byType(LayoutBuilder), findsOneWidget);
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Row), findsNWidgets(2));
+      expect(find.byType(Expanded), findsNWidgets(4));
+    });
+
+    testWidgets('TwoPane is a Row of two cells, or a Column of two children', (
+      tester,
+    ) async {
+      Future<void> pumpAt(double width) => tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: Size(width, 900)),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: ResponsiveScope(
+              child: TwoPane(start: Text('a'), end: Text('b')),
+            ),
+          ),
+        ),
+      );
+
+      await pumpAt(1000);
+      expect(find.byType(Row), findsOneWidget);
+      expect(find.byType(Expanded), findsNWidgets(2));
+
+      await pumpAt(700);
+      expect(find.byType(Column), findsOneWidget);
+      expect(find.byType(Expanded), findsNothing);
+    });
   });
 
   _readmeGuard();
