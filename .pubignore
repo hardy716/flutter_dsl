@@ -52,3 +52,8 @@ example/benchmark/
 
 # Process material (implementation plans); not part of the package.
 docs/
+
+# The hosted documentation site and its generated API reference.
+website/
+firebase.json
+.firebaserc

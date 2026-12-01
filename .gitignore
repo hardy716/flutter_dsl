@@ -32,3 +32,6 @@ build/
 
 # Coverage output from `flutter test --coverage`.
 coverage/
+
+# Generated API reference for the docs site; rebuild with `dart doc`.
+website/public/api/

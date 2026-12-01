@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flutter_dsl 2.0 — Material 3 윈도우 클래스 기반 반응형 DSL</title>
+<meta name="description" content="flutter_dsl 2.0 공식 문서. Material 3 윈도우 사이즈 클래스, ConstraintScope, 측정된 리빌드 비용.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #15171a; --muted: #5b6168; --line: #e4e7ea;
+    --card: #f7f8f9; --accent: #2c5fd4; --accent-soft: #eaf0fd;
+    --code-bg: #f4f5f7; --code-fg: #1d2024; --good: #1a7f4b; --warn: #a8500c;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101215; --fg: #e8eaed; --muted: #9aa2ab; --line: #272b31;
+      --card: #171a1e; --accent: #7ba3f5; --accent-soft: #1a2436;
+      --code-bg: #15181c; --code-fg: #dfe3e8; --good: #4cc98a; --warn: #e0a152;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101215; --fg: #e8eaed; --muted: #9aa2ab; --line: #272b31;
+    --card: #171a1e; --accent: #7ba3f5; --accent-soft: #1a2436;
+    --code-bg: #15181c; --code-fg: #dfe3e8; --good: #4cc98a; --warn: #e0a152;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); }
+  code { font-size: .88em; background: var(--code-bg); padding: .12em .38em; border-radius: 4px; }
+  pre {
+    background: var(--code-bg); color: var(--code-fg); padding: 1rem 1.1rem;
+    border-radius: 10px; overflow-x: auto; font-size: .84rem; line-height: 1.65;
+    border: 1px solid var(--line); margin: 1rem 0;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  header.top {
+    position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .topbar {
+    max-width: 1140px; margin: 0 auto; padding: .7rem 1.25rem;
+    display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; letter-spacing: -.01em; font-size: 1.02rem; }
+  .brand .v {
+    font: 600 .7rem/1 var(--mono); background: var(--accent-soft); color: var(--accent);
+    padding: .28em .5em; border-radius: 5px; margin-left: .5rem; vertical-align: 2px;
+  }
+  .topbar nav { margin-left: auto; display: flex; gap: 1rem; flex-wrap: wrap; font-size: .87rem; }
+  .topbar nav a { color: var(--muted); }
+  .topbar nav a:hover { color: var(--fg); text-decoration: none; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 6rem; }
+  .hero { padding: 3.4rem 0 2.2rem; border-bottom: 1px solid var(--line); }
+  .hero h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); line-height: 1.18; margin: 0 0 .7rem; letter-spacing: -.02em; }
+  .hero p.lede { font-size: 1.1rem; color: var(--muted); margin: 0 0 1.5rem; max-width: 62ch; }
+  .pills { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .pill {
+    font: 600 .76rem/1 var(--mono); padding: .45em .7em; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line); color: var(--muted);
+  }
+  .pill.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
+
+  section { padding: 2.6rem 0 .4rem; }
+  section > h2 {
+    font-size: 1.45rem; margin: 0 0 .3rem; letter-spacing: -.015em;
+    padding-top: .4rem;
+  }
+  section > p.sub { color: var(--muted); margin: 0 0 1.3rem; }
+  h3 { font-size: 1.06rem; margin: 2rem 0 .5rem; }
+  h4 { font-size: .95rem; margin: 1.5rem 0 .4rem; color: var(--muted); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .9rem; display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  td code { white-space: nowrap; }
+  .num { font-family: var(--mono); font-size: .85rem; white-space: nowrap; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1.1rem 1.2rem; margin: 1.2rem 0;
+  }
+  .card h4 { margin-top: 0; color: var(--fg); }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: .85rem 1rem; border-radius: 0 8px 8px 0; margin: 1.2rem 0; font-size: .93rem;
+  }
+  .note.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); }
+  .note strong { font-weight: 650; }
+
+  ul.feat { list-style: none; padding: 0; margin: 1rem 0; }
+  ul.feat li { padding: .55rem 0 .55rem 1.5rem; position: relative; border-bottom: 1px solid var(--line); }
+  ul.feat li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-family: var(--mono); }
+  ul.feat li:last-child { border-bottom: 0; }
+
+  footer {
+    border-top: 1px solid var(--line); margin-top: 3rem; padding: 2rem 1.25rem 3rem;
+    color: var(--muted); font-size: .86rem; max-width: 860px; margin-inline: auto;
+  }
+  footer a { color: var(--muted); text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topbar">
+    <span class="brand">flutter_dsl<span class="v">2.0.0</span></span>
+    <nav>
+      <a href="#why">왜</a>
+      <a href="#start">시작</a>
+      <a href="#responsive">반응형</a>
+      <a href="#perf">성능</a>
+      <a href="#styling">스타일링</a>
+      <a href="#migrate">마이그레이션</a>
+      <a href="/api/">API 레퍼런스</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<div class="hero">
+  <h1>Material 3 윈도우 클래스로 쓰는<br>Flutter 반응형 DSL</h1>
+  <p class="lede">
+    코드 생성도, <code>dart:mirrors</code>도 없습니다. const 애너테이션과 런타임
+    <code>InheritedModel</code> 하나로 동작합니다. 임계값을 넘지 않는 리사이즈는
+    <strong>아무것도 리빌드하지 않습니다</strong> — 측정으로 고정된 값입니다.
+  </p>
+  <div class="pills">
+    <span class="pill">Flutter 3.47+ / Dart 3.13+</span>
+    <span class="pill">codegen 없음</span>
+    <span class="pill good">테스트 203 · 커버리지 98.2%</span>
+  </div>
+</div>
+
+<section id="why">
+  <h2>2.0이 바꾼 것</h2>
+  <p class="sub">기기 이름을 버리고 창 크기 클래스로 갔습니다. 정리 차원이 아니라 표현력 문제였습니다.</p>
+
+  <p>
+    1.x는 <code>mobile</code> / <code>tablet</code> / <code>desktop</code> 세 가지로 분기했습니다.
+    Flutter 공식 가이드는 <em>“device type and app window size aren't really strongly connected”</em>
+    이라고 명시하고, 기기 종류를 검사하는 코드를 쓰지 말라고 직접 경고합니다. 더 결정적인 건
+    세 개의 이름으로는 <code>medium</code>과 <code>expanded</code>의 차이를
+    <strong>표현할 방법이 아예 없었다</strong>는 점입니다 — 그런데 그 구분이 Material 3 윈도우잉이
+    추가하는 핵심입니다.
+  </p>
+  <p>
+    실제로 1.x 코드에서 <code>expanded</code>와 <code>extraLarge</code>는 분류기가 만들어내는 곳에만
+    등장하고 <strong>소비하는 곳이 한 군데도 없었습니다.</strong> 패키지가 스스로 차별점이라고 내세운
+    것을 자기 DSL로는 쓸 수 없는 상태였습니다. 그게 2.0이 존재하는 이유입니다.
+  </p>
+
+  <ul class="feat">
+    <li><strong>다섯 클래스 전부</strong> — <code>WindowSize { compact, medium, expanded, large, extraLarge }</code>가 모든 헬퍼에서 도달 가능합니다.</li>
+    <li><strong>클래스 단위 의존</strong> — 윈도우 클래스를 읽으면 <em>클래스</em>에만 의존합니다. 픽셀 너비에 의존하지 않습니다.</li>
+    <li><strong><code>ConstraintScope</code></strong> — 컴포넌트가 창이 아니라 <em>자기에게 주어진 공간</em>에 반응합니다.</li>
+    <li><strong>기기 이름 없음</strong> — <code>isMobile</code> / <code>isTablet</code> / <code>isDesktop</code>은 의도적으로 제공하지 않습니다.</li>
+  </ul>
+</section>
+
+<section id="start">
+  <h2>시작하기</h2>
+  <p class="sub">스코프 하나를 앱 루트에 두는 것으로 끝입니다.</p>
+
+<pre><code>dependencies:
+  flutter_dsl: ^2.0.0</code></pre>
+
+  <p>
+    앱 루트에 <code>ResponsiveScope</code>를 한 번 감싸면 됩니다. 이게 임계값의
+    <strong>단일 진실 공급원</strong>이고, 동시에 읽기를 저렴하게 만드는 장치입니다 —
+    스코프가 없어도 헬퍼는 동작하지만 그때는 raw 너비에 의존해 매 프레임 리빌드됩니다.
+  </p>
+
+<pre><code>MaterialApp(
+  builder: (context, child) =&gt; ResponsiveScope(child: child!),
+  home: const DashboardPage(),
+);</code></pre>
+
+  <div class="note warn">
+    <strong>임계값 타입이 바뀌었습니다.</strong> 2.0에서 임계값은 <code>List&lt;double&gt;</code>입니다.
+    <code>const [600, 840, 1200, 1600]</code>은 <code>List&lt;int&gt;</code>라 컴파일되지 않습니다 —
+    <code>const [600.0, 840.0, 1200.0, 1600.0]</code>으로 쓰세요. 네 개의 엄격히 증가하는 유한·음수 아닌 값이어야 하고,
+    디버그 빌드에서 assert로 검사합니다.
+  </div>
+
+  <h3>클래스별로 분기하기</h3>
+<pre><code>@ResponsiveView()
+class DashboardPage extends ResponsiveStatelessWidget {
+  const DashboardPage({super.key});
+
+  @override
+  Widget buildResponsive(BuildContext context, WindowSize size) =&gt; Scaffold(
+    appBar: AppBar(title: 'Dashboard — ${size.name}'.titleLarge(context)),
+    body: Responsive.widget(
+      context,
+      compact: () =&gt; const OnePane(),
+      expanded: () =&gt; const TwoPane(),
+      large: () =&gt; const ThreePane(),
+    ),
+  );
+}</code></pre>
+</section>
+
+<section id="responsive">
+  <h2>반응형 API</h2>
+  <p class="sub">읽는 방법 둘, 고르는 방법 셋, 체이닝 다섯.</p>
+
+  <h3>읽기</h3>
+  <table>
+    <tr><th>API</th><th>동작</th></tr>
+    <tr>
+      <td><code>context.windowSize</code></td>
+      <td><strong>클래스</strong>에 의존합니다. 임계값을 넘을 때까지 리빌드되지 않습니다. 스코프가 없으면 <code>MediaQuery</code> + Material 3 기본값으로 폴백해 크래시하지 않습니다(단, 그 경로는 매 프레임 리빌드).</td>
+    </tr>
+    <tr>
+      <td><code>context.windowWidth</code></td>
+      <td>너비에 의존합니다. 매 픽셀 리빌드됩니다 — 숫자가 정말 필요할 때만 쓰세요.</td>
+    </tr>
+    <tr>
+      <td><code>WindowSize.atLeast(min)</code><br><code>WindowSize.atMost(max)</code></td>
+      <td>다섯 클래스에 대한 범위 비교.</td>
+    </tr>
+    <tr>
+      <td><code>ResponsiveModel.breakpointsOf</code></td>
+      <td>현재 적용 중인 임계값을 읽는 유일한 접근자.</td>
+    </tr>
+  </table>
+
+  <h3>고르기</h3>
+  <table>
+    <tr><th>API</th><th>동작</th></tr>
+    <tr>
+      <td><code>Responsive.value&lt;T&gt;</code></td>
+      <td>클래스별 값. 지정하지 않은 클래스는 <strong>한 단계씩 아래로 캐스케이드</strong>합니다. 즉시 평가 — <code>double</code>에 thunk를 씌우면 아낄 게 없는데 클로저만 할당됩니다. 위젯 노드를 추가하지 않습니다.</td>
+    </tr>
+    <tr>
+      <td><code>Responsive.widget</code></td>
+      <td>같지만 위젯용. <strong>빌더</strong>를 받아 선택된 분기만 생성합니다. 1.x <code>Responsive.when</code>은 매 프레임 모든 분기를 만들고 하나만 쓰고 버렸습니다.</td>
+    </tr>
+    <tr>
+      <td><code>Responsive.bucket&lt;T&gt;</code></td>
+      <td>다섯 클래스 전부 필수. 컴파일러가 절반만 한 결정을 거부하게 합니다.</td>
+    </tr>
+  </table>
+
+<pre><code>// 캐스케이드: expanded는 medium에서, extraLarge는 large에서 채워집니다.
+final pad = Responsive.value&lt;double&gt;(
+  context,
+  compact: 8,
+  medium: 16,
+  large: 32,
+);</code></pre>
+
+  <h3>체이닝</h3>
+<pre><code>widget.visibleFrom(WindowSize.expanded)   // 이 클래스부터 보임
+widget.hiddenFrom(WindowSize.large)       // 이 클래스부터 숨김
+widget.visibleUpTo(WindowSize.medium)     // 이 클래스까지 보임
+widget.onAtLeast(WindowSize.large, (w) =&gt; w.constrained(maxWidth: 1080))
+widget.onAtMost(WindowSize.compact, (w) =&gt; w.paddingAll(8))</code></pre>
+
+  <p>
+    각 확장은 <code>Builder</code> 하나를 삽입합니다 — 그래서 <code>BuildContext</code> 인자가
+    필요 없습니다. 그 <code>Builder</code>는 클래스에만 의존하므로, 클래스가 바뀔 때만 리빌드되고
+    리사이즈의 매 픽셀마다 리빌드되지는 않습니다.
+  </p>
+
+  <div class="note">
+    <strong><code>hiddenUpTo</code>는 의도적으로 없습니다.</strong>
+    <code>visibleFrom</code>과 <code>visibleUpTo</code>가 이미 양방향을 덮고,
+    <code>hiddenFrom</code>은 <code>visibleUpTo(한 단계 아래)</code>의 설탕입니다. 같은 범위의 네 번째
+    표기는 표면만 키우고 도달 범위를 늘리지 않습니다. 반면 <code>onAtMost</code>는 추가했습니다 —
+    “이 클래스와 그 아래에서만 변환”은 한 번 호출로 표현할 방법이 <em>아예 없었기</em> 때문입니다.
+  </div>
+
+  <h3>ConstraintScope — 컴포넌트가 자기 슬롯에 반응</h3>
+  <p>
+    공식 가이드는 반응형 결정을 둘로 나눕니다. 앱 창이 페이지 골격을 정하고, 컴포넌트에 주어진
+    공간이 그 컴포넌트의 배치를 정합니다. 1.x에는 앞의 절반만 있었고, 그래서 300dp 사이드바 안의
+    카드가 자기가 1800dp 화면에 있다고 믿었습니다.
+  </p>
+
+<pre><code>SizedBox(
+  width: 280,
+  child: ConstraintScope(
+    // 창이 얼마나 넓든 여기서 context.windowSize는 compact입니다.
+    builder: (context) =&gt; Responsive.widget(
+      context,
+      compact: () =&gt; const Stacked(),
+      medium: () =&gt; const SideBySide(),
+    ),
+  ),
+)</code></pre>
+
+  <p>
+    <code>ResponsiveScope</code>와 <strong>같은 모델을 발행</strong>하므로 모든 헬퍼가 그대로
+    동작하면서 슬롯 기준으로 다시 해석됩니다. <code>InheritedModel</code>은 가장 가까운 것을 찾으니,
+    중첩된 발행자가 바깥을 가립니다. 슬롯 안에서 무엇이 리빌드되는지는 <strong>서브트리가 무엇을
+    읽는지</strong>가 결정합니다 — 아무것도 읽지 않으면 한 번만, <code>windowSize</code>를 읽으면
+    클래스가 바뀔 때만, <code>windowWidth</code>를 읽으면 매 픽셀.
+  </p>
+
+  <h3>베이스 클래스</h3>
+<pre><code>abstract class ResponsiveStatelessWidget extends StatelessWidget {
+  Widget buildResponsive(BuildContext context, WindowSize size);
+}
+// ResponsiveStatefulWidget + ResponsiveState&lt;T&gt; 도 동일한 형태.</code></pre>
+  <p>
+    위젯별 <code>breakpoints</code> 파라미터는 없습니다. 같은 임계값에 두 개의 진실 공급원이 있으면
+    레이아웃이 서로 어긋나기 시작합니다.
+  </p>
+</section>
+
+<section id="perf">
+  <h2>성능 — 측정값</h2>
+  <p class="sub">주장이 아니라 수치입니다. 전부 저장소의 테스트와 벤치마크로 고정돼 있습니다.</p>
+
+  <h4>리빌드 횟수 — 실제 1.1.0 코드와 동일한 하네스로 측정</h4>
+  <table>
+    <tr><th>20프레임 측정</th><th class="num">1.1.0</th><th class="num">2.0.0</th></tr>
+    <tr><td>같은 클래스 내 리사이즈</td><td class="num">20</td><td class="num"><strong>0</strong></td></tr>
+    <tr><td><code>Responsive.value</code>, 같은 클래스 내</td><td class="num">20</td><td class="num"><strong>0</strong></td></tr>
+    <tr><td>임계값 통과</td><td class="num">—</td><td class="num">1</td></tr>
+    <tr><td>소프트 키보드 / 높이 변경</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td>스코프 없이 클래스 읽기</td><td class="num">—</td><td class="num">20</td></tr>
+  </table>
+  <p>
+    키보드와 높이는 1.1.0에서 이미 0이었습니다 — 고친 게 아니라 <strong>고정한 것</strong>입니다.
+    마지막 행이 중요합니다: 0을 사주는 것은 enum이 아니라 <code>ResponsiveScope</code>입니다.
+  </p>
+
+  <h4>프레임 시간 — 합성 트리 (소비자 300개)</h4>
+  <table>
+    <tr><th>프레임당</th><th class="num">2.0</th><th class="num"><code>MediaQuery</code> 직접</th></tr>
+    <tr><td>클래스 내, 얕은 소비자</td><td class="num"><strong>263 µs</strong></td><td class="num">949 µs</td></tr>
+    <tr><td>클래스 내, 24노드 소비자</td><td class="num"><strong>425 µs</strong></td><td class="num">3,432 µs</td></tr>
+    <tr><td>임계값 통과, 얕은</td><td class="num">1,262 µs</td><td class="num">694 µs</td></tr>
+    <tr><td>임계값 통과, 24노드</td><td class="num">21,882 µs</td><td class="num">21,922 µs</td></tr>
+  </table>
+  <p>
+    소비자가 12배 깊어져도 2.0의 클래스 내 비용은 263 → 425 µs로 거의 안 움직입니다(아무도
+    리빌드되지 않으니까). 대신 <strong>임계값을 실제로 넘는 프레임은 소비자당 약 1.9 µs 더
+    비쌉니다</strong> — 스코프 자신의 리빌드와 의존자별 aspect 검사 때문입니다. 소비자가 사소하면
+    보이고, 현실적이면 묻힙니다.
+  </p>
+
+  <h4>프레임 시간 — 실제 예제 앱 (교대 5쌍, 중앙값)</h4>
+  <table>
+    <tr><th>프레임당</th><th class="num">2.0</th><th class="num">모든 소비자 리빌드</th><th class="num">비율</th></tr>
+    <tr><td>클래스 내</td><td class="num">3,447 µs</td><td class="num">4,835 µs</td><td class="num">1.47× (1.20–1.79)</td></tr>
+    <tr><td>임계값 통과</td><td class="num">5,074 µs</td><td class="num">4,620 µs</td><td class="num">차이 측정 불가</td></tr>
+    <tr><td>전체 드래그 500→1700dp</td><td class="num">2,548 µs</td><td class="num">3,204 µs</td><td class="num">1.27× (1.15–1.46)</td></tr>
+  </table>
+  <div class="note">
+    <strong>정직하게:</strong> 실제 앱에서 체감 이득은 합성 벤치마크의 3.6배가 아니라
+    <strong>약 1.3배</strong>입니다. 창 리사이즈는 아무 위젯도 리빌드되지 않아도 보이는 트리의
+    레이아웃 패스를 강제하고, 실제 앱에서는 레이아웃이 프레임 비용의 대부분입니다. 리빌드
+    <em>횟수</em>는 정확히 0이지만, 그게 차지하는 프레임 시간 몫은 소수입니다.
+  </div>
+
+  <h4>노드 비용</h4>
+  <table>
+    <tr><th>래퍼</th><th class="num">추가 노드</th></tr>
+    <tr><td><code>paddingAll</code>·<code>center</code>·<code>align</code>·<code>rounded</code>·<code>backgroundColor</code>·<code>width</code>·<code>height</code>·<code>size</code>·<code>square</code>·<code>constrained</code>·<code>aspectRatio</code></td><td class="num">1</td></tr>
+    <tr><td><code>onTap</code> — <code>GestureDetector</code>가 3개를 더 펼칩니다</td><td class="num"><strong>4</strong></td></tr>
+    <tr><td><code>.box(...)</code>, <code>Spacing</code></td><td class="num">2</td></tr>
+    <tr><td>텍스트 스타일링 7개, 조건부 확장, <code>Iterable.row</code>/<code>.column</code>, <code>Responsive.value</code></td><td class="num">0</td></tr>
+  </table>
+  <p>
+    분류기 <code>WindowSizeBreakpoints.resolve</code> 자체는 호출당 <strong>3.6 ns</strong>라
+    병목이 되는 일이 없습니다.
+  </p>
+</section>
+
+<section id="styling">
+  <h2>그 외 API</h2>
+  <p class="sub">1.x에서 그대로 넘어왔고 2.0에서 변경되지 않았습니다.</p>
+
+  <table>
+    <tr><th>그룹</th><th>멤버</th></tr>
+    <tr><td>테마 텍스트</td><td><code>'Hi'.headlineLarge(context)</code> … <code>.labelSmall(context)</code> — 12개 슬롯</td></tr>
+    <tr><td>텍스트 스타일</td><td><code>fontSize</code> <code>fontWeight</code> <code>textColor</code> <code>letterSpacing</code> <code>lineHeight</code> <code>italic</code> <code>underline</code></td></tr>
+    <tr><td>위젯 기본</td><td><code>paddingAll</code> <code>paddingSymmetric</code> <code>paddingOnly</code> <code>center</code> <code>align</code> <code>expanded</code> <code>flex</code> <code>rounded</code> <code>backgroundColor</code> <code>onTap</code></td></tr>
+    <tr><td>크기</td><td><code>size</code> <code>width</code> <code>height</code> <code>square</code> <code>constrained</code> <code>aspectRatio</code></td></tr>
+    <tr><td>장식</td><td><code>box({padding, color, gradient, border, radius, borderRadius, boxShadow, clipBehavior})</code></td></tr>
+    <tr><td>컬렉션</td><td><code>Iterable&lt;Widget&gt;.row</code> / <code>.column</code> (<code>spacing</code> 내장)</td></tr>
+    <tr><td>조건부</td><td><code>visible(cond)</code> <code>onTrue</code> <code>onFalse</code> <code>when(Map)</code> <code>WhenWidget&lt;T&gt;</code></td></tr>
+    <tr><td>디자인 토큰</td><td><code>DesignTokens</code> + <code>DesignTokensScope</code>, <code>SpacingScale</code>(4/8/16/24/32/48), <code>RadiusScale</code>(4/8/16/999)</td></tr>
+    <tr><td>카탈로그</td><td><code>DesignSystemCatalog.register</code> / <code>entries</code> / <code>byCategory</code> / <code>clear</code></td></tr>
+    <tr><td>마커</td><td><code>@ResponsiveView()</code> <code>@DesignSystemComponent(name:, category:)</code></td></tr>
+  </table>
+
+  <div class="note warn">
+    <strong><code>.box</code>는 트리를 얕게 하지 않습니다.</strong> 클립을 맞춰 비교하면 체인
+    <code>.paddingAll().backgroundColor().rounded()</code>는 3노드, <code>.box(...)</code>는
+    <strong>4노드</strong>입니다 — <code>Container</code>가 그 자체로 <code>DecoratedBox</code>·
+    <code>Padding</code>·클립을 만드는 위젯이기 때문입니다. <code>.box</code>를 쓰는 이유는 호출
+    지점이 하나라는 것과, border·gradient·shadow를 표현할 수 있는 유일한 스타일링 확장이라는 점입니다.
+    깊이를 최적화하려면 <code>DecoratedBox</code>를 직접 쓰세요.
+  </div>
+</section>
+
+<section id="migrate">
+  <h2>1.x → 2.0 마이그레이션</h2>
+  <p class="sub">함정이 하나 있습니다. 직관적인 쪽이 틀린 쪽입니다.</p>
+
+  <div class="note warn">
+    <strong>1.x는 세 버킷을 다섯 클래스에 걸쳐 썼습니다.</strong>
+    <code>mobile</code>은 <code>compact</code>, <code>tablet</code>은 <code>medium</code>
+    <strong>과</strong> <code>expanded</code>, <code>desktop</code>은 <code>large</code>
+    <strong>와</strong> <code>extraLarge</code>였습니다. 따라서 3인자 호출은
+    <code>compact:</code> / <code>medium:</code> / <code>large:</code>로 번역되고, 2.0의 캐스케이드가
+    <code>expanded</code>를 <code>medium</code>에서, <code>extraLarge</code>를 <code>large</code>에서
+    채워 1.x와 정확히 일치시킵니다. 1.x가 <code>desktop:</code>이라고 한 자리에
+    <code>expanded:</code>를 쓰면 <strong>840–1199dp에서 동작이 조용히 달라집니다.</strong>
+  </div>
+
+  <table>
+    <tr><th>1.x</th><th>2.0</th></tr>
+    <tr><td><code>ScreenSize</code></td><td><code>WindowSize</code></td></tr>
+    <tr><td><code>ResponsiveScope.of(context)</code></td><td><code>context.windowSize</code></td></tr>
+    <tr><td><code>ResponsiveScope.dataOf(context)</code></td><td><code>context.windowSize</code>와 <code>context.windowWidth</code>를 <em>따로</em>. 클래스·너비·임계값을 한꺼번에 의존하는 것이 2.0이 없앤 과다 구독입니다.</td></tr>
+    <tr><td><code>ResponsiveScope.maybeOf</code></td><td>후속 없음. <code>context.windowSize</code>는 null을 반환하지 않습니다.</td></tr>
+    <tr><td><code>breakpoints: const [600, 840, …]</code></td><td><code>const [600.0, 840.0, …]</code> — <code>List&lt;double&gt;</code></td></tr>
+    <tr><td><code>size.isMobile</code></td><td><code>size == WindowSize.compact</code></td></tr>
+    <tr><td><code>size.isTablet</code></td><td><code>size.atLeast(WindowSize.medium) &amp;&amp; size.atMost(WindowSize.expanded)</code></td></tr>
+    <tr><td><code>size.isDesktop</code></td><td><code>size.atLeast(WindowSize.large)</code></td></tr>
+    <tr><td><code>Responsive.value(context, mobile: a, tablet: b, desktop: c)</code></td><td><code>Responsive.value(context, compact: a, medium: b, large: c)</code></td></tr>
+    <tr><td><code>Responsive.when(context, mobile: A(), desktop: B())</code></td><td><code>Responsive.widget(context, compact: () =&gt; A(), large: () =&gt; B())</code></td></tr>
+    <tr><td><code>ResponsiveBuilder(mobile: …, desktop: …)</code></td><td><code>Responsive.widget(context, compact: …, large: …)</code></td></tr>
+    <tr><td><code>widget.hideOnMobile()</code></td><td><code>widget.visibleFrom(WindowSize.medium)</code></td></tr>
+    <tr><td><code>widget.hideOnDesktop()</code></td><td><code>widget.visibleUpTo(WindowSize.expanded)</code></td></tr>
+    <tr><td><code>widget.onMobile(f)</code></td><td><code>widget.onAtMost(WindowSize.compact, f)</code></td></tr>
+    <tr><td><code>widget.onDesktop(f)</code></td><td><code>widget.onAtLeast(WindowSize.large, f)</code></td></tr>
+    <tr><td><code>widget.onTablet(f)</code></td><td>밴드이므로 한 번 호출로는 불가: <code>size.atLeast(medium) &amp;&amp; size.atMost(expanded)</code>로 분기</td></tr>
+    <tr><td><code>widget.hideOnTablet()</code></td><td>그 밴드의 <em>부정</em>이라 서로 떨어진 두 구간입니다: <code>!(size.atLeast(medium) &amp;&amp; size.atMost(expanded))</code></td></tr>
+    <tr><td><code>@ResponsiveView(breakpoints: […])</code><br><code>@BreakpointOverride([…])</code></td><td>삭제 — 스코프 한 곳에서 설정</td></tr>
+  </table>
+
+  <h4>대체 없이 삭제된 것</h4>
+  <p>
+    0.1.x API(<code>marginAll</code>, <code>String.text</code>, <code>gap</code> 계열,
+    <code>ifTrue</code>/<code>ifFalse</code>)와 프레임워크 내장
+    <code>package:flutter/material.dart</code> 테마 지원입니다. 후자는 2.0에서 조용히 폴백
+    타이포그래피로 떨어지므로, 올리기 전에 <code>flutter pub add material_ui</code> 후
+    <code>dart fix --apply --code=migrate_design_widgets</code>를 실행하세요.
+  </p>
+
+  <div class="card">
+    <h4>이 표는 테스트로 고정돼 있습니다</h4>
+    <p style="margin:0">
+      <code>test/responsive/migration_equivalence_test.dart</code>가 1.1.0의 폴백 체인과 플래그
+      정의를 소스에서 전사해 모든 행을 다섯 클래스에서 대조합니다. 등가성 주장은 빌드를 깨뜨리지
+      않고 레이아웃만 조용히 바꾸는 유일한 종류의 문서 오류라서, 산문으로 두지 않았습니다.
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2>API 레퍼런스</h2>
+  <p class="sub">모든 공개 요소의 생성된 문서.</p>
+  <p>
+    <a href="/api/"><strong>dartdoc API 레퍼런스 열기 →</strong></a>
+  </p>
+  <p style="color:var(--muted);font-size:.92rem">
+    공개 요소 165개. 1.1.0에서 56개가 제거되고 35개가 추가됐습니다.
+  </p>
+</section>
+
+</main>
+
+<footer>
+  <p>
+    flutter_dsl 2.0.0 ·
+    <a href="https://pub.dev/packages/flutter_dsl">pub.dev</a> ·
+    <a href="https://github.com/hardy716/flutter_dsl">GitHub</a> ·
+    <a href="/api/">API 레퍼런스</a>
+  </p>
+  <p>
+    이 문서의 모든 수치는 저장소의 테스트와 벤치마크에서 측정된 값입니다 —
+    <code>test/responsive/rebuild_cost_test.dart</code>,
+    <code>test/styling/node_cost_test.dart</code>,
+    <code>benchmark/responsive_rebuild_benchmark.dart</code>,
+    <code>example/benchmark/showcase_frame_cost.dart</code>.
+    프레임 시간은 JIT·헤드리스·래스터 제외 조건이므로 절대값보다 비율을 보세요.
+  </p>
+</footer>
+
+</body>
+</html>
