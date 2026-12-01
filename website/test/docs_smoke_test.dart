@@ -285,6 +285,61 @@ void main() {
     expect(bodyHeight(), greaterThan(0));
   });
 
+  testWidgets('내비게이션 항목에 세로선이 있고, 선택되면 색이 바뀐다', (tester) async {
+    await _pump(tester, 1400);
+    final open = docGroups.first; // 처음부터 펼쳐져 있는 그룹
+    final selected = open.sections.first;
+    final other = open.sections.last;
+    expect(selected, isNot(other));
+
+    Color ruleColor(DocSection s) => (tester.widget(
+      find.byKey(ValueKey('nav-rule-${s.id}')),
+    ) as ColoredBox).color;
+
+    final primary = Theme.of(
+      tester.element(find.byKey(ValueKey('nav-item-${selected.id}'))),
+    ).colorScheme.primary;
+
+    expect(ruleColor(selected), primary, reason: '선택된 줄의 선');
+    expect(ruleColor(other), isNot(primary), reason: '선택되지 않은 줄은 흐린 선이어야 합니다');
+
+    // 다른 항목을 고르면 강조가 따라가야 합니다.
+    await tester.tap(find.text(other.label.ko).first);
+    await tester.pumpAndSettle();
+    expect(ruleColor(other), primary);
+    expect(ruleColor(selected), isNot(primary));
+  });
+
+  testWidgets('두 줄로 접히는 라벨에서도 세로선이 글자 높이를 따라간다', (tester) async {
+    // 형제 Container 에 고정 높이를 주던 버전은 여기서 선이 글자보다
+    // 짧아졌습니다. 실측한 조건입니다: 900dp 에서 사이드바는 232px 이고,
+    // 스페인어의 'Instalación y configuración' 과 'Visibilidad y
+    // transformaciones' 가 두 줄(54px)이 됩니다. 400dp 드로어는 304px 라
+    // 어느 언어도 접히지 않으므로, 좁은 창으로는 이걸 잡을 수 없습니다.
+    await _pump(tester, 900);
+    await _switchTo(tester, AppLocale.es);
+
+    final wrapped = docSections.firstWhere((s) => s.id == 'install');
+    final itemHeight = tester
+        .getSize(find.byKey(ValueKey('nav-item-${wrapped.id}')))
+        .height;
+    expect(itemHeight, greaterThan(40), reason: '두 줄로 접혀야 하는 라벨입니다');
+    expect(
+      tester.getSize(find.byKey(ValueKey('nav-rule-${wrapped.id}'))).height,
+      itemHeight,
+      reason: '선이 줄 높이를 그대로 따라가야 합니다',
+    );
+
+    // 한 줄짜리 항목에서도 같은 불변식이 성립해야 합니다.
+    for (final section in docGroups.first.sections) {
+      expect(
+        tester.getSize(find.byKey(ValueKey('nav-rule-${section.id}'))).height,
+        tester.getSize(find.byKey(ValueKey('nav-item-${section.id}'))).height,
+        reason: section.id,
+      );
+    }
+  });
+
   testWidgets('본문은 선택 가능하고, 내비게이션은 아니다', (tester) async {
     // Flutter 웹은 텍스트를 캔버스에 그리므로, SelectionArea 없이는 브라우저가
     // 선택할 DOM 노드가 없습니다. 문서에서 복사가 안 되는 건 사실상 고장입니다.

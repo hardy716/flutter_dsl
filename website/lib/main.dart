@@ -543,6 +543,7 @@ class _NavGroup extends StatelessWidget {
     final children = [
       for (final section in group.sections)
         _NavItem(
+          id: section.id,
           label: section.label(context),
           isSelected: section == selected,
           onTap: () => onSelect(section),
@@ -572,14 +573,27 @@ class _NavGroup extends StatelessWidget {
   }
 }
 
-/// 2단의 한 줄. 왼쪽 선이 그룹에 매달려 있음을 보입니다.
+/// 2단의 한 줄.
+///
+/// 왼쪽 세로선은 그룹 머리줄의 아이콘 바로 아래에 서서, 이 줄이 그 그룹에
+/// 매달려 있다는 것을 보입니다. 선택된 항목은 선과 글자가 함께 primary 로
+/// 바뀌고 옅은 배경이 깔립니다.
+///
+/// 선은 Stack 안의 Positioned 입니다. 형제 Container 에 고정 높이를 주던
+/// 버전은 라벨이 두 줄로 접히는 언어에서 ('Instalación y configuración' 은
+/// 좁은 드로어에서 두 줄입니다) 글자보다 짧아졌습니다. top 과 bottom 을 함께
+/// 주면 Stack 의 높이, 즉 글자 블록의 높이를 그대로 따라갑니다. 한쪽만 있는
+/// 테두리로는 이걸 못 합니다. 둥근 모서리와 같이 쓸 수 없기 때문입니다.
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    required this.id,
     required this.label,
     required this.isSelected,
     required this.onTap,
   });
 
+  /// 테스트가 선과 줄을 찾을 때 쓰는 키의 바탕.
+  final String id;
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
@@ -587,29 +601,39 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 들여쓰기만으로 그룹에 속해 있음을 보입니다. 세로선을 긋던 버전은
-    // 고정 높이라, 라벨이 두 줄로 접히는 언어에서 (스페인어의
-    // 'Instalación y configuración' 은 좁은 드로어에서 두 줄입니다) 선이
-    // 글자보다 짧아졌습니다. 둥근 모서리와 한쪽만 있는 테두리는 함께 쓸 수
-    // 없어서, 선 대신 들여쓰기와 선택 표시로 갑니다.
-    return Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.5,
-            height: 1.35,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: isSelected ? scheme.primary : scheme.onSurface,
-          ),
-        )
-        .paddingSymmetric(horizontal: 12, vertical: 8)
-        .box(
-          color: isSelected
-              ? scheme.primary.withValues(alpha: 0.10)
-              : Colors.transparent,
-          radius: 8,
-        )
-        .paddingOnly(left: 25, top: 1, bottom: 1)
-        .onTap(onTap);
+    final rule = isSelected ? scheme.primary : scheme.outlineVariant;
+
+    return Stack(
+      key: ValueKey('nav-item-$id'),
+      children: [
+        Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.35,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                color: isSelected ? scheme.primary : scheme.onSurface,
+              ),
+            )
+            .paddingSymmetric(horizontal: 12, vertical: 8)
+            .box(
+              color: isSelected
+                  ? scheme.primary.withValues(alpha: 0.10)
+                  : Colors.transparent,
+              radius: 8,
+            )
+            .paddingOnly(left: 29, top: 1, bottom: 1),
+        Positioned(
+          // 그룹 아이콘의 중심과 같은 x. 아이콘은 머리줄 안쪽 여백 10 에서
+          // 시작하는 17px 짜리이므로 중심이 18.5 입니다.
+          left: 17,
+          top: 0,
+          bottom: 0,
+          width: 2,
+          child: ColoredBox(key: ValueKey('nav-rule-$id'), color: rule),
+        ),
+      ],
+    ).onTap(onTap);
   }
 }
 
