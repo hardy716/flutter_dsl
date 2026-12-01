@@ -4,17 +4,40 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'rebuild_harness.dart';
 
+/// Pumps [child] with the **view** resized to [width], inside a scope.
+///
+/// Resizing the view rather than only overriding `MediaQuery` is the whole
+/// point: an override changes what widgets *read* while the render tree
+/// stays at the default 800x600, so any slot wider than 800 is silently
+/// clamped and a width assertion measures something other than what it says.
+/// Verified here the hard way: before this fix, the "flex divides the row"
+/// test's 900dp pane was actually 800dp, and the resulting one-ULP-off
+/// halves got blamed on `RenderFlex` instead of on the fixture. See
+/// `responsive_grid_test.dart`'s identical helper, where this was caught the
+/// first time.
 Future<void> _pumpAt(WidgetTester tester, double width, Widget child) async {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = Size(width, 900);
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MediaQuery(
-      data: MediaQueryData(size: Size(width, 900)),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: ResponsiveScope(child: child),
-      ),
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: ResponsiveScope(child: child),
     ),
   );
 }
+
+/// A [width]-constrained [child], with the constraint actually loosened.
+///
+/// At the root of a test tree the constraints are tight, so a bare
+/// `SizedBox(width: ...)` is forced to the full test-view width and every
+/// width measured below it is measured against the wrong number. Wrapping in
+/// [Align] loosens the incoming constraints so the [SizedBox] actually gets
+/// to pick its own width.
+Widget _looseWidth(double width, Widget child) => Align(
+  alignment: Alignment.topLeft,
+  child: SizedBox(width: width, child: child),
+);
 
 const _start = SizedBox(key: ValueKey('start'), height: 10);
 const _end = SizedBox(key: ValueKey('end'), height: 10);
@@ -55,9 +78,9 @@ void main() {
     await _pumpAt(
       tester,
       1000,
-      const SizedBox(
-        width: 900,
-        child: TwoPane(
+      _looseWidth(
+        900,
+        const TwoPane(
           start: _start,
           end: _end,
           startFlex: 1,
@@ -66,23 +89,16 @@ void main() {
         ),
       ),
     );
-    // closeTo, not exact equality: RenderFlex's flex distribution lands one
-    // ULP off exact doubling here (533.3333333333333 vs ...334), measured —
-    // the ratio is right, the bit pattern is not.
-    expect(
-      _rect(tester, 'end').width,
-      closeTo(_rect(tester, 'start').width * 2, 1e-9),
-    );
+    // Exact equality, not closeTo: 900 split three ways is 300.0, exactly
+    // representable, so doubling it is exact too. Measured.
+    expect(_rect(tester, 'end').width, _rect(tester, 'start').width * 2);
   });
 
   testWidgets('gap separates the panes in both orientations', (tester) async {
     await _pumpAt(
       tester,
       1000,
-      const SizedBox(
-        width: 900,
-        child: TwoPane(start: _start, end: _end, gap: 24),
-      ),
+      _looseWidth(900, const TwoPane(start: _start, end: _end, gap: 24)),
     );
     expect(_rect(tester, 'end').left - _rect(tester, 'start').right, 24);
 
@@ -175,9 +191,16 @@ void main() {
   );
 
   group('asserts', () {
-    test('a flex below one is rejected', () {
+    test('a startFlex below one is rejected', () {
       expect(
         () => TwoPane(start: _start, end: _end, startFlex: 0),
+        throwsAssertionError,
+      );
+    });
+
+    test('an endFlex below one is rejected', () {
+      expect(
+        () => TwoPane(start: _start, end: _end, endFlex: 0),
         throwsAssertionError,
       );
     });
@@ -185,6 +208,13 @@ void main() {
     test('a negative gap is rejected', () {
       expect(
         () => TwoPane(start: _start, end: _end, gap: -1),
+        throwsAssertionError,
+      );
+    });
+
+    test('an infinite gap is rejected', () {
+      expect(
+        () => TwoPane(start: _start, end: _end, gap: double.infinity),
         throwsAssertionError,
       );
     });
