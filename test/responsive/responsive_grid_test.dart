@@ -338,4 +338,44 @@ void main() {
       }
     });
   });
+
+  group('asserts', () {
+    test('a column count below one is rejected', () {
+      expect(
+        () => ResponsiveGrid(compact: 0, children: const [SizedBox()]),
+        throwsAssertionError,
+      );
+    });
+
+    test('a non-positive minItemWidth is rejected', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: 0,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('an infinite minItemWidth is rejected', () {
+      expect(
+        () => ResponsiveGrid.extent(
+          minItemWidth: double.infinity,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('negative spacing is rejected', () {
+      expect(
+        () => ResponsiveGrid(
+          compact: 1,
+          spacing: -1,
+          children: const [SizedBox()],
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
 }
